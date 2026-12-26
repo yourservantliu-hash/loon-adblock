@@ -17,6 +17,9 @@ DOMAIN-SUFFIX,e.qq.com,REJECT
 DOMAIN-SUFFIX,ugdtimg.com,REJECT-IMG
 DOMAIN-SUFFIX,gdtimg.com,REJECT-IMG
 DOMAIN,pgdt.gtimg.cn,REJECT-IMG
+DOMAIN-SUFFIX,beacon.qq.com,REJECT
+DOMAIN,szmg.qq.com,REJECT
+DOMAIN,dlied5sdk.myapp.com,REJECT
 DOMAIN-SUFFIX,l.qq.com,REJECT
 DOMAIN-SUFFIX,mdt.qq.com,REJECT
 DOMAIN,amsweb-cdn-gz-1258344696.file.myqcloud.com,REJECT-IMG
