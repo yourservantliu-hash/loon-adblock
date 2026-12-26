@@ -60,6 +60,7 @@ DOMAIN,bootpreload.uve.weibo.com,REJECT
 
 # > 今日头条 / 字节跳动 / 抖店推广与埋点
 DOMAIN,ad.zijieapi.com,REJECT-DICT
+DOMAIN,ads3-normal.zijieapi.com,REJECT-DICT
 DOMAIN,ads5-normal.zijieapi.com,REJECT-DICT
 DOMAIN,ads3-normal-lf.zijieapi.com,REJECT-DICT
 DOMAIN,ads5-normal-lf.zijieapi.com,REJECT-DICT
@@ -84,6 +85,9 @@ DOMAIN,log.zijieapi.com,REJECT
 DOMAIN,mon.zijieapi.com,REJECT
 DOMAIN,timon.zijieapi.com,REJECT
 DOMAIN,dig.bdurl.net,REJECT
+DOMAIN,dig-tlsv3.bdurl.net,REJECT
+DOMAIN,webcast5-open-hl.douyin.com,REJECT
+DOMAIN,webcast100-ws-open-hl.douyin.com,REJECT
 DOMAIN,log.qishui.com,REJECT
 DOMAIN,apmplus.volces.com,REJECT
 DOMAIN,lf3-short.ibytedapm.com,REJECT
