@@ -112,6 +112,7 @@ DOMAIN,apm-native.rnote.com,REJECT
 DOMAIN,cm.bilibili.com,REJECT
 DOMAIN,dataflow.biliapi.com,REJECT
 DOMAIN,mars.jd.com,REJECT
+DOMAIN,h5speed.m.jd.com,REJECT
 DOMAIN,mllog.jd.com,REJECT
 DOMAIN,perf.m.jd.com,REJECT
 DOMAIN,blackhole.m.jd.com,REJECT
