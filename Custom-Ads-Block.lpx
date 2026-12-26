@@ -26,8 +26,8 @@ DOMAIN-SUFFIX,appsflyersdk.com,REJECT
 DOMAIN-SUFFIX,miaozhen.com,REJECT
 DOMAIN,adx.liangyuji.com,REJECT
 DOMAIN,sdk-log.partner.sm.cn,REJECT
-DOMAIN,seeds-open.xinqiucc.com,REJECT
-DOMAIN,sdktt.data.tianwenca.com,REJECT
+DOMAIN-SUFFIX,xinqiucc.com,REJECT
+DOMAIN-SUFFIX,tianwenca.com,REJECT
 DOMAIN-SUFFIX,ugsdk.cn,REJECT
 DOMAIN-SUFFIX,kuiniuca.com,REJECT
 DOMAIN,ca.iadsdk.apple.com,REJECT
