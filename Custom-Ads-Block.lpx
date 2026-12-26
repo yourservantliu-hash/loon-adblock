@@ -16,6 +16,7 @@ DOMAIN-SUFFIX,gdt.qq.com,REJECT
 DOMAIN-SUFFIX,e.qq.com,REJECT
 DOMAIN-SUFFIX,ugdtimg.com,REJECT-IMG
 DOMAIN-SUFFIX,gdtimg.com,REJECT-IMG
+DOMAIN-SUFFIX,wxs.qq.com,REJECT-IMG
 DOMAIN,pgdt.gtimg.cn,REJECT-IMG
 DOMAIN-SUFFIX,beacon.qq.com,REJECT
 DOMAIN,szmg.qq.com,REJECT
@@ -165,6 +166,9 @@ DOMAIN,app-analytics-services.com,REJECT
 DOMAIN,log-agent.jin10.com,REJECT
 
 [Rewrite]
+# > 微信公众号文章文中/底部广告
+^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad reject-dict
+
 # > 今日头条广告接口
 ^https?:\/\/api\d+-normal-\w+\.toutiaoapi\.com\/api\/ad\/ reject-dict
 ^https?:\/\/ib\.snssdk\.com\/api\/ad\/ reject-dict
@@ -211,4 +215,4 @@ http-response ^https?:\/\/api\d+-normal-\w+\.toutiaoapi\.com\/api\/news\/feed\/ 
 response if ${url} ~= /^https?:\/\/biz\.cyapi\.cn\/(?:api\/v\d+\/user_detail|v2\/user)(?:[\/?]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/ddgksf2013/Scripts/master/caiyun_json.js") with tag="彩云天气会员复写", timeout=10, requires_body=true
 
 [MITM]
-hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, oss.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, clientaccess.10086.cn
+hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, oss.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, clientaccess.10086.cn, mp.weixin.qq.com
