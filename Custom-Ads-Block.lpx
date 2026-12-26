@@ -1,9 +1,9 @@
 #!name = 自建去广告 · 漏网专项
-#!desc = 持续收录日常实测抓到的广告漏网之鱼（含穿山甲、快手联盟、腾讯优量汇、百度联盟、今日头条首页信息流净化、美团、京东、高德、菜鸟、东方财富、移动云盘等）
+#!desc = 持续收录日常实测抓到的广告漏网之鱼（含穿山甲/快手/优量汇/百度联盟、今日头条首页净化、美团、京东、高德、菜鸟、航旅纵横、东方财富、美柚、移动云盘，以及彩云天气 SVIP）
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 去广告
-#!date = 2026-12-26 20:05
+#!date = 2026-12-26 20:28
 
 [Rule]
 # > 第三方广告联盟 / ADX / 监测 SDK
@@ -79,6 +79,15 @@ DOMAIN,data-sdk-uuid-log.d.meituan.net,REJECT
 DOMAIN,catfront.dianping.com,REJECT
 DOMAIN,catdot.dianping.com,REJECT
 
+# > 东方财富专项（禁 QUIC 防绕过 + 国际广告域名 + 埋点）
+AND,((DOMAIN,swdlcdn.eastmoney.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,emdcadvertisepj.eastmoney.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,emdcadvertise.eastmoney.com),(PROTOCOL,QUIC)),REJECT
+DOMAIN,emdcadvertise-global.eastmoney.com,REJECT
+DOMAIN,probe.eastmoney.com,REJECT
+DOMAIN,bdrt.eastmoney.com,REJECT
+DOMAIN,bdstatics.eastmoney.com,REJECT
+
 # > 菜鸟 / 阿里 / 高德 / 支付宝 埋点
 DOMAIN,netflow-reply-mtop.cainiao.com,REJECT-DICT
 DOMAIN,admonitor-feedback.cn-hangzhou.log.aliyuncs.com,REJECT
@@ -93,7 +102,7 @@ DOMAIN,dualstack-logs.amap.com,REJECT
 DOMAIN,mdap.alipay.com,REJECT
 DOMAIN,loggw-ex.alipay.com,REJECT
 
-# > 京东 / 航旅纵横 / 东方财富 / 移动云盘 / 贝壳 / Keep / 友盟等
+# > 京东 / 航旅纵横 / 移动云盘 / 美柚 / 贝壳 / Keep / 友盟等
 DOMAIN,mars.jd.com,REJECT
 DOMAIN,mllog.jd.com,REJECT
 DOMAIN,perf.m.jd.com,REJECT
@@ -102,9 +111,6 @@ DOMAIN,anti-sdk-report.m.jd.com,REJECT
 DOMAIN,sensors.umetrip.com.cn,REJECT
 DOMAIN,analytics.umetrip.com,REJECT
 DOMAIN,bda.umetrip.com,REJECT
-DOMAIN,probe.eastmoney.com,REJECT
-DOMAIN,bdrt.eastmoney.com,REJECT
-DOMAIN,bdstatics.eastmoney.com,REJECT
 DOMAIN,data.cmicapm.com,REJECT
 DOMAIN,dc.cmicapm.com,REJECT
 DOMAIN,da.mmarket.com,REJECT
@@ -130,6 +136,19 @@ DOMAIN,log-agent.jin10.com,REJECT
 ^https?:\/\/api\d+-normal-\w+\.toutiaoapi\.com\/api\/ad\/ reject-dict
 ^https?:\/\/ib\.snssdk\.com\/api\/ad\/ reject-dict
 
+# > 航旅纵横开屏去广告
+request if ${url} ~= /^https?:\/\/oss\.umetrip\.com(?::(?:80|443))?\/fs\/advert\//i then reject(404)
+request if ${url} ~= /^https?:\/\/(?:discardrp|startup|umestartup)\.umetrip\.com(?::(?:80|443))?\/gateway\/api\/umetrip\/native(?:[\/?]|$)/i then reject(200)
+request if ${url} ~= /^https?:\/\/opactivity\.umetrip\.com(?::(?:80|443))?\/(?:[^\/?]+\/)*(?:advert(?:isement)?s?|ads?|splash(?:[_-]?ad)?|launch[_-]?ad)(?:[\/?]|$)/i then reject(404)
+
+# > 东方财富广告图与广告数组净化
+request if ${url} ~= /^https:\/\/swdlcdn\.eastmoney\.com(?::443)?\/app\/adimg\//i then reject_img(200)
+response if ${url} ~= /^https:\/\/emdcadvertise(?:pj)?\.eastmoney\.com(?::443)?\/infoService\/v[0-9]+(?:[\/?]|$)/i && ${response.status} == 200 then response.json.jq("if (.data.adpositionidlist? | type) == \"array\" then .data.adpositionidlist = [] else . end")
+
+# > 美柚开屏去广告
+request if ${url} ~= /^https?:\/\/ad\.seeyouyima\.com(?::\d+)?(?:\/|\?|$)/i then reject(200)
+response if ${url} ~= /^https:\/\/config-service\.seeyouyima\.com\/api\/configs(?:\/batch)?\/?(?:\?|$)/i && ${response.status} == 200 then response.json.delete("data.meetyou_app_setting.launch_page")
+
 # > 菜鸟裹裹营销与推荐广告
 ^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.com\.cainiao\.(cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent) reject-dict
 ^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.nbmensa\.research\.researchservice\.(acquire|event|close)\.cn reject-dict
@@ -151,7 +170,11 @@ DOMAIN,log-agent.jin10.com,REJECT
 ^https?:\/\/ad\.mcloud\.139\.com\/advertapi\/adv-config\/ reject-dict
 
 [Script]
+# > 今日头条首页信息流精准去广告
 http-response ^https?:\/\/api\d+-normal-\w+\.toutiaoapi\.com\/api\/news\/feed\/ script-path=https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/toutiao-feed-adblock.js, requires-body=true, tag=头条首页去广告
 
+# > 彩云天气 SVIP（适配 ≤7.20.2，需登录）
+response if ${url} ~= /^https?:\/\/biz\.cyapi\.cn\/(?:api\/v\d+\/user_detail|v2\/user)(?:[\/?]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/ddgksf2013/Scripts/master/caiyun_json.js") with tag="彩云天气会员复写", timeout=10, requires_body=true
+
 [MITM]
-hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, m.360buyimg.com
+hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, oss.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com
