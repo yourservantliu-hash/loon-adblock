@@ -103,6 +103,8 @@ DOMAIN,mdap.alipay.com,REJECT
 DOMAIN,loggw-ex.alipay.com,REJECT
 
 # > 京东 / 航旅纵横 / 移动云盘 / 美柚 / 贝壳 / Keep / 友盟等
+DOMAIN,cm.bilibili.com,REJECT
+DOMAIN,dataflow.biliapi.com,REJECT
 DOMAIN,mars.jd.com,REJECT
 DOMAIN,mllog.jd.com,REJECT
 DOMAIN,perf.m.jd.com,REJECT
