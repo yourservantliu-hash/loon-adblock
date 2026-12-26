@@ -20,6 +20,8 @@ DOMAIN,pgdt.gtimg.cn,REJECT-IMG
 DOMAIN-SUFFIX,beacon.qq.com,REJECT
 DOMAIN,szmg.qq.com,REJECT
 DOMAIN,dlied5sdk.myapp.com,REJECT
+DOMAIN,galileotelemetry.tencent.com,REJECT
+DOMAIN,p.tencentmusic.com,REJECT
 DOMAIN-SUFFIX,l.qq.com,REJECT
 DOMAIN-SUFFIX,mdt.qq.com,REJECT
 DOMAIN,amsweb-cdn-gz-1258344696.file.myqcloud.com,REJECT-IMG
