@@ -1,0 +1,157 @@
+#!name = 自建去广告 · 漏网专项
+#!desc = 持续收录日常实测抓到的广告漏网之鱼（含穿山甲、快手联盟、腾讯优量汇、百度联盟、今日头条首页信息流净化、美团、京东、高德、菜鸟、东方财富、移动云盘等）
+#!author = yourservantliu-hash
+#!homepage = https://github.com/yourservantliu-hash/loon-adblock
+#!tag = 去广告
+#!date = 2026-12-26 20:05
+
+[Rule]
+# > 第三方广告联盟 / ADX / 监测 SDK
+DOMAIN-KEYWORD,pangolin-sdk-toutiao,REJECT
+DOMAIN-SUFFIX,ctobsnssdk.com,REJECT
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT
+DOMAIN-SUFFIX,e.kuaishou.com,REJECT
+DOMAIN,gdfp.gifshow.com,REJECT
+DOMAIN-SUFFIX,gdt.qq.com,REJECT
+DOMAIN-SUFFIX,e.qq.com,REJECT
+DOMAIN-SUFFIX,ugdtimg.com,REJECT-IMG
+DOMAIN,mobads.baidu.com,REJECT
+DOMAIN,mobads-logs.baidu.com,REJECT
+DOMAIN,mobads-pre-config.cdn.bcebos.com,REJECT
+DOMAIN-SUFFIX,weliads.com,REJECT
+DOMAIN-SUFFIX,uyunad.com,REJECT
+DOMAIN-SUFFIX,ubixioe.com,REJECT
+DOMAIN,qumeng-log.yunxish.com,REJECT
+DOMAIN-SUFFIX,appsflyersdk.com,REJECT
+DOMAIN-SUFFIX,miaozhen.com,REJECT
+DOMAIN,adx.liangyuji.com,REJECT
+DOMAIN,sdk-log.partner.sm.cn,REJECT
+DOMAIN,seeds-open.xinqiucc.com,REJECT
+DOMAIN,sdktt.data.tianwenca.com,REJECT
+DOMAIN-SUFFIX,ugsdk.cn,REJECT
+DOMAIN-SUFFIX,kuiniuca.com,REJECT
+DOMAIN,ca.iadsdk.apple.com,REJECT
+DOMAIN,bootpreload.uve.weibo.com,REJECT
+
+# > 今日头条 / 字节跳动 / 抖店推广与埋点
+DOMAIN,ad.zijieapi.com,REJECT-DICT
+DOMAIN,ads5-normal.zijieapi.com,REJECT-DICT
+DOMAIN,ads3-normal-lf.zijieapi.com,REJECT-DICT
+DOMAIN,ads5-normal-lf.zijieapi.com,REJECT-DICT
+DOMAIN-KEYWORD,-ad-sign.byteimg.com,REJECT-IMG
+DOMAIN-SUFFIX,ecombdimg.com,REJECT-IMG
+DOMAIN-SUFFIX,ecombdapi.com,REJECT
+DOMAIN,life-service-open.scsjsd.com,REJECT
+DOMAIN,cf-gl.qiezibenpao.com,REJECT
+DOMAIN,df54ba58.ydycdn.cn,REJECT
+DOMAIN,download1.szyqzckj.cn,REJECT
+DOMAIN-SUFFIX,wmzfylgdsz.com,REJECT
+DOMAIN,mon11-misc-hl.toutiaoapi.com,REJECT
+DOMAIN,log0-normal-hl.toutiaoapi.com,REJECT
+DOMAIN,log3-normal-hl.toutiaoapi.com,REJECT
+DOMAIN,rtlog3-applog-hl.toutiaoapi.com,REJECT
+DOMAIN,mon.toutiao.com,REJECT
+DOMAIN,applog.snssdk.com,REJECT
+DOMAIN,log.snssdk.com,REJECT
+DOMAIN,rtlog.snssdk.com,REJECT
+DOMAIN,mon.snssdk.com,REJECT
+DOMAIN,log.zijieapi.com,REJECT
+DOMAIN,mon.zijieapi.com,REJECT
+DOMAIN,timon.zijieapi.com,REJECT
+DOMAIN,dig.bdurl.net,REJECT
+DOMAIN,log.qishui.com,REJECT
+DOMAIN,apmplus.volces.com,REJECT
+DOMAIN,lf3-short.ibytedapm.com,REJECT
+DOMAIN-KEYWORD,applog-lf.fqnovel.com,REJECT
+DOMAIN,log5-applog-lf.fqnovel.com,REJECT
+DOMAIN,rtlog5-applog-lf.fqnovel.com,REJECT
+DOMAIN,mon11-misc-lf.fqnovel.com,REJECT
+
+# > 美团 / 点评 营销与埋点
+DOMAIN,mgm.meituan.com,REJECT
+DOMAIN,market-fin.meituan.com,REJECT
+DOMAIN,game.meituan.com,REJECT
+DOMAIN,lx0.meituan.com,REJECT
+DOMAIN,lx.meituan.net,REJECT
+DOMAIN,report.meituan.com,REJECT
+DOMAIN-SUFFIX,dreport.meituan.net,REJECT
+DOMAIN,data-sdk-uuid-log.d.meituan.net,REJECT
+DOMAIN,catfront.dianping.com,REJECT
+DOMAIN,catdot.dianping.com,REJECT
+
+# > 菜鸟 / 阿里 / 高德 / 支付宝 埋点
+DOMAIN,netflow-reply-mtop.cainiao.com,REJECT-DICT
+DOMAIN,admonitor-feedback.cn-hangzhou.log.aliyuncs.com,REJECT
+DOMAIN,nbnetflow-reply-log.cn-wulanchabu.log.aliyuncs.com,REJECT
+DOMAIN,cainiao-app-logs.cn-zhangjiakou.log.aliyuncs.com,REJECT
+DOMAIN,report-user-online-event.cn-wulanchabu.log.aliyuncs.com,REJECT
+DOMAIN,gm.mmstat.com,REJECT
+DOMAIN,h-adashx4bc.ut.taobao.com,REJECT
+DOMAIN,adashx.ut.amap.com,REJECT
+DOMAIN,fp.amap.com,REJECT
+DOMAIN,dualstack-logs.amap.com,REJECT
+DOMAIN,mdap.alipay.com,REJECT
+DOMAIN,loggw-ex.alipay.com,REJECT
+
+# > 京东 / 航旅纵横 / 东方财富 / 移动云盘 / 贝壳 / Keep / 友盟等
+DOMAIN,mars.jd.com,REJECT
+DOMAIN,mllog.jd.com,REJECT
+DOMAIN,perf.m.jd.com,REJECT
+DOMAIN,blackhole.m.jd.com,REJECT
+DOMAIN,anti-sdk-report.m.jd.com,REJECT
+DOMAIN,sensors.umetrip.com.cn,REJECT
+DOMAIN,analytics.umetrip.com,REJECT
+DOMAIN,bda.umetrip.com,REJECT
+DOMAIN,probe.eastmoney.com,REJECT
+DOMAIN,bdrt.eastmoney.com,REJECT
+DOMAIN,bdstatics.eastmoney.com,REJECT
+DOMAIN,data.cmicapm.com,REJECT
+DOMAIN,dc.cmicapm.com,REJECT
+DOMAIN,da.mmarket.com,REJECT
+DOMAIN,senlog.cmpassport.com,REJECT
+DOMAIN,ad-logs.seeyouyima.com,REJECT
+DOMAIN,ga.seeyouyima.com,REJECT
+DOMAIN,log.wuta-cam.com,REJECT
+DOMAIN,log-dmp.suishenyun.cn,REJECT
+DOMAIN,dig.lianjia.com,REJECT
+DOMAIN,apm.gotokeep.com,REJECT
+DOMAIN,umini.shujupie.com,REJECT
+DOMAIN,cnlogs.umeng.com,REJECT
+DOMAIN,ulogs.umeng.com,REJECT
+DOMAIN,errnewlog.umeng.com,REJECT
+DOMAIN,errlog.umeng.com,REJECT
+DOMAIN,wuta.umeng.com,REJECT
+DOMAIN,utoken.umeng.com,REJECT
+DOMAIN,app-analytics-services.com,REJECT
+DOMAIN,log-agent.jin10.com,REJECT
+
+[Rewrite]
+# > 今日头条广告接口
+^https?:\/\/api\d+-normal-\w+\.toutiaoapi\.com\/api\/ad\/ reject-dict
+^https?:\/\/ib\.snssdk\.com\/api\/ad\/ reject-dict
+
+# > 菜鸟裹裹营销与推荐广告
+^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.com\.cainiao\.(cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent) reject-dict
+^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.nbmensa\.research\.researchservice\.(acquire|event|close)\.cn reject-dict
+^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.nbopen\.miniapp\.recommend\.cpc\.cn reject-dict
+^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.adkeyword\.get\.cn reject-dict
+^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.nbpresentation\.(homepage\.merge|tabbar\.marketing)\.get\.cn reject-dict
+
+# > 京东开屏广告
+^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=start(&|$) reject-dict
+^https?:\/\/[a-z0-9-]+\.360buyimg\.com\/mobilecms\/s(1125x2436|1170x2532|1179x2556|1206x2622|1242x2688|1284x2778|1290x2796|1320x2868)_jfs\/ reject-img
+
+# > 高德地图开屏广告
+^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/shield\/dsp\/app\/home\/splash reject-dict
+^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/faas\/amap-navigation\/main-page-splash reject-dict
+^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/valueadded\/alimama\/splash_screen reject-dict
+
+# > 12306 & 移动云盘
+^https?:\/\/mobile\.12306\.cn\/otsmobile\/app\/mas\/loggw\/logUpload\.do reject-dict
+^https?:\/\/ad\.mcloud\.139\.com\/advertapi\/adv-config\/ reject-dict
+
+[Script]
+http-response ^https?:\/\/api\d+-normal-\w+\.toutiaoapi\.com\/api\/news\/feed\/ script-path=https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/toutiao-feed-adblock.js, requires-body=true, tag=头条首页去广告
+
+[MITM]
+hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, m.360buyimg.com
