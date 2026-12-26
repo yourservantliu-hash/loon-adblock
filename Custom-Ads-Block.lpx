@@ -29,6 +29,8 @@ DOMAIN,stat6.y.qq.com,REJECT
 DOMAIN,report.tencentmusic.com,REJECT
 DOMAIN,musicstun.p2p.qq.com,REJECT
 DOMAIN,dnlog.cmpassport.com,REJECT
+DOMAIN,apm.app.coc.10086.cn,REJECT
+DOMAIN,apm.clientaccess.10086.cn,REJECT
 DOMAIN,mobads.baidu.com,REJECT
 DOMAIN,mobads-logs.baidu.com,REJECT
 DOMAIN,mobads-pre-config.cdn.bcebos.com,REJECT
@@ -188,9 +190,10 @@ response if ${url} ~= /^https:\/\/config-service\.seeyouyima\.com\/api\/configs(
 ^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/faas\/amap-navigation\/main-page-splash reject-dict
 ^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/valueadded\/alimama\/splash_screen reject-dict
 
-# > 12306 & 移动云盘
+# > 12306 & 移动云盘 & 中国移动
 ^https?:\/\/mobile\.12306\.cn\/otsmobile\/app\/mas\/loggw\/logUpload\.do reject-dict
 ^https?:\/\/ad\.mcloud\.139\.com\/advertapi\/adv-config\/ reject-dict
+^https?:\/\/(clientaccess|app|client\.app\.coc)\.10086\.cn\/biz-orange\/DN\/(init\/startInit|(findSale|homeSale)\/getsaleAdver) reject-dict
 
 [Script]
 # > 今日头条首页信息流精准去广告
@@ -200,4 +203,4 @@ http-response ^https?:\/\/api\d+-normal-\w+\.toutiaoapi\.com\/api\/news\/feed\/ 
 response if ${url} ~= /^https?:\/\/biz\.cyapi\.cn\/(?:api\/v\d+\/user_detail|v2\/user)(?:[\/?]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/ddgksf2013/Scripts/master/caiyun_json.js") with tag="彩云天气会员复写", timeout=10, requires_body=true
 
 [MITM]
-hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, oss.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com
+hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, oss.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, clientaccess.10086.cn
