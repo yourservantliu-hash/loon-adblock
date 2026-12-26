@@ -32,9 +32,11 @@ IP-CIDR6,2409:8c54:1801:31:3c::8/128,REJECT,no-resolve
 IP-CIDR6,2409:8c54:1801:31:3c::20/128,REJECT,no-resolve
 IP-CIDR6,2409:8c54:2030:20c:62::4f/128,REJECT,no-resolve
 IP-CIDR6,2409:8c54:3810:6::2c/128,REJECT,no-resolve
+IP-CIDR6,2409:8754:9330:0:10::2b/128,REJECT,no-resolve
 DOMAIN-SUFFIX,l.qq.com,REJECT
 DOMAIN-SUFFIX,mdt.qq.com,REJECT
 DOMAIN,amsweb-cdn-gz-1258344696.file.myqcloud.com,REJECT-IMG
+DOMAIN,wallpaper-1258344696.file.myqcloud.com,REJECT-IMG
 DOMAIN,ad.tencentmusic.com,REJECT
 DOMAIN,adcdn6.tencentmusic.com,REJECT-IMG
 DOMAIN,tmead.y.qq.com,REJECT-DICT
