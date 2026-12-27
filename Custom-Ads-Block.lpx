@@ -50,6 +50,7 @@ DOMAIN,qumeng-log.yunxish.com,REJECT
 DOMAIN-SUFFIX,appsflyersdk.com,REJECT
 DOMAIN-SUFFIX,miaozhen.com,REJECT
 DOMAIN,adx.liangyuji.com,REJECT
+DOMAIN-SUFFIX,1rtb.net,REJECT
 DOMAIN,sdk-log.partner.sm.cn,REJECT
 DOMAIN-SUFFIX,xinqiucc.com,REJECT
 DOMAIN-SUFFIX,tianwenca.com,REJECT
@@ -125,6 +126,7 @@ DOMAIN,cainiao-app-logs.cn-zhangjiakou.log.aliyuncs.com,REJECT
 DOMAIN,report-user-online-event.cn-wulanchabu.log.aliyuncs.com,REJECT
 DOMAIN,gm.mmstat.com,REJECT
 DOMAIN,h-adashx4bc.ut.taobao.com,REJECT
+DOMAIN,adashx.ut.hzshudian.com,REJECT
 DOMAIN,adashx.ut.amap.com,REJECT
 DOMAIN,fp.amap.com,REJECT
 DOMAIN,dualstack-logs.amap.com,REJECT
@@ -146,6 +148,7 @@ DOMAIN,mllog.jd.com,REJECT
 DOMAIN,perf.m.jd.com,REJECT
 DOMAIN,blackhole.m.jd.com,REJECT
 DOMAIN,anti-sdk-report.m.jd.com,REJECT
+DOMAIN,sdkfp.jd.com,REJECT
 DOMAIN,sensors.umetrip.com.cn,REJECT
 DOMAIN,analytics.umetrip.com,REJECT
 DOMAIN,bda.umetrip.com,REJECT
