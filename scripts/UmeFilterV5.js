@@ -1,5 +1,5 @@
 (function(){
-var result={},stats={removed:0,modules:0,book:[],time:Date.now()},budget=30000;
+var result={},budget=30000;
 function fields(b){
 var p=0,items=[];
 function v(){var x=0,m=1;for(var i=0;i<10&&p<b.length;i++){var c=b[p++];x+=(c&127)*m;if(c<128)return x;m*=128}throw 1}
@@ -25,17 +25,15 @@ if(f.k===[7,1,2,5,8][d]&&f.body){
 num++;
 if(d===4){
 var s=str(f.body),isBook=book(s);
-if(isBook)stats.book.push((s.match(/\/fs\/advert\/(?:polite|icon)\/\d+,[a-f0-9]+/ig)||[]).slice(0,4));
-if(!icons&&!isBook&&fields(f.body).some(function(x){return x.k===7&&x.body&&/\/fs\/advert\/polite\/\d/.test(str(x.body))})){stats.removed++;drop++;changed=true;continue}
+if(!icons&&!isBook&&fields(f.body).some(function(x){return x.k===7&&x.body&&/\/fs\/advert\/polite\/\d/.test(str(x.body))})){drop++;changed=true;continue}
 }else{
 var next=visit(f.body,d+1);
-if(next===null){drop++;changed=true;stats.modules++;continue}
+if(next===null){drop++;changed=true;continue}
 if(next!==f.body){parts.push(f.tag,size(next.length),next);changed=true;continue}
 }}
 parts.push(f.raw)}
 if(num&&drop===num){if(d===4)return null;throw 6}
 return changed?join(parts):b}
-try{var b=$response.body;if(b instanceof Uint8Array&&b.length<400000){var z=visit(b,0);if(z&&z.length<b.length){result.body=z;stats.applied=true}}}catch(e){stats.failed=true;result={}}
-try{$persistentStore.write(JSON.stringify(stats),'ume_filter_v5')}catch(ignore){}
+try{var b=$response.body;if(b instanceof Uint8Array&&b.length<400000){var z=visit(b,0);if(z&&z.length<b.length){result.body=z}}}catch(e){result={}}
 $done(result);
 })();

@@ -1,0 +1,13 @@
+# 补充 China_Domain.list 缺失的 .cn/.中国 顶级后缀及常见国内直连域名
+# 置于 [Remote Rule]（位于所有去广告插件与本地 Apple 台湾专线规则之后、cncidr.txt 之前）：
+# 1) 不会遮蔽去广告插件中的 .cn 广告拦截规则与 Apple .cn 台湾分流；
+# 2) 让正常国内 .cn 域名及国内云盘/闲鱼 .pro 等直接在域名阶段 0ms 判定 DIRECT，避免回落至 IP 规则触发阻塞解析。
+DOMAIN-SUFFIX,cn
+DOMAIN-SUFFIX,xn--fiqs8s
+DOMAIN-SUFFIX,xn--55qx5d
+DOMAIN-SUFFIX,xn--io0a7i
+DOMAIN-SUFFIX,123pan.com
+DOMAIN-SUFFIX,123clouddisk.com
+DOMAIN-SUFFIX,goofish.pro
+DOMAIN-SUFFIX,alibabachengdun.com
+DOMAIN-SUFFIX,fclouddns.net

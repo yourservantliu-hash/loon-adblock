@@ -4,7 +4,8 @@
  *    对 placementNo === "0007" 返回无效 filePath + skipTime: 1 的伪开屏数据，
  *    绕过 12306 无广告时仍强行展示蓝底“跳过”倒计时的机制。
  * 2) mobile.12306.cn/otsmobile/app/mgs/mgw.htm (http-request):
- *    按 operation-type 拦截活动横幅、热门资讯、商品信息流、支付商业推广等。
+ *    按 operation-type 拦截活动横幅、热门资讯、商品信息流、支付商业推广等，
+ *    返回标准 200 空 JSON 防止客户端网关 SDK 因异常断连而后台重试。
  */
 const url = $request.url || "";
 
@@ -51,7 +52,15 @@ if (url.includes("/ad/ser/getAdList")) {
     "com.cars.otsmobile.paySuccBuss.bussEntryShow"
   ];
   if (blockList.includes(headopt)) {
-    $done();
+    $done({
+      response: {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json;charset=UTF-8"
+        },
+        body: "{}"
+      }
+    });
   } else {
     $done({});
   }
