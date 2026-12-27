@@ -1,30 +1,43 @@
 #!name = 自建去广告 · 全能总控
-#!desc = 统一整合个人自建漏网专项与全部常用 App 去广告及 HTTPDNS 拦截（12306/移动/电信/彩云/汽水/网易云/头条/菜鸟/B站/微博/小红书/淘宝/闲鱼/拼多多/京东/盒马/高德/顺丰/丰巢/阿里云盘/移动云盘/贝壳/金十/无他/万年历/Spotify/航旅纵横/东方财富/美柚），零第三方插件冲突。
+#!desc = 覆盖 30+ 常用 App 的全能去广告插件，支持在插件设置页按 App 独立开关（一目了然、随时启停）；底层自动屏蔽 HTTPDNS 与主流广告联盟（穿山甲/快手/优量汇/百度/Mediatom/Sogaha 等）。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 去广告
-#!date = 2026-12-27 09:08
+#!date = 2026-12-27 09:26
 
 [Argument]
-# > 哔哩哔哩
-displayUpList=select, "show", "hide", "auto", tag=[动态]中[最常访问]的显示方式, desc=auto：仅当列表中存在直播状态时显示；show：始终显示；hide：始终隐藏。
-purifyComment=switch, true, false, tag=移除评论区置顶广告, desc=移除评论区置顶广告
-optimizeRequest=switch, true, false, tag=优化评论区加载异常, desc=尝试解决评论区加载异常的问题
-sponsorBlock=switch, false, true, tag=空降助手, desc=用于跳过视频中的广告
-logLevel=select, "off", "error", "warn", "info", "debug", tag=日志等级, desc=脚本的日志输出等级
-# > 网易云音乐
-MY=switch, false, true, tag=[隐藏底栏]漫游标签, desc=
-DT=switch, false, true, tag=[隐藏底部]笔记标签, desc=
-FX=switch, false, true, tag=[隐藏底部]发现标签, desc=
-PRGG=switch, false, true, tag=[隐藏首页]问候语, desc=
-PRRK=switch, false, true, tag=[隐藏首页]排行榜, desc=
-PRDRD=switch, false, true, tag=[隐藏首页]每日推荐, desc=
-PRSCVPT=switch, false, true, tag=[隐藏首页]推荐歌单, desc=
-PRST=switch, false, true, tag=[隐藏首页]最近常听, desc=
-PRRR=switch, false, true, tag=[隐藏首页]雷达歌单, desc=
-HMPR=switch, false, true, tag=[隐藏首页]音乐合伙人, desc=
-PRMST=switch, false, true, tag=[隐藏首页]推荐专属歌单, desc=
-PRCN=switch, false, true, tag=[隐藏首页]你的专属歌单, desc=
+app_cmcc = switch,true,tag=中国移动（10086）,desc=去除开屏广告、掉落广告、弹窗悬浮球、首页底栏推广及 139 广告接口
+app_189 = switch,true,tag=中国电信（189）,desc=去除开屏广告、欢迎动画及钱包推广
+app_12306 = switch,true,tag=铁路 12306,desc=0ms 秒跳开屏广告（消除蓝底“跳过”等待）及应用内推广
+app_caiyun = switch,true,tag=彩云天气（含 SVIP）,desc=解锁 SVIP 会员权益并去除活动页与活动图
+app_toutiao = switch,true,tag=今日头条,desc=精准过滤首页信息流广告及字节广告下发接口
+app_wechat = switch,true,tag=微信公众号,desc=去除公众号文章文中与底部广告
+app_bilibili = switch,true,tag=哔哩哔哩（B站）,desc=去除开屏、推荐流/竖屏/直播/评论区置顶广告、青少年弹窗及空降助手
+app_weibo = switch,true,tag=微博,desc=去除开屏、信息流、评论区、详情页、超话及发现页广告
+app_xiaohongshu = switch,true,tag=小红书,desc=去除开屏、信息流/搜索页广告及图片/实况/视频水印
+app_netease = switch,true,tag=网易云音乐,desc=去除开屏（含新版 xeapi 与裸 IP）、播放页/评论区/搜索页及播客推广
+app_soda = switch,true,tag=汽水音乐,desc=去除开屏、v2 激励广告/会员弹窗、视频流推荐及抖音看过悬浮窗
+app_spotify = switch,true,tag=Spotify,desc=去除播放广告、恢复歌手/专辑列表并解除随机播放限制
+app_taobao = switch,true,tag=淘宝,desc=去除开屏广告、二楼弹窗及广告推广位
+app_goofish = switch,true,tag=闲鱼,desc=去除开屏、首页/搜索/同城/圈子信息流广告并精简我的页面
+app_pdd = switch,true,tag=拼多多,desc=去除首页横幅/热搜/推荐流/订单页推广及扫码取件弹窗
+app_jd = switch,true,tag=京东,desc=去除开屏广告/大图、搜索框热词及首页/订单/个人页推广
+app_hema = switch,true,tag=盒马,desc=去除首页/搜索/推荐流广告并精简底栏与我的页面
+app_amap = switch,true,tag=高德地图,desc=去除开屏、首页/打车/顺风车/搜索及详情页广告并精简我的页面
+app_cainiao = switch,true,tag=菜鸟裹裹,desc=去除开屏、营销弹窗并隐藏首页顶部4图标与下方5图标
+app_sf = switch,true,tag=顺丰速运,desc=去除开屏/广告下发、兑换专区、红点及首页推广主题
+app_fcbox = switch,true,tag=丰巢,desc=去除开屏、首页商城/活动推广及挽留引导弹窗
+app_umetrip = switch,true,tag=航旅纵横,desc=去除开屏广告、活动推广并净化首页信息流
+app_eastmoney = switch,true,tag=东方财富,desc=去除开屏广告图并清空广告位数组
+app_alipan = switch,true,tag=阿里云盘,desc=去除首页广告横幅、活动日历及顶部推广卡片
+app_mcloud = switch,true,tag=中国移动云盘,desc=去除移动云盘开屏广告
+app_beike = switch,true,tag=贝壳找房,desc=去除开屏、活动弹窗、首页/个人中心推荐流及装修广告
+app_jin10 = switch,true,tag=金十数据,desc=去除开屏、热搜词、排行榜及未读推广红点
+app_wuta = switch,true,tag=无他相机,desc=去除开屏广告、大促弹窗并精简底栏入口
+app_rili = switch,true,tag=中华万年历,desc=去除语音房/运势/居家流广告并精简日历与天气模块
+app_meiyou = switch,true,tag=美柚,desc=去除开屏广告与启动页配置
+app_pangle = switch,true,tag=穿山甲 / 字节通用广告,desc=拦截跨多款 App 触发的穿山甲 Pangle 直播与静态广告资源
+app_httpdns = switch,true,tag=防 DNS 劫持（HTTPDNS）,desc=拦截常见 App 绕过代理的 HTTPDNS 配置请求
 
 [Rule]
 # > 必须直连放行的专项脚本目标（置顶优先，防外部或下方 REJECT 拦截导致脚本失效）
@@ -464,403 +477,403 @@ DOMAIN,sdk.ad.sfys365.com,REJECT
 
 [Rewrite]
 # > 中国移动（10086）开屏、掉落广告、弹窗、悬浮窗与 139 广告接口净化
-request if ${url} ~= /^https?:\/\/(?:clientaccess|client\.app\.coc|app)\.10086\.cn\/biz-orange\/DN\/(?:init\/startInit|explorePage\/getAdverList|emotionMarket)(?:\/|\?|$)/i then reject(404)
-request if ${url} ~= /^https?:\/\/(?:clientaccess|client\.app\.coc|app)\.10086\.cn\/biz-orange\/(?:DN\/(?:dropsAdverService\/getDropsAdverNew|homepagePopup\/getSortInfo|toast\/getToastRule|(?:findSale|homeSale)\/getsaleAdver)|DH\/toast\/august\/getToast|DA\/liveSuspension\/getPageCode)(?:\/|\?|$)/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/h\.app\.coc\.10086\.cn\/biz-orange\/DH\/popupWindow\/getDetail/i then reject(200)
-response if ${url} ~= /^https?:\/\/ad\.mcloud\.139\.com\/advertapi\/adv-filter\/adv-filter\/AdInfoFilter\/getAdInfos(?:\?|$)/i && ${response.status} == 200 then response.json.jq("if type == \"object\" then .body = [] else . end")
-request if ${url} ~= /^https?:\/\/ad\.mcloud\.139\.com\/advertapi\/(?:adv-config\/|adv-filter\/adv-filter\/advertReported\/)/i then reject_dict(200)
+request if ${app_cmcc} == true && ${url} ~= /^https?:\/\/(?:clientaccess|client\.app\.coc|app)\.10086\.cn\/biz-orange\/DN\/(?:init\/startInit|explorePage\/getAdverList|emotionMarket)(?:\/|\?|$)/i then reject(404)
+request if ${app_cmcc} == true && ${url} ~= /^https?:\/\/(?:clientaccess|client\.app\.coc|app)\.10086\.cn\/biz-orange\/(?:DN\/(?:dropsAdverService\/getDropsAdverNew|homepagePopup\/getSortInfo|toast\/getToastRule|(?:findSale|homeSale)\/getsaleAdver)|DH\/toast\/august\/getToast|DA\/liveSuspension\/getPageCode)(?:\/|\?|$)/i then reject_dict(200)
+request if ${app_cmcc} == true && ${url} ~= /^https?:\/\/h\.app\.coc\.10086\.cn\/biz-orange\/DH\/popupWindow\/getDetail/i then reject(200)
+response if ${app_cmcc} == true && ${url} ~= /^https?:\/\/ad\.mcloud\.139\.com\/advertapi\/adv-filter\/adv-filter\/AdInfoFilter\/getAdInfos(?:\?|$)/i && ${response.status} == 200 then response.json.jq("if type == \"object\" then .body = [] else . end")
+request if ${app_cmcc} == true && ${url} ~= /^https?:\/\/ad\.mcloud\.139\.com\/advertapi\/(?:adv-config\/|adv-filter\/adv-filter\/advertReported\/)/i then reject_dict(200)
 
 # > 中国电信（189）开屏与钱包推广
-request if ${url} ~= /^https?:\/\/cloud\.189\.cn\/include\/splash\//i then reject(404)
-request if ${url} ~= /^https?:\/\/zt-app\.go189\.cn\/zt-app\/welcome\/.*?Animation/i then reject_img(200)
-request if ${url} ~= /^https?:\/\/appkefu\.189\.cn(?::\d+)?\/query\/myWallet\//i then reject_dict(200)
+request if ${app_189} == true && ${url} ~= /^https?:\/\/cloud\.189\.cn\/include\/splash\//i then reject(404)
+request if ${app_189} == true && ${url} ~= /^https?:\/\/zt-app\.go189\.cn\/zt-app\/welcome\/.*?Animation/i then reject_img(200)
+request if ${app_189} == true && ${url} ~= /^https?:\/\/appkefu\.189\.cn(?::\d+)?\/query\/myWallet\//i then reject_dict(200)
 
 # > 自建漏网专项重写（网易云 xeapi / 汽水 v2 / 彩云 / 微信 / 头条 / 航旅 / 东财 / 美柚 / 菜鸟 / 京东 / 高德 / 12306）
-^https?:\/\/interface\d?\.music\.163\.com\/xeapi\/(ocpc\/)?ad\/ reject-200
-^http:\/\/\d+(?:\.\d+){3}\/x?e?api\/(ocpc\/)?ad\/ reject-200
-^https?:\/\/interface\d?\.music\.163\.com\/xeapi\/(?:ios\/version|idfa\/upload|mlivestream\/|link\/position\/show\/strategy|link\/scene\/show\/resource|delivery\/(batch-)?deliver|v1\/content\/exposure\/comment\/banner\/) reject-dict
-^https?:\/\/webcast-open\.douyin\.com\/webcast\/openapi\/pangle\/ reject-dict
-^https?:\/\/lf-cdn-tos\.bytescm\.com\/obj\/static\/ad\/ reject-200
-^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/(ads|advert)\/ reject-dict
-^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/media_ads(\/|\?|$) reject-dict
-^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/commerce\/v2\/(upsell|upsell_sort_decision|apply_free_vip|commerce_info)(\/|\?|$) reject-dict
-^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/commerce\/ecommerce\/ reject-dict
-^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/v\d+\/feed\/listen-video\/reminder(\/|\?|$) reject-dict
-^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/(treasure\/|game_play\/config) reject-dict
-^https?:\/\/api\.caiyunapp\.com\/v1\/activity reject-dict
-^https?:\/\/cdn-w\.caiyunapp\.com\/p\/app\/activity\/ reject-img
-^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad reject-dict
-^https?:\/\/api\d+-normal-\w+\.toutiaoapi\.com\/api\/ad\/ reject-dict
-^https?:\/\/ib\.snssdk\.com\/api\/ad\/ reject-dict
-request if ${url} ~= /^https?:\/\/oss\.umetrip\.com(?::(?:80|443))?\/fs\/advert\//i then reject(404)
-request if ${url} ~= /^https?:\/\/(?:discardrp|startup|umestartup)\.umetrip\.com(?::(?:80|443))?\/gateway\/api\/umetrip\/native(?:[\/?]|$)/i then reject(200)
-request if ${url} ~= /^https?:\/\/opactivity\.umetrip\.com(?::(?:80|443))?\/(?:[^\/?]+\/)*(?:advert(?:isement)?s?|ads?|splash(?:[_-]?ad)?|launch[_-]?ad)(?:[\/?]|$)/i then reject(404)
-request if ${url} ~= /^https:\/\/swdlcdn\.eastmoney\.com(?::443)?\/app\/adimg\//i then reject_img(200)
-response if ${url} ~= /^https:\/\/emdcadvertise(?:pj)?\.eastmoney\.com(?::443)?\/infoService\/v[0-9]+(?:[\/?]|$)/i && ${response.status} == 200 then response.json.jq("if (.data.adpositionidlist? | type) == \"array\" then .data.adpositionidlist = [] else . end")
-request if ${url} ~= /^https?:\/\/ad\.seeyouyima\.com(?::\d+)?(?:\/|\?|$)/i then reject(200)
-response if ${url} ~= /^https:\/\/config-service\.seeyouyima\.com\/api\/configs(?:\/batch)?\/?(?:\?|$)/i && ${response.status} == 200 then response.json.delete("data.meetyou_app_setting.launch_page")
-^https?:\/\/(cn-acs\.m\.cainiao\.com|guide-acs\.m\.taobao\.com|netflow-mtop\.cainiao\.com)\/gw\/mtop\.cainiao\.guoguo\.nbnetflow\.ads(\.[a-zA-Z0-9_-]+)*(\/|\?|$) reject-dict
-^https?:\/\/nbcps-mtop\.cainiao\.com\/gw\/mtop\.cainiao\.nbcps\.presentation\.fetch\.cn(\/|\?|$) reject-dict
-^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.com\.cainiao\.(cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent) reject-dict
-^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.nbmensa\.research\.researchservice\.(acquire|event|close)\.cn reject-dict
-^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.nbopen\.miniapp\.recommend\.cpc\.cn reject-dict
-^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.adkeyword\.get\.cn reject-dict
-^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.nbpresentation\.(homepage\.merge|tabbar\.marketing)\.get\.cn reject-dict
-^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=start(&|$) reject-dict
-^https?:\/\/[a-z0-9-]+\.360buyimg\.com\/mobilecms\/s(1125x2436|1170x2532|1179x2556|1206x2622|1242x2688|1284x2778|1290x2796|1320x2868)_jfs\/ reject-img
-^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/shield\/dsp\/app\/home\/splash reject-dict
-^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/faas\/amap-navigation\/main-page-splash reject-dict
-^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/valueadded\/alimama\/splash_screen reject-dict
-^https?:\/\/mobile\.12306\.cn\/otsmobile\/app\/mas\/loggw\/logUpload\.do reject-dict
+request if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/xeapi\/(ocpc\/)?ad\//i then reject(200)
+request if ${app_netease} == true && ${url} ~= /^http:\/\/\d+(?:\.\d+){3}\/x?e?api\/(ocpc\/)?ad\//i then reject(200)
+request if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/xeapi\/(?:ios\/version|idfa\/upload|mlivestream\/|link\/position\/show\/strategy|link\/scene\/show\/resource|delivery\/(batch-)?deliver|v1\/content\/exposure\/comment\/banner\/)/i then reject_dict(200)
+request if ${app_pangle} == true && ${url} ~= /^https?:\/\/webcast-open\.douyin\.com\/webcast\/openapi\/pangle\//i then reject_dict(200)
+request if ${app_pangle} == true && ${url} ~= /^https?:\/\/lf-cdn-tos\.bytescm\.com\/obj\/static\/ad\//i then reject(200)
+request if ${app_soda} == true && ${url} ~= /^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/(ads|advert)\//i then reject_dict(200)
+request if ${app_soda} == true && ${url} ~= /^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/media_ads(\/|\?|$)/i then reject_dict(200)
+request if ${app_soda} == true && ${url} ~= /^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/commerce\/v2\/(upsell|upsell_sort_decision|apply_free_vip|commerce_info)(\/|\?|$)/i then reject_dict(200)
+request if ${app_soda} == true && ${url} ~= /^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/commerce\/ecommerce\//i then reject_dict(200)
+request if ${app_soda} == true && ${url} ~= /^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/v\d+\/feed\/listen-video\/reminder(\/|\?|$)/i then reject_dict(200)
+request if ${app_soda} == true && ${url} ~= /^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/(treasure\/|game_play\/config)/i then reject_dict(200)
+request if ${app_caiyun} == true && ${url} ~= /^https?:\/\/api\.caiyunapp\.com\/v1\/activity/i then reject_dict(200)
+request if ${app_caiyun} == true && ${url} ~= /^https?:\/\/cdn-w\.caiyunapp\.com\/p\/app\/activity\//i then reject_img(200)
+request if ${app_wechat} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad/i then reject_dict(200)
+request if ${app_toutiao} == true && ${url} ~= /^https?:\/\/api\d+-normal-\w+\.toutiaoapi\.com\/api\/ad\//i then reject_dict(200)
+request if ${app_toutiao} == true && ${url} ~= /^https?:\/\/ib\.snssdk\.com\/api\/ad\//i then reject_dict(200)
+request if ${app_umetrip} == true && ${url} ~= /^https?:\/\/oss\.umetrip\.com(?::(?:80|443))?\/fs\/advert\//i then reject(404)
+request if ${app_umetrip} == true && ${url} ~= /^https?:\/\/(?:discardrp|startup|umestartup)\.umetrip\.com(?::(?:80|443))?\/gateway\/api\/umetrip\/native(?:[\/?]|$)/i then reject(200)
+request if ${app_umetrip} == true && ${url} ~= /^https?:\/\/opactivity\.umetrip\.com(?::(?:80|443))?\/(?:[^\/?]+\/)*(?:advert(?:isement)?s?|ads?|splash(?:[_-]?ad)?|launch[_-]?ad)(?:[\/?]|$)/i then reject(404)
+request if ${app_eastmoney} == true && ${url} ~= /^https:\/\/swdlcdn\.eastmoney\.com(?::443)?\/app\/adimg\//i then reject_img(200)
+response if ${app_eastmoney} == true && ${url} ~= /^https:\/\/emdcadvertise(?:pj)?\.eastmoney\.com(?::443)?\/infoService\/v[0-9]+(?:[\/?]|$)/i && ${response.status} == 200 then response.json.jq("if (.data.adpositionidlist? | type) == \"array\" then .data.adpositionidlist = [] else . end")
+request if ${app_meiyou} == true && ${url} ~= /^https?:\/\/ad\.seeyouyima\.com(?::\d+)?(?:\/|\?|$)/i then reject(200)
+response if ${app_meiyou} == true && ${url} ~= /^https:\/\/config-service\.seeyouyima\.com\/api\/configs(?:\/batch)?\/?(?:\?|$)/i && ${response.status} == 200 then response.json.delete("data.meetyou_app_setting.launch_page")
+request if ${app_cainiao} == true && ${url} ~= /^https?:\/\/(cn-acs\.m\.cainiao\.com|guide-acs\.m\.taobao\.com|netflow-mtop\.cainiao\.com)\/gw\/mtop\.cainiao\.guoguo\.nbnetflow\.ads(\.[a-zA-Z0-9_-]+)*(\/|\?|$)/i then reject_dict(200)
+request if ${app_cainiao} == true && ${url} ~= /^https?:\/\/nbcps-mtop\.cainiao\.com\/gw\/mtop\.cainiao\.nbcps\.presentation\.fetch\.cn(\/|\?|$)/i then reject_dict(200)
+request if ${app_cainiao} == true && ${url} ~= /^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.com\.cainiao\.(cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent)/i then reject_dict(200)
+request if ${app_cainiao} == true && ${url} ~= /^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.nbmensa\.research\.researchservice\.(acquire|event|close)\.cn/i then reject_dict(200)
+request if ${app_cainiao} == true && ${url} ~= /^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.nbopen\.miniapp\.recommend\.cpc\.cn/i then reject_dict(200)
+request if ${app_cainiao} == true && ${url} ~= /^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.adkeyword\.get\.cn/i then reject_dict(200)
+request if ${app_cainiao} == true && ${url} ~= /^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.nbpresentation\.(homepage\.merge|tabbar\.marketing)\.get\.cn/i then reject_dict(200)
+request if ${app_jd} == true && ${url} ~= /^https?:\/\/api\.m\.jd\.com\/client\.action\?functionId=start(&|$)/i then reject_dict(200)
+request if ${app_jd} == true && ${url} ~= /^https?:\/\/[a-z0-9-]+\.360buyimg\.com\/mobilecms\/s(1125x2436|1170x2532|1179x2556|1206x2622|1242x2688|1284x2778|1290x2796|1320x2868)_jfs\//i then reject_img(200)
+request if ${app_amap} == true && ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/shield\/dsp\/app\/home\/splash/i then reject_dict(200)
+request if ${app_amap} == true && ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/faas\/amap-navigation\/main-page-splash/i then reject_dict(200)
+request if ${app_amap} == true && ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/valueadded\/alimama\/splash_screen/i then reject_dict(200)
+request if ${app_12306} == true && ${url} ~= /^https?:\/\/mobile\.12306\.cn\/otsmobile\/app\/mas\/loggw\/logUpload\.do/i then reject_dict(200)
 
 # > 防 DNS 劫持 / 拦截 HTTPDNS（吸纳自可莉 Block_HTTPDNS）
-request if ${url} ~= /^https?:\/\/appconf\.mail\.163\.com\/mailmaster\/api\/http\/urlConfig\.do$/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/cdn\.wup\.huya\.com\/monitor\/monitor\.jsp/i then reject(404)
-request if ${url} ~= /^https:\/\/msglb\.91160\.com\/msg\/outer\/broker\/get$/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/gslbali\.ximalaya\.com\/linkeye-cloud\/httpdns\//i then reject(404)
-request if ${url} ~= /^https:\/\/ucdc\d?-upaas\.uc\.cn\/api\/v\d\/dns_query\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/gw-cn\.jiaoliuqu\.com\/taqu-im-broadcast-srv\/v\d\/Comet\/get\?/i then reject_dict(200)
+request if ${app_httpdns} == true && ${url} ~= /^https?:\/\/appconf\.mail\.163\.com\/mailmaster\/api\/http\/urlConfig\.do$/i then reject_dict(200)
+request if ${app_httpdns} == true && ${url} ~= /^https?:\/\/cdn\.wup\.huya\.com\/monitor\/monitor\.jsp/i then reject(404)
+request if ${app_httpdns} == true && ${url} ~= /^https:\/\/msglb\.91160\.com\/msg\/outer\/broker\/get$/i then reject_dict(200)
+request if ${app_httpdns} == true && ${url} ~= /^https:\/\/gslbali\.ximalaya\.com\/linkeye-cloud\/httpdns\//i then reject(404)
+request if ${app_httpdns} == true && ${url} ~= /^https:\/\/ucdc\d?-upaas\.uc\.cn\/api\/v\d\/dns_query\?/i then reject_dict(200)
+request if ${app_httpdns} == true && ${url} ~= /^https:\/\/gw-cn\.jiaoliuqu\.com\/taqu-im-broadcast-srv\/v\d\/Comet\/get\?/i then reject_dict(200)
 
 # > 哔哩哔哩去广告
-response if ${url} ~= /^https:\/\/api\.bilibili\.com\/x\/pd-proxy\/tracker\?/i then response.json.jq(".data[][]?=\"stun.chat.bilibili.com:3478\"")
-response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/(show|event\/list2)\?/i then response.json.jq(".data |= with_entries(if .key | IN(\"show\", \"event_list\") then .value = [] else . end)")
-response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/list\?/i then response.body.mock("text", "{\"code\":0,\"message\":\"OK\",\"ttl\":1,\"data\":{\"max_time\":0,\"min_interval\":31536000,\"pull_interval\":31536000,\"keep_ids\":[],\"show\":[],\"list\":[{}],\"splash_request_id\":\"\"}}", 200)
-response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/resource\/show\/tab\/v2\?/i then response.json.jq_file("https://kelee.one/Resource/JQLang/Bilibili/tab_Bilibili_remove_ads.jq")
-response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\?/i then response.json.jq("if .data.items then .data.items |= map(select((.banner_item == null) and (.ad_info == null) and (.card_goto == \"av\") and (.card_type | IN(\"small_cover_v2\", \"large_cover_single_v9\", \"large_cover_v1\")))) end")
-response if ${url} ~= /^https:\/\/api\.bilibili\.com\/pgc\/activity\/deliver\/material\/receive\?/i then response.body.mock("text", "{\"code\":0,\"data\":{\"closeType\":\"close_win\",\"container\":[],\"showTime\":\"\"},\"message\":\"success\"}", 200)
-response if ${url} ~= /^https:\/\/api\.bilibili\.com\/pgc\/view\/v2\/app\/season\?/i then response.json.jq("del(.data.payment)")
-response if ${url} ~= /^https:\/\/api\.bilibili\.com\/pgc\/page\/channel\?/i then response.json.jq(".data.modules |= map(select(.type != \"TIP\") | if .type == \"BANNER\" then .module_data.items |= map(select(.url | startswith(\"https://www.bilibili.com/blackboard/era/\") | not)) else . end)")
-response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\/story\?/i then response.json.jq("if .data.items then .data.items |= map(select((.ad_info == null) and (.card_goto | IN(\"vertical_ad_av\", \"vertical_ad_live\", \"vertical_ad_picture\") | not)) | del(.story_cart_icon, .free_flow_toast, .image_infos, .course_info, .game_info)) end")
-response if ${url} ~= /^https:\/\/ap[ip]\.bilibili\.com\/x\/(resource\/(top\/activity|patch\/tab(\/v2)?)|v2\/search\/square|vip\/ads\/materials)\?/i then response.body.mock("text", "{\"code\":-404,\"message\":\"-404\",\"ttl\":1,\"data\":null}", 200)
-request if ${url} ~= /^https:\/\/line3-h5-mobile-api\.biligame\.com\/game\/live\/large_card_material\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.live\.bilibili\.com\/xlive\/e-commerce-interface\/v1\/ecommerce-user\/get_shopping_info\?/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/api\.live\.bilibili\.com\/xlive\/open-interface\/v2\/tracker\/conf\?/i then response.json.jq(".data.domains=[\"wss://tracker.chat.bilibili.com\"]")
-response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/resource\/show\/skin\?/i then response.json.delete("data.common_equip")
-response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/account\/mine(\/ipad)?\?/i then response.json.jq_file("https://kelee.one/Resource/JQLang/Bilibili/mine_Bilibili_remove_ads.jq")
-response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/account\/myinfo\?/i then response.json.jq(".data.vip |= if . != null and .status == 0 then . + { status: 1, type: 2, due_date: 9005270400000, role: 15 } else . end")
-response if ${url} ~= /^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.interface\.v1\.Teenagers\/ModeStatus$/i then response.body.mock("text", "AAAAABMKEQgCEgl0ZWVuYWdlcnMgAioA", 200, true)
-response if ${url} ~= /^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.interface\.v1\.Search\/DefaultWords$/i then response.body.mock("text", "AAAAACEaHeaQnOe0ouinhumikeOAgeeVquWJp+aIlnVw5Li7KAE=", 200, true)
-response if ${url} ~= /^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.(view\.v1\.View\/TFInfo|viewunite\.v1\.View\/(PlayPause|ViewEndPage))$/i then response.body.mock("text", "AAAAAAA=", 200, true)
-response if ${url} ~= /^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.(interface\.v1\.(Teenagers\/ModeStatus|Search\/DefaultWords)|view\.v1\.View\/TFInfo|viewunite\.v1\.View\/(PlayPause|ViewEndPage))$/i then response.header.add("grpc-status", "0")
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/api\.bilibili\.com\/x\/pd-proxy\/tracker\?/i then response.json.jq(".data[][]?=\"stun.chat.bilibili.com:3478\"")
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/(show|event\/list2)\?/i then response.json.jq(".data |= with_entries(if .key | IN(\"show\", \"event_list\") then .value = [] else . end)")
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/list\?/i then response.body.mock("text", "{\"code\":0,\"message\":\"OK\",\"ttl\":1,\"data\":{\"max_time\":0,\"min_interval\":31536000,\"pull_interval\":31536000,\"keep_ids\":[],\"show\":[],\"list\":[{}],\"splash_request_id\":\"\"}}", 200)
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/resource\/show\/tab\/v2\?/i then response.json.jq_file("https://kelee.one/Resource/JQLang/Bilibili/tab_Bilibili_remove_ads.jq")
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\?/i then response.json.jq("if .data.items then .data.items |= map(select((.banner_item == null) and (.ad_info == null) and (.card_goto == \"av\") and (.card_type | IN(\"small_cover_v2\", \"large_cover_single_v9\", \"large_cover_v1\")))) end")
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/api\.bilibili\.com\/pgc\/activity\/deliver\/material\/receive\?/i then response.body.mock("text", "{\"code\":0,\"data\":{\"closeType\":\"close_win\",\"container\":[],\"showTime\":\"\"},\"message\":\"success\"}", 200)
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/api\.bilibili\.com\/pgc\/view\/v2\/app\/season\?/i then response.json.jq("del(.data.payment)")
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/api\.bilibili\.com\/pgc\/page\/channel\?/i then response.json.jq(".data.modules |= map(select(.type != \"TIP\") | if .type == \"BANNER\" then .module_data.items |= map(select(.url | startswith(\"https://www.bilibili.com/blackboard/era/\") | not)) else . end)")
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\/story\?/i then response.json.jq("if .data.items then .data.items |= map(select((.ad_info == null) and (.card_goto | IN(\"vertical_ad_av\", \"vertical_ad_live\", \"vertical_ad_picture\") | not)) | del(.story_cart_icon, .free_flow_toast, .image_infos, .course_info, .game_info)) end")
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/ap[ip]\.bilibili\.com\/x\/(resource\/(top\/activity|patch\/tab(\/v2)?)|v2\/search\/square|vip\/ads\/materials)\?/i then response.body.mock("text", "{\"code\":-404,\"message\":\"-404\",\"ttl\":1,\"data\":null}", 200)
+request if ${app_bilibili} == true && ${url} ~= /^https:\/\/line3-h5-mobile-api\.biligame\.com\/game\/live\/large_card_material\?/i then reject_dict(200)
+request if ${app_bilibili} == true && ${url} ~= /^https:\/\/api\.live\.bilibili\.com\/xlive\/e-commerce-interface\/v1\/ecommerce-user\/get_shopping_info\?/i then reject_dict(200)
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/api\.live\.bilibili\.com\/xlive\/open-interface\/v2\/tracker\/conf\?/i then response.json.jq(".data.domains=[\"wss://tracker.chat.bilibili.com\"]")
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/resource\/show\/skin\?/i then response.json.delete("data.common_equip")
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/account\/mine(\/ipad)?\?/i then response.json.jq_file("https://kelee.one/Resource/JQLang/Bilibili/mine_Bilibili_remove_ads.jq")
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/account\/myinfo\?/i then response.json.jq(".data.vip |= if . != null and .status == 0 then . + { status: 1, type: 2, due_date: 9005270400000, role: 15 } else . end")
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.interface\.v1\.Teenagers\/ModeStatus$/i then response.body.mock("text", "AAAAABMKEQgCEgl0ZWVuYWdlcnMgAioA", 200, true)
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.interface\.v1\.Search\/DefaultWords$/i then response.body.mock("text", "AAAAACEaHeaQnOe0ouinhumikeOAgeeVquWJp+aIlnVw5Li7KAE=", 200, true)
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.(view\.v1\.View\/TFInfo|viewunite\.v1\.View\/(PlayPause|ViewEndPage))$/i then response.body.mock("text", "AAAAAAA=", 200, true)
+response if ${app_bilibili} == true && ${url} ~= /^https:\/\/grpc\.biliapi\.net\/bilibili\.app\.(interface\.v1\.(Teenagers\/ModeStatus|Search\/DefaultWords)|view\.v1\.View\/TFInfo|viewunite\.v1\.View\/(PlayPause|ViewEndPage))$/i then response.header.add("grpc-status", "0")
 
 # > 微博去广告
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/(?:ug\/checkin\/list|push\/daily|push\/info)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/!\/live\/media_homelist\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/comments\/bullet_screens\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/photo\/info\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/statuses\/(?:container_positive|push_info)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/vote\/get_vote_detail\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/!\/chaohua\/discovery\/home_bottom\/switch\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/!\/huati\/(?:discovery_home_bottom_getdotinfo|mobile_discovery_searchchange)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/!\/wbox\/\w+\/(?:home_bottom_modal|interest_category)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/search\/(?:container_discover|finder_nav_polling)\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/hot\/hours_spotlight\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/video\/redpacket\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/!\/(?:search\/finder_nav_polling|sug\/list\/finderchange|was\/finder\/searchbarchange)\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/video\/tiny_video_info_show\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/bootrealtime\.uve\.weibo\.com\/v[23]\/ad\/realtime/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/sdkapp\.uve\.weibo\.com\/interface\/sdk\/(?:get-lbs-cell-info\.php|sdkconfig\.php)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/card\.weibo\.com\/article\/m\/aj\/(?:reward|uvead)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/weibo\.com\/ttarticle\/x\/m\/aj\/(?:reward|uvead)/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/(?:ug\/checkin\/list|push\/daily|push\/info)/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/!\/live\/media_homelist\?/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/comments\/bullet_screens\?/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/photo\/info\?/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/statuses\/(?:container_positive|push_info)/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/vote\/get_vote_detail\?/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/!\/chaohua\/discovery\/home_bottom\/switch\?/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/!\/huati\/(?:discovery_home_bottom_getdotinfo|mobile_discovery_searchchange)/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/!\/wbox\/\w+\/(?:home_bottom_modal|interest_category)/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/search\/(?:container_discover|finder_nav_polling)\?/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/hot\/hours_spotlight\?/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/video\/redpacket\?/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/!\/(?:search\/finder_nav_polling|sug\/list\/finderchange|was\/finder\/searchbarchange)\?/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/video\/tiny_video_info_show\?/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/bootrealtime\.uve\.weibo\.com\/v[23]\/ad\/realtime/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/sdkapp\.uve\.weibo\.com\/interface\/sdk\/(?:get-lbs-cell-info\.php|sdkconfig\.php)/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/card\.weibo\.com\/article\/m\/aj\/(?:reward|uvead)/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https:\/\/weibo\.com\/ttarticle\/x\/m\/aj\/(?:reward|uvead)/i then reject_dict(200)
 
 # > 小红书去广告
-request if ${url} ~= /^https:\/\/ci\.xiaohongshu\.com\/system_config\/watermark/i then reject_img(200)
-request if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/surprisebox\/(?:get_style|open|submit_action)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/www\.xiaohongshu\.com\/api\/marketing\/box\/trigger\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/(?:v2\/guide\/user_banner|v3\/note\/guide)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/www\.xiaohongshu\.com\/api\/sns\/(?:v1\/ads\/resource|v2\/hey\/\w+\/hey_gallery)/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/search\/banner_list$/i then response.json.replace("data", "{}")
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/search\/hot_list$/i then response.json.replace("data.items", "[]")
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v4\/search\/hint/i then response.json.replace("data.hint_words", "[]")
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v4\/search\/trending\?/i then response.json.replace(["data.queries", "data.hint_word"], ["[]", "{}"])
+request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/ci\.xiaohongshu\.com\/system_config\/watermark/i then reject_img(200)
+request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/surprisebox\/(?:get_style|open|submit_action)/i then reject_dict(200)
+request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/www\.xiaohongshu\.com\/api\/marketing\/box\/trigger\?/i then reject_dict(200)
+request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/(?:v2\/guide\/user_banner|v3\/note\/guide)/i then reject_dict(200)
+request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/www\.xiaohongshu\.com\/api\/sns\/(?:v1\/ads\/resource|v2\/hey\/\w+\/hey_gallery)/i then reject_dict(200)
+response if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/search\/banner_list$/i then response.json.replace("data", "{}")
+response if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/search\/hot_list$/i then response.json.replace("data.items", "[]")
+response if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v4\/search\/hint/i then response.json.replace("data.hint_words", "[]")
+response if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v4\/search\/trending\?/i then response.json.replace(["data.queries", "data.hint_word"], ["[]", "{}"])
 
 # > 网易云音乐去广告
-response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/e?api\/(ocpc\/)?ad\//i then response.body.mock("text", "")
-request if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/(?:delivery\/(batch-)?deliver|moment\/tab\/info\/|side-bar\/mini-program\/music-service\/account|yunbei\/account\/entrance\/)/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/(?:community\/friends\/fans-group\/artist\/group\/|mine\/applet\/redpoint|music\/songshare\/text\/recommend\/|resniche\/position\/play\/new\/|resniche\/tspopup\/show|resource\/comments?\/musiciansaid\/|user\/sub\/artist)/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/(?:ios\/version|mlivestream\/entrance\/playpage\/|link\/position\/show\/strategy|link\/scene\/show\/resource|v1\/content\/exposure\/comment\/banner\/)/i then reject_dict(200)
-response if ${url} ~= /^https?:\/\/interface\d?\.music\.163.com\/w?e?api\/search\/default/i then response.body.mock("text", "")
-request if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/w?eapi\/(?:activity\/bonus\/playpage\/time\/query|resource-exposure\/|search\/(?:chart\/|rcmd\/keyword\/|specialkeyword\/))/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/interface\d\.music\.163\.com\/eapi\/my\/podcast\/tab\/recommend/i then reject_dict(200)
+response if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/e?api\/(ocpc\/)?ad\//i then response.body.mock("text", "")
+request if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/(?:delivery\/(batch-)?deliver|moment\/tab\/info\/|side-bar\/mini-program\/music-service\/account|yunbei\/account\/entrance\/)/i then reject_dict(200)
+request if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/(?:community\/friends\/fans-group\/artist\/group\/|mine\/applet\/redpoint|music\/songshare\/text\/recommend\/|resniche\/position\/play\/new\/|resniche\/tspopup\/show|resource\/comments?\/musiciansaid\/|user\/sub\/artist)/i then reject_dict(200)
+request if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/(?:ios\/version|mlivestream\/entrance\/playpage\/|link\/position\/show\/strategy|link\/scene\/show\/resource|v1\/content\/exposure\/comment\/banner\/)/i then reject_dict(200)
+response if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163.com\/w?e?api\/search\/default/i then response.body.mock("text", "")
+request if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/w?eapi\/(?:activity\/bonus\/playpage\/time\/query|resource-exposure\/|search\/(?:chart\/|rcmd\/keyword\/|specialkeyword\/))/i then reject_dict(200)
+request if ${app_netease} == true && ${url} ~= /^https:\/\/interface\d\.music\.163\.com\/eapi\/my\/podcast\/tab\/recommend/i then reject_dict(200)
 
 # > 汽水音乐去广告
-response if ${url} ~= /^https:\/\/tnc\d-(bjlgy|ali[a-z]{2})\d?\.zijieapi\.com\/get_domains\/v\d\/\?/i then response.json.replace(["data.opaque_data_enabled", "data.ttnet_http_dns_enabled", "data.ttnet_quic_enabled", "data.ttnet_tt_http_dns"], [0, 0, 0, 0])
-response if ${url} ~= /^https:\/\/tnc\d-(bjlgy|ali[a-z]{2})\d?\.zijieapi\.com\/get_domains\/v\d\/\?/i then response.json.jq(".data.ttnet_dispatch_actions |= map(select(.action != \"dispatch\" and .action != \"tc\"))")
-request if ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/commerce\/upsells(_config)?\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/webcast-open\.douyin\.com\/webcast\/openapi\/feed\/\?/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/me\?/i then response.json.delete("reward_ad_banner")
-request if ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/activities\?/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/feed\/song-tab\?/i then response.json.jq("del(.items[] | select(.type == \"video_track_mix\"))")
-response if ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/card\?/i then response.json.delete("preview_guide")
-response if ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/card\?/i then response.json.jq("del(.card_items[] | select(has(\"priority_display\")))")
-response if ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/more-panel\?/i then response.json.jq(".blocks |= map(select(.type != \"related_video\"))")
-request if ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/listen-video\/reminder\?/i then reject_dict(200)
+response if ${app_soda} == true && ${url} ~= /^https:\/\/tnc\d-(bjlgy|ali[a-z]{2})\d?\.zijieapi\.com\/get_domains\/v\d\/\?/i then response.json.replace(["data.opaque_data_enabled", "data.ttnet_http_dns_enabled", "data.ttnet_quic_enabled", "data.ttnet_tt_http_dns"], [0, 0, 0, 0])
+response if ${app_soda} == true && ${url} ~= /^https:\/\/tnc\d-(bjlgy|ali[a-z]{2})\d?\.zijieapi\.com\/get_domains\/v\d\/\?/i then response.json.jq(".data.ttnet_dispatch_actions |= map(select(.action != \"dispatch\" and .action != \"tc\"))")
+request if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/commerce\/upsells(_config)?\?/i then reject_dict(200)
+request if ${app_soda} == true && ${url} ~= /^https:\/\/webcast-open\.douyin\.com\/webcast\/openapi\/feed\/\?/i then reject_dict(200)
+response if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/me\?/i then response.json.delete("reward_ad_banner")
+request if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/activities\?/i then reject_dict(200)
+response if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/feed\/song-tab\?/i then response.json.jq("del(.items[] | select(.type == \"video_track_mix\"))")
+response if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/card\?/i then response.json.delete("preview_guide")
+response if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/card\?/i then response.json.jq("del(.card_items[] | select(has(\"priority_display\")))")
+response if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/more-panel\?/i then response.json.jq(".blocks |= map(select(.type != \"related_video\"))")
+request if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/listen-video\/reminder\?/i then reject_dict(200)
 
 # > Spotify 去广告与增强
-^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/user-customization-service\/v1\/customize$ header-del if-none-match
+request if ${app_spotify} == true && ${url} ~= /^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/user-customization-service\/v1\/customize$/i then request.header.del("if-none-match")
 
 # > 淘宝去广告
-request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.fliggy\.crm\.screen\.(allresource|predict)/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alibaba\.advertisementservice\.getadv/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alimama\.etao\.config\.query\/.+?etao_advertise/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alimusic\.common\.mobileservice\.startinit/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.etao\.noah\.query\/.+tao_splash/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.film\.mtopadvertiseapi\.queryadvertise/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.o2o\.ad\.gateway\.get/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.taobao\.idle\.home\.welcome/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.trip\.activity\.querytmsresources/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/(?:gw|heic)\.alicdn\.com\/imgextra\/i\d\/\d*\/?[\w!]+-\d-(?:octopus|tps)-(?:1080|1125)-\d{4}\.(?:jpg|png)_(?:1\d{3}|9\d{2})x(?:\d|1\d{3}|9\d{2})q[59]0/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.(volvo\.secondfloor\.getconfig|wireless\.home\.newface\.awesome\.get)/i then reject_dict(200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.fliggy\.crm\.screen\.(allresource|predict)/i then reject_dict(200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alibaba\.advertisementservice\.getadv/i then reject_dict(200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alimama\.etao\.config\.query\/.+?etao_advertise/i then reject_dict(200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alimusic\.common\.mobileservice\.startinit/i then reject_dict(200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.etao\.noah\.query\/.+tao_splash/i then reject_dict(200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.film\.mtopadvertiseapi\.queryadvertise/i then reject_dict(200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.o2o\.ad\.gateway\.get/i then reject_dict(200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.taobao\.idle\.home\.welcome/i then reject_dict(200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.trip\.activity\.querytmsresources/i then reject_dict(200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/(?:gw|heic)\.alicdn\.com\/imgextra\/i\d\/\d*\/?[\w!]+-\d-(?:octopus|tps)-(?:1080|1125)-\d{4}\.(?:jpg|png)_(?:1\d{3}|9\d{2})x(?:\d|1\d{3}|9\d{2})q[59]0/i then reject_dict(200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.(volvo\.secondfloor\.getconfig|wireless\.home\.newface\.awesome\.get)/i then reject_dict(200)
 
 # > 闲鱼去广告
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlecommerce\.splash\.ads\//i then reject_dict(200)
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.nextfresh\//i then response.json.jq(".data.homeTopList |= map(select(.sectionType == \"kingkongDo\")) | .data.sections |= map(select(.data.clickParam.args.cardType as $ct | $ct != \"homeMultiBanner\" and $ct != \"mamaAD\")) | .data.sections |= map(select((.template.name|type==\"string\")and(.template.name==\"idlefish_home_new_commodity_card\"or(.template.name|contains(\"fish_home_tags_item_card\")))))")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.widget\.refresh\.get\//i then response.json.jq(".data.homeTopList |= map(select(.sectionType == \"kingkongDo\"))")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.home\.whale\.modulet\//i then response.json.jq(".data.container.sections |= map(select(.template.name == \"fish_home_miniapp\"))")
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list\//i then reject_dict(200)
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.fun\.follow\.feed\.list\//i then response.json.jq(".data.sections|=map(select(.cardType==2001))")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.community\//i then response.json.jq(".data.feedsList |= map(select(.template.name == \"idlefish_home_new_commodity_card\" or .template.name == \"idlefish_home_new_content_card\"))")
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.recommend\.list\//i then reject_dict(200)
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.newitem\.page\//i then response.json.jq(".data.sections |= map(select(.data.clickParam.args.cardType as $ct | $ct != \"banner\" and $ct != \"mamaAD\"))")
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.near\.by\.corner\.info\//i then reject_dict(200)
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.flow\.plat\.section\//i then response.json.jq(".data.data.components |= map(select(.data and (.data|type==\"object\") and .data.template and (.data.template|type==\"object\") and .data.template.name and (.data.template.name|type==\"string\") and (.data.template.name|contains(\"fish_city_kingkong\"))))")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\.top\//i then response.json.jq(".data.data.components |= map(select(.key == \"fish_home_second_stage_top_cardV3\"))")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\//i then response.json.jq(".data.sections |= map(select((.template.cardEnum != \"ads\") and (.cardType == \"common\")))")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.idle\.user\.page\.my\.adapter\//i then response.json.jq(".data.container.sections |= map(select((.template.name? // \"\") | test(\"^my_fy[0-9]+_(header|user_info|trade|appraise|tools)$\"))) | .data.container.sections |= map(.item |= (if .level and .level.exContent and (.level.exContent | has(\"tips\")) then del(.level) else . end)) | .data.container.sections |= map(if .sectionBizCode==\"entry2025\" then .item.tool.exContent.tools |= [[.[][] | select(.exContent.id as $id | $id==5 or $id==39 or $id==6 or $id==30 or $id==29 or $id==2 or $id==32 or $id==3 or $id==1)] | sort_by(. as $item | ([5,39,6,30,29,2,32,3,1] | index($item.exContent.id))) | [range(0;length;5) as $i | .[$i:$i+5]]][] else . end) | del(.data.ability)")
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.buy\.feeds\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.shade\//i then reject_dict(200)
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.circle\.list\//i then response.json.jq(".data.circleList[]?.showInfo |= del(.titleImage, .atmosphereImageUrl) | .data.next.headList |= map(select(.bizCode == \"main\" or .bizCode == \"market\" or .bizCode == \"IDLE_CIRCLE\")) | del(.data.next.headList[]?.showInfo.rightTagImage)")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.magic\.home\.page\.list\//i then response.json.delete("data.topList")
-response if ${url} ~= /^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\//i then response.json.jq(".data.resultList |= map(if .data.item.main.exContent.dislikeFeedback.clickParam.args.bizType == \"ad\" then empty else . end)")
-response if ${url} ~= /^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\//i then response.json.delete("data.resultPrefixBar")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.discover\//i then response.json.jq(".data.resultList |= map(select(.type != \"MarketHotSpot\"))")
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")
-request if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\//i then reject_dict(200)
-response if ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.trade\.full\.info\//i then response.json.jq(".data.components |= map(select(.render | . == \"orderStatusVO\" or . == \"addressInfoVO\" or . == \"orderInfoVO\"))")
+request if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlecommerce\.splash\.ads\//i then reject_dict(200)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.nextfresh\//i then response.json.jq(".data.homeTopList |= map(select(.sectionType == \"kingkongDo\")) | .data.sections |= map(select(.data.clickParam.args.cardType as $ct | $ct != \"homeMultiBanner\" and $ct != \"mamaAD\")) | .data.sections |= map(select((.template.name|type==\"string\")and(.template.name==\"idlefish_home_new_commodity_card\"or(.template.name|contains(\"fish_home_tags_item_card\")))))")
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.widget\.refresh\.get\//i then response.json.jq(".data.homeTopList |= map(select(.sectionType == \"kingkongDo\"))")
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.home\.whale\.modulet\//i then response.json.jq(".data.container.sections |= map(select(.template.name == \"fish_home_miniapp\"))")
+request if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list\//i then reject_dict(200)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.fun\.follow\.feed\.list\//i then response.json.jq(".data.sections|=map(select(.cardType==2001))")
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.community\//i then response.json.jq(".data.feedsList |= map(select(.template.name == \"idlefish_home_new_commodity_card\" or .template.name == \"idlefish_home_new_content_card\"))")
+request if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.recommend\.list\//i then reject_dict(200)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.newitem\.page\//i then response.json.jq(".data.sections |= map(select(.data.clickParam.args.cardType as $ct | $ct != \"banner\" and $ct != \"mamaAD\"))")
+request if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.near\.by\.corner\.info\//i then reject_dict(200)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.flow\.plat\.section\//i then response.json.jq(".data.data.components |= map(select(.data and (.data|type==\"object\") and .data.template and (.data.template|type==\"object\") and .data.template.name and (.data.template.name|type==\"string\") and (.data.template.name|contains(\"fish_city_kingkong\"))))")
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\.top\//i then response.json.jq(".data.data.components |= map(select(.key == \"fish_home_second_stage_top_cardV3\"))")
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\//i then response.json.jq(".data.sections |= map(select((.template.cardEnum != \"ads\") and (.cardType == \"common\")))")
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.idle\.user\.page\.my\.adapter\//i then response.json.jq(".data.container.sections |= map(select((.template.name? // \"\") | test(\"^my_fy[0-9]+_(header|user_info|trade|appraise|tools)$\"))) | .data.container.sections |= map(.item |= (if .level and .level.exContent and (.level.exContent | has(\"tips\")) then del(.level) else . end)) | .data.container.sections |= map(if .sectionBizCode==\"entry2025\" then .item.tool.exContent.tools |= [[.[][] | select(.exContent.id as $id | $id==5 or $id==39 or $id==6 or $id==30 or $id==29 or $id==2 or $id==32 or $id==3 or $id==1)] | sort_by(. as $item | ([5,39,6,30,29,2,32,3,1] | index($item.exContent.id))) | [range(0;length;5) as $i | .[$i:$i+5]]][] else . end) | del(.data.ability)")
+request if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.buy\.feeds\//i then reject_dict(200)
+request if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.shade\//i then reject_dict(200)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.circle\.list\//i then response.json.jq(".data.circleList[]?.showInfo |= del(.titleImage, .atmosphereImageUrl) | .data.next.headList |= map(select(.bizCode == \"main\" or .bizCode == \"market\" or .bizCode == \"IDLE_CIRCLE\")) | del(.data.next.headList[]?.showInfo.rightTagImage)")
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.magic\.home\.page\.list\//i then response.json.delete("data.topList")
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\//i then response.json.jq(".data.resultList |= map(if .data.item.main.exContent.dislikeFeedback.clickParam.args.bizType == \"ad\" then empty else . end)")
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\//i then response.json.delete("data.resultPrefixBar")
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.discover\//i then response.json.jq(".data.resultList |= map(select(.type != \"MarketHotSpot\"))")
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i then response.json.jq(".data.cardList |= map(if has(\"cardData\") and (.cardData | has(\"hotwords\")) then .cardData |= del(.hotwords) else . end)")
+request if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\//i then reject_dict(200)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.trade\.full\.info\//i then response.json.jq(".data.components |= map(select(.render | . == \"orderStatusVO\" or . == \"addressInfoVO\" or . == \"orderInfoVO\"))")
 
 # > 拼多多去广告
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aristotle\/unrated_order_for_unreceived_tab\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aristotle\/query_order_list_tabs_element\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aquarius\/hungary\/global\/homepage\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/order_express_group\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/search_hotquery\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/zaire_biz\/chat\/resource\/get_list_data\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/new_chat_group\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/alexa\/goods\/back_up\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/personal\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/brand-olay\/goods_detail\/bybt_guide\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/engels\/reviews\/require\/append\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/my_order_group\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/likes\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/phantom\/gbdbpdv\/extra\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/manufacturer\/cross\/shortcut\/list\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/dunkirk\/liveactivity\/push\/create\/url\/report\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/engels\/wait\/receive\/review\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/buffon\/nasus\/recommend\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v2\/query\/goods_detail_with_tags\?/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/alexa\/homepage\/hub\?/i then response.json.delete(["result.dy_module.irregular_banner_dy", "result.icon_set", "result.search_bar_hot_query", "result.dy_module.irregular_banner_dy"])
-response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/alexa\/homepage\/hub\?/i then response.json.jq(".result.bottom_tabs? |= map(select(.link | IN(\"index.html\", \"chat_list.html\", \"personal.html\"))) | .result.buffer_bottom_tabs? |= map(select(.link | IN(\"index.html\", \"chat_list.html\", \"personal.html\"))) | .result.all_top_opts |= map(del(.selected_image, .image, .height, .width))")
-response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/search\?/i then response.json.delete("expansion")
-response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/philo\/personal\/hub\?/i then response.json.delete(["monthly_card_entrance", "personal_center_style_v2_vo", "icon_set.icons", "icon_set.top_personal_icons", "personal_banner"])
-response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/oak\/integration\/render\?/i then response.json.delete(["bottom_section_list", "ui.bottom_section", "ui.live_section.float_info"])
-response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/order_detail_group\?/i then response.json.delete("data.goods_list")
-response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/order\//i then response.json.delete(["marketing_banner_vo", "shipping.banner_above_recommend"])
-response if ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aristotle\/order_list_v4\?/i then response.json.jq(".orders |= map(.order_buttons |= map(del(.order_growth_tip)))")
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aristotle\/unrated_order_for_unreceived_tab\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aristotle\/query_order_list_tabs_element\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aquarius\/hungary\/global\/homepage\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/order_express_group\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/search_hotquery\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/zaire_biz\/chat\/resource\/get_list_data\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/new_chat_group\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/alexa\/goods\/back_up\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/personal\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/brand-olay\/goods_detail\/bybt_guide\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/engels\/reviews\/require\/append\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/my_order_group\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/likes\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/phantom\/gbdbpdv\/extra\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/manufacturer\/cross\/shortcut\/list\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/dunkirk\/liveactivity\/push\/create\/url\/report\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/engels\/wait\/receive\/review\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/buffon\/nasus\/recommend\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v2\/query\/goods_detail_with_tags\?/i then reject_dict(200)
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/alexa\/homepage\/hub\?/i then response.json.delete(["result.dy_module.irregular_banner_dy", "result.icon_set", "result.search_bar_hot_query", "result.dy_module.irregular_banner_dy"])
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/alexa\/homepage\/hub\?/i then response.json.jq(".result.bottom_tabs? |= map(select(.link | IN(\"index.html\", \"chat_list.html\", \"personal.html\"))) | .result.buffer_bottom_tabs? |= map(select(.link | IN(\"index.html\", \"chat_list.html\", \"personal.html\"))) | .result.all_top_opts |= map(del(.selected_image, .image, .height, .width))")
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/search\?/i then response.json.delete("expansion")
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/philo\/personal\/hub\?/i then response.json.delete(["monthly_card_entrance", "personal_center_style_v2_vo", "icon_set.icons", "icon_set.top_personal_icons", "personal_banner"])
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/oak\/integration\/render\?/i then response.json.delete(["bottom_section_list", "ui.bottom_section", "ui.live_section.float_info"])
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/order_detail_group\?/i then response.json.delete("data.goods_list")
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/order\//i then response.json.delete(["marketing_banner_vo", "shipping.banner_above_recommend"])
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aristotle\/order_list_v4\?/i then response.json.jq(".orders |= map(.order_buttons |= map(del(.order_growth_tip)))")
 
 # > 京东去广告
-request if ${url} ~= /^https:\/\/api\.m\.jd\.com\/client\.action\?functionId=(searchBoxWord|stationPullService|uniformRecommend[06])/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/api\.m\.jd\.com\/client\.action\?functionId=basicConfig/i then response.json.replace(["data.JDMessage.socketmonitor.isSocketEstablishedAhead", "data.JDMessage.socketmonitor.isSocketReport", "data.JDHttpToolKit.httpdns.httpdns"], [0, 0, 0])
+request if ${app_jd} == true && ${url} ~= /^https:\/\/api\.m\.jd\.com\/client\.action\?functionId=(searchBoxWord|stationPullService|uniformRecommend[06])/i then reject_dict(200)
+response if ${app_jd} == true && ${url} ~= /^https:\/\/api\.m\.jd\.com\/client\.action\?functionId=basicConfig/i then response.json.replace(["data.JDMessage.socketmonitor.isSocketEstablishedAhead", "data.JDMessage.socketmonitor.isSocketReport", "data.JDHttpToolKit.httpdns.httpdns"], [0, 0, 0])
 
 # > 盒马去广告
-request if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querysinglepage\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.sg\.queryinnerpage\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.lbs\.address\.getshopinfolist\//i then reject_dict(200)
-response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.queryindexpage\//i then response.json.jq("if .data.pageType == \"1\" then .data.scenes |= map(select(.bizCode == \"three_row_circle\")) else . end")
-response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querytabfeedstream\//i then response.json.jq("if .data.pageType == \"5\" then .data.scenes |= map(select(.sceneType == \"100028\")) else . end")
-response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/(mtop\.wdk\.render\.querychannelpage|mtop\.wdk\.render\.querysinglepage)\//i then response.json.jq("if .data.pageType == \"216\" then .data.scenes |= map(select(.bizCode == \"shop_walk_top_picture\" or .bizCode == \"shop_walk_shop_util\" or .bizCode == \"shop_walk_bistro\")) else . end")
-request if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querysearchpage\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.sg\.querysinglescene\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.melon\.collocation\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.fc\.recommend\.feedscommondservice\//i then reject_dict(200)
-response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querymypage\//i then response.json.jq(".data.scenes |= map(select(.sceneType | IN(\"400029\", \"400005\", \"400010\", \"400002\", \"400004\", \"400015\")))")
-response if ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/(mtop\.wdk\.lbs\.location\.shopdecideapi\.decideformain|mtop\.wdk\.lbs\.location\.shopdecideapi\.decidebygeocode)\//i then response.json.jq(".data.groupList |= map(.ext.tabConfig |= (.normalTabList = (.normalTabList | map(select(.code as $c | [\"HOME\", \"CLASSIFY\", \"CART\", \"MY\"] | any(. == $c)))) | .normalTabListB = (.normalTabListB | map(select(.code as $c | [\"HOME\", \"CLASSIFY\", \"CART\", \"MY\"] | any(. == $c))))))")
+request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querysinglepage\//i then reject_dict(200)
+request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.sg\.queryinnerpage\//i then reject_dict(200)
+request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.lbs\.address\.getshopinfolist\//i then reject_dict(200)
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.queryindexpage\//i then response.json.jq("if .data.pageType == \"1\" then .data.scenes |= map(select(.bizCode == \"three_row_circle\")) else . end")
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querytabfeedstream\//i then response.json.jq("if .data.pageType == \"5\" then .data.scenes |= map(select(.sceneType == \"100028\")) else . end")
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/(mtop\.wdk\.render\.querychannelpage|mtop\.wdk\.render\.querysinglepage)\//i then response.json.jq("if .data.pageType == \"216\" then .data.scenes |= map(select(.bizCode == \"shop_walk_top_picture\" or .bizCode == \"shop_walk_shop_util\" or .bizCode == \"shop_walk_bistro\")) else . end")
+request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querysearchpage\//i then reject_dict(200)
+request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.sg\.querysinglescene\//i then reject_dict(200)
+request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.melon\.collocation\//i then reject_dict(200)
+request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.fc\.recommend\.feedscommondservice\//i then reject_dict(200)
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querymypage\//i then response.json.jq(".data.scenes |= map(select(.sceneType | IN(\"400029\", \"400005\", \"400010\", \"400002\", \"400004\", \"400015\")))")
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/(mtop\.wdk\.lbs\.location\.shopdecideapi\.decideformain|mtop\.wdk\.lbs\.location\.shopdecideapi\.decidebygeocode)\//i then response.json.jq(".data.groupList |= map(.ext.tabConfig |= (.normalTabList = (.normalTabList | map(select(.code as $c | [\"HOME\", \"CLASSIFY\", \"CART\", \"MY\"] | any(. == $c)))) | .normalTabListB = (.normalTabListB | map(select(.code as $c | [\"HOME\", \"CLASSIFY\", \"CART\", \"MY\"] | any(. == $c))))))")
 
 # > 高德地图去广告
-response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/frogserver\/aocs\/updatable\/1\?/i then response.json.delete(["data.adStatementConfig", "data.adCustomerRetainArchitecture", "data.adImEntryConfig", "data.adVenueConfig", "data.adPerfSwitch", "data.EndNaviC3AdCard", "data.infoCpcReport", "data.hotsaleConfig", "data.marketing_resource_config", "data.coupon_risk_asac", "data.commonCouponSceneLog", "data.sug_coupon_opt", "data.giftEntryConfig", "data.splashscreen", "data.SplashScreenControl", "data.splashview_config", "data.feedback_banner", "data.TrainOrderBanner", "data.nearby_business_popup", "data.shortcut_popup_frequency", "data.tel_retention_popup", "data.hotel_activity", "data.taxi_activity", "data.hotel_privilege", "data.sportsActivityConfig", "data.activity_qingke_contry_control", "data.920bestwishes", "data.custom_consultdata.widget_guide", "data.free_ride", "data.homepage_resource_config", "data.home_message_guide", "data.hotel_tipsicon", "data.sur_bar", "data.nearby_map_entry_guide", "data.comment_info", "data.small_biz_index", "data.small_biz_fun", "data.setpagesearch", "data.wallet"])
-response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/frogserver\/aocs\/updatable\/1\?/i then response.json.jq_file("https://kelee.one/Resource/JQLang/Amap/updatable.jq")
-response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/dsp\/profile\/index\/nodefaasv3\?/i then response.json.jq("del(.data.tipData, .data.wallet) | .data.cardList |= map(select(.dataKey == \"MineNewFootprintCard\" or .dataKey == \"MineNewBEntranceCardV4\")) | (.data.cardList[] | select(.dataKey == \"MineNewBEntranceCardV4\") | .content.entranceList_1) |= map(select(.id == 7 or .id == 8 or .id == 10 or .id == 17)) | (.data.cardList[] | select(.dataKey == \"MineNewBEntranceCardV4\") | .content.entranceList_2) |= map(select(.id == 32 or .id == 4 or .id == 9 or .id == 16 or .id == 14))")
-response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/scene\/recommend\?/i then response.json.delete("$.data.shadingWords")
-response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/scene\/recommend\?/i then response.json.jq(".data.toolsRecommend.data.default |= map(select(.id == 102 or .id == 103 or .id == 106 or .id == 151))")
-response if ${url} ~= /^https:\/\/sns\.amap\.com\/ws\/opc\/tools\/list\?/i then response.json.jq("(if (type == \"object\") and ((.data | type) == \"object\") and ((.data.category | type) == \"array\") then (.data.category[] | select(type == \"object\") | .tools | select(type == \"array\") | .[] | select(type == \"object\")) |= del(.tips) else . end) | (if (type == \"object\") and ((.data | type) == \"object\") and ((.data.category | type) == \"array\") then (.data.category[] | select(type == \"object\") | .tools | select(type == \"array\")) |= map(select(if type == \"object\" then (((.id | type) == \"string\" and .id == \"547\") or ((.id | type) == \"number\" and .id == 547)) | not else true end)) else . end)")
-request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/main-page-assets\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/main-page-aiqs\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/ai\.amap\.com\/v1\/ai_rec\/home_qs\?/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/info\.amap\.com\/ws\/c3frontend\/af-search\/search\?/i then response.json.jq("if (try (.data.modules.quickLink.data.list | type) catch null) == \"array\" then .data.modules.quickLink.data.list |= map(if type == \"object\" and (.badge | type) == \"object\" and (.badge | has(\"text\")) then .badge.text = \"\" else . end) else . end")
-request if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/promotion-web\/resource(\/home)?\?/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/car\/order\/content_info\?/i then response.json.delete(["data.lubanData.skin", "data.lubanData.kingToolBoxBubble", "data.lubanData.popup"])
-response if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/car\/order\/content_info\?/i then response.json.jq("def on_path($p; $t; f): if (try (getpath($p) | type == $t) catch false) then getpath($p) |= f else . end; (on_path([\"data\",\"lubanData\",\"kingToolSort\",\"dataList\"]; \"array\"; map(if type == \"object\" then (if ((try (.biz | type) catch null) == \"object\" and (.biz | has(\"kingToolIdList\"))) then (.biz.kingToolIdList |= (if type == \"array\" then map(select(IN(\"dache_toolbox_GDIntercity\",\"dache_toolbox_hitch\",\"dache_toolbox_chauffeur\",\"dache_toolbox_quality\",\"dache_toolbox_charterCar\"))) else . end)) else . end) else . end))) | on_path([\"data\",\"lubanData\",\"kingToolBox\",\"dataList\"]; \"array\"; map(select(if type == \"object\" then ((try (.biz | type) catch null) == \"object\" and (try (.biz.id | IN(\"dache_toolbox_GDIntercity\",\"dache_toolbox_hitch\",\"dache_toolbox_chauffeur\",\"dache_toolbox_quality\",\"dache_toolbox_charterCar\")) catch false)) else false end)))")
-response if ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/amap\/hitch\/passenger\/content_info\?/i then response.json.delete("data.lubanData.banner")
-request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard\?/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/center\.amap\.com\/ws\/amc\/server\/conv\/raise_list\?/i then response.json.jq("def on_path($p; $t; f): if (try (getpath($p) | type == $t) catch false) then getpath($p) |= f else . end; on_path([\"data\",\"dataList\"]; \"array\"; map(select(if type == \"object\" then (has(\"categoryId\") or ((.data | type) == \"object\" and .data.id == \"M_100007\")) else false end)))")
-response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/scene\/recommend\?/i then response.json.jq("(if (try (.data.shadingWords.data.regions.content | type == \"array\") catch false) then .data.shadingWords.data.regions.content |= map(select(IN(\"quickLink\",\"history\",\"searchFind\"))) else . end) | (if (try (.data.shadingWords.data.modules | type == \"object\") catch false) then .data.shadingWords.data.modules |= with_entries(select(.key == \"searchFind\")) else . end)")
-response if ${url} ~= /^https:\/\/info\.amap\.com\/ws\/shield\/search_business\/process\/middleLayer\/sug\?/i then response.json.jq(".tip_list |= map(select(.tip.task_tag == \"common_content_general\" or .tip.task_tag == \"sp\"))")
-response if ${url} ~= /^https:\/\/info\.amap\.com\/ws\/shield\/search\/poi\/detail\?/i then response.json.delete(["data.modules.combineReviews.data.write_comment.btnRightTag", "data.modules.combineReviews.data.write_comment.title"])
-response if ${url} ~= /^https:\/\/info\.amap\.com\/ws\/shield\/search\/poi\/detail\?/i then response.json.jq_file("https://kelee.one/Resource/JQLang/Amap/search_poi_detail.jq")
-response if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/smartui\/near_recommend\?/i then response.json.delete("data.operation_activity")
-request if ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/search_business\/process\/marketingOperationStructured\?/i then reject_dict(200)
+response if ${app_amap} == true && ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/frogserver\/aocs\/updatable\/1\?/i then response.json.delete(["data.adStatementConfig", "data.adCustomerRetainArchitecture", "data.adImEntryConfig", "data.adVenueConfig", "data.adPerfSwitch", "data.EndNaviC3AdCard", "data.infoCpcReport", "data.hotsaleConfig", "data.marketing_resource_config", "data.coupon_risk_asac", "data.commonCouponSceneLog", "data.sug_coupon_opt", "data.giftEntryConfig", "data.splashscreen", "data.SplashScreenControl", "data.splashview_config", "data.feedback_banner", "data.TrainOrderBanner", "data.nearby_business_popup", "data.shortcut_popup_frequency", "data.tel_retention_popup", "data.hotel_activity", "data.taxi_activity", "data.hotel_privilege", "data.sportsActivityConfig", "data.activity_qingke_contry_control", "data.920bestwishes", "data.custom_consultdata.widget_guide", "data.free_ride", "data.homepage_resource_config", "data.home_message_guide", "data.hotel_tipsicon", "data.sur_bar", "data.nearby_map_entry_guide", "data.comment_info", "data.small_biz_index", "data.small_biz_fun", "data.setpagesearch", "data.wallet"])
+response if ${app_amap} == true && ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/frogserver\/aocs\/updatable\/1\?/i then response.json.jq_file("https://kelee.one/Resource/JQLang/Amap/updatable.jq")
+response if ${app_amap} == true && ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/dsp\/profile\/index\/nodefaasv3\?/i then response.json.jq("del(.data.tipData, .data.wallet) | .data.cardList |= map(select(.dataKey == \"MineNewFootprintCard\" or .dataKey == \"MineNewBEntranceCardV4\")) | (.data.cardList[] | select(.dataKey == \"MineNewBEntranceCardV4\") | .content.entranceList_1) |= map(select(.id == 7 or .id == 8 or .id == 10 or .id == 17)) | (.data.cardList[] | select(.dataKey == \"MineNewBEntranceCardV4\") | .content.entranceList_2) |= map(select(.id == 32 or .id == 4 or .id == 9 or .id == 16 or .id == 14))")
+response if ${app_amap} == true && ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/scene\/recommend\?/i then response.json.delete("$.data.shadingWords")
+response if ${app_amap} == true && ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/scene\/recommend\?/i then response.json.jq(".data.toolsRecommend.data.default |= map(select(.id == 102 or .id == 103 or .id == 106 or .id == 151))")
+response if ${app_amap} == true && ${url} ~= /^https:\/\/sns\.amap\.com\/ws\/opc\/tools\/list\?/i then response.json.jq("(if (type == \"object\") and ((.data | type) == \"object\") and ((.data.category | type) == \"array\") then (.data.category[] | select(type == \"object\") | .tools | select(type == \"array\") | .[] | select(type == \"object\")) |= del(.tips) else . end) | (if (type == \"object\") and ((.data | type) == \"object\") and ((.data.category | type) == \"array\") then (.data.category[] | select(type == \"object\") | .tools | select(type == \"array\")) |= map(select(if type == \"object\" then (((.id | type) == \"string\" and .id == \"547\") or ((.id | type) == \"number\" and .id == 547)) | not else true end)) else . end)")
+request if ${app_amap} == true && ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/main-page-assets\?/i then reject_dict(200)
+request if ${app_amap} == true && ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/faas\/amap-navigation\/main-page-aiqs\?/i then reject_dict(200)
+request if ${app_amap} == true && ${url} ~= /^https:\/\/ai\.amap\.com\/v1\/ai_rec\/home_qs\?/i then reject_dict(200)
+response if ${app_amap} == true && ${url} ~= /^https:\/\/info\.amap\.com\/ws\/c3frontend\/af-search\/search\?/i then response.json.jq("if (try (.data.modules.quickLink.data.list | type) catch null) == \"array\" then .data.modules.quickLink.data.list |= map(if type == \"object\" and (.badge | type) == \"object\" and (.badge | has(\"text\")) then .badge.text = \"\" else . end) else . end")
+request if ${app_amap} == true && ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/promotion-web\/resource(\/home)?\?/i then reject_dict(200)
+response if ${app_amap} == true && ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/car\/order\/content_info\?/i then response.json.delete(["data.lubanData.skin", "data.lubanData.kingToolBoxBubble", "data.lubanData.popup"])
+response if ${app_amap} == true && ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/boss\/car\/order\/content_info\?/i then response.json.jq("def on_path($p; $t; f): if (try (getpath($p) | type == $t) catch false) then getpath($p) |= f else . end; (on_path([\"data\",\"lubanData\",\"kingToolSort\",\"dataList\"]; \"array\"; map(if type == \"object\" then (if ((try (.biz | type) catch null) == \"object\" and (.biz | has(\"kingToolIdList\"))) then (.biz.kingToolIdList |= (if type == \"array\" then map(select(IN(\"dache_toolbox_GDIntercity\",\"dache_toolbox_hitch\",\"dache_toolbox_chauffeur\",\"dache_toolbox_quality\",\"dache_toolbox_charterCar\"))) else . end)) else . end) else . end))) | on_path([\"data\",\"lubanData\",\"kingToolBox\",\"dataList\"]; \"array\"; map(select(if type == \"object\" then ((try (.biz | type) catch null) == \"object\" and (try (.biz.id | IN(\"dache_toolbox_GDIntercity\",\"dache_toolbox_hitch\",\"dache_toolbox_chauffeur\",\"dache_toolbox_quality\",\"dache_toolbox_charterCar\")) catch false)) else false end)))")
+response if ${app_amap} == true && ${url} ~= /^https:\/\/m5-zb\.amap\.com\/ws\/amap\/hitch\/passenger\/content_info\?/i then response.json.delete("data.lubanData.banner")
+request if ${app_amap} == true && ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/info_bff\/rankingCard\?/i then reject_dict(200)
+response if ${app_amap} == true && ${url} ~= /^https:\/\/center\.amap\.com\/ws\/amc\/server\/conv\/raise_list\?/i then response.json.jq("def on_path($p; $t; f): if (try (getpath($p) | type == $t) catch false) then getpath($p) |= f else . end; on_path([\"data\",\"dataList\"]; \"array\"; map(select(if type == \"object\" then (has(\"categoryId\") or ((.data | type) == \"object\" and .data.id == \"M_100007\")) else false end)))")
+response if ${app_amap} == true && ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/scene\/recommend\?/i then response.json.jq("(if (try (.data.shadingWords.data.regions.content | type == \"array\") catch false) then .data.shadingWords.data.regions.content |= map(select(IN(\"quickLink\",\"history\",\"searchFind\"))) else . end) | (if (try (.data.shadingWords.data.modules | type == \"object\") catch false) then .data.shadingWords.data.modules |= with_entries(select(.key == \"searchFind\")) else . end)")
+response if ${app_amap} == true && ${url} ~= /^https:\/\/info\.amap\.com\/ws\/shield\/search_business\/process\/middleLayer\/sug\?/i then response.json.jq(".tip_list |= map(select(.tip.task_tag == \"common_content_general\" or .tip.task_tag == \"sp\"))")
+response if ${app_amap} == true && ${url} ~= /^https:\/\/info\.amap\.com\/ws\/shield\/search\/poi\/detail\?/i then response.json.delete(["data.modules.combineReviews.data.write_comment.btnRightTag", "data.modules.combineReviews.data.write_comment.title"])
+response if ${app_amap} == true && ${url} ~= /^https:\/\/info\.amap\.com\/ws\/shield\/search\/poi\/detail\?/i then response.json.jq_file("https://kelee.one/Resource/JQLang/Amap/search_poi_detail.jq")
+response if ${app_amap} == true && ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/smartui\/near_recommend\?/i then response.json.delete("data.operation_activity")
+request if ${app_amap} == true && ${url} ~= /^https:\/\/m5\.amap\.com\/ws\/shield\/search_business\/process\/marketingOperationStructured\?/i then reject_dict(200)
 
 # > 菜鸟裹裹去广告
-request if ${url} ~= /^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.cainiao\.cncommunity\.my\.station\.query\.cn/i then reject_dict(200)
+request if ${app_cainiao} == true && ${url} ~= /^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.cainiao\.cncommunity\.my\.station\.query\.cn/i then reject_dict(200)
 
 # > 顺丰速运去广告
-request if ${url} ~= /^https:\/\/ccsp-egmas\.sf-express\.com\/cx-app-base\/base\/app\/ad\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/ucmp\.sf-express\.com\/proxy\/esgcempcore\/memberGoods\/pointMallService\/goodsList$/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/ucmp(-static)?\.sf-express\.com\/proxy\/ccspBase\/module-config\/(login\/)?query\?/i then response.json.jq(".obj[]? |= (.sceneList? |= map(del(.subjectTagContent)))")
-response if ${url} ~= /^https:\/\/ccsp-egmas\.sf-express\.com\/cx-app-base\/base\/app\/appHomeConfig\/query$/i then response.json.jq(".obj |= map(select(.position != 2))")
+request if ${app_sf} == true && ${url} ~= /^https:\/\/ccsp-egmas\.sf-express\.com\/cx-app-base\/base\/app\/ad\//i then reject_dict(200)
+request if ${app_sf} == true && ${url} ~= /^https:\/\/ucmp\.sf-express\.com\/proxy\/esgcempcore\/memberGoods\/pointMallService\/goodsList$/i then reject_dict(200)
+response if ${app_sf} == true && ${url} ~= /^https:\/\/ucmp(-static)?\.sf-express\.com\/proxy\/ccspBase\/module-config\/(login\/)?query\?/i then response.json.jq(".obj[]? |= (.sceneList? |= map(del(.subjectTagContent)))")
+response if ${app_sf} == true && ${url} ~= /^https:\/\/ccsp-egmas\.sf-express\.com\/cx-app-base\/base\/app\/appHomeConfig\/query$/i then response.json.jq(".obj |= map(select(.position != 2))")
 
 # > 丰巢去广告
-request if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v\d\/clientPage\/modulesAggregated\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v\d\/clientPage\/jinGangFirst\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/v2\/home\/mallInfo$/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/dsp\.fcbox\.com\/adSearch\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/hs-portal\/app\/config\/page\/home\/v2\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/post\/suggestion\/query$/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/v1\/dynamicConfig\/findTabbarConfig\/mainPage$/i then response.json.delete(["data.lifeService", "data.mall", "data.wash"])
-request if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/marketingEntrance\/retentionPopup$/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/clientPopup\/v\d\/queryPopupWithPriority$/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/guidePopup\/popup$/i then reject_dict(200)
+request if ${app_fcbox} == true && ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v\d\/clientPage\/modulesAggregated\?/i then reject_dict(200)
+request if ${app_fcbox} == true && ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/v\d\/clientPage\/jinGangFirst\?/i then reject_dict(200)
+request if ${app_fcbox} == true && ${url} ~= /^https:\/\/consumer\.fcbox\.com\/v2\/home\/mallInfo$/i then reject_dict(200)
+request if ${app_fcbox} == true && ${url} ~= /^https:\/\/dsp\.fcbox\.com\/adSearch\//i then reject_dict(200)
+request if ${app_fcbox} == true && ${url} ~= /^https:\/\/consumer\.fcbox\.com\/hs-portal\/app\/config\/page\/home\/v2\?/i then reject_dict(200)
+request if ${app_fcbox} == true && ${url} ~= /^https:\/\/consumer\.fcbox\.com\/post\/suggestion\/query$/i then reject_dict(200)
+response if ${app_fcbox} == true && ${url} ~= /^https:\/\/consumer\.fcbox\.com\/v1\/dynamicConfig\/findTabbarConfig\/mainPage$/i then response.json.delete(["data.lifeService", "data.mall", "data.wash"])
+request if ${app_fcbox} == true && ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/marketingEntrance\/retentionPopup$/i then reject_dict(200)
+request if ${app_fcbox} == true && ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/clientPopup\/v\d\/queryPopupWithPriority$/i then reject_dict(200)
+request if ${app_fcbox} == true && ${url} ~= /^https:\/\/consumer\.fcbox\.com\/fcboxactivityweb\/api\/guidePopup\/popup$/i then reject_dict(200)
 
 # > 阿里云盘去广告
-request if ${url} ~= /^https:\/\/member\.alipan\.com\/v2\/activity\/sign_in_luckyBottle/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/api\.alipan\.com\/adrive\/v1\/file\/getTopFolders/i then reject_dict(200)
+request if ${app_alipan} == true && ${url} ~= /^https:\/\/member\.alipan\.com\/v2\/activity\/sign_in_luckyBottle/i then reject_dict(200)
+request if ${app_alipan} == true && ${url} ~= /^https:\/\/api\.alipan\.com\/adrive\/v1\/file\/getTopFolders/i then reject_dict(200)
 
 # > 贝壳找房去广告
-response if ${url} ~= /^https:\/\/apps\.api\.ke\.com\/platform\/shellapp\/homepage\/initData\/mini\?/i then response.json.delete(["data.bootpage", "data.bottom_bar_activity"])
-request if ${url} ~= /^https:\/\/apps\.api\.ke\.com\/config\/config\/bootpage\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/apps\.api\.ke\.com\/platform\/shellapp\/userCenter\/feed\?/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/apps\.api\.ke\.com\/platform\/shellapp\/userCenter\/info\?/i then response.json.delete("data.islandModule")
-response if ${url} ~= /^https:\/\/apps\.api\.ke\.com\/platform\/shellapp\/userCenter\/info\?/i then response.json.jq("del(.data.mainIcons.list[] | select(.indexKey == \"coupon\"))")
-response if ${url} ~= /^https:\/\/apps\.api\.ke\.com\/platform\/shellapp\/myhome\/pagedetail\?/i then response.json.jq(".data.moduleList |= map(select(.tab != \"myHomeDecorV4\"))")
-request if ${url} ~= /^https:\/\/apps\.api\.ke\.com\/config\/config\/getactivityconfig\?/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/apps\.api\.ke\.com\/platform\/shellapp\/homepage\/feed\?/i then response.json.jq(".data.list |= map(select(.cardType == \"houseContainer\" or .cardType == \"houseV2\" or .cardType == \"houseV3\" or .cardType == \"rentHouseDiscount\" or .cardType == \"decorationCase\"))")
+response if ${app_beike} == true && ${url} ~= /^https:\/\/apps\.api\.ke\.com\/platform\/shellapp\/homepage\/initData\/mini\?/i then response.json.delete(["data.bootpage", "data.bottom_bar_activity"])
+request if ${app_beike} == true && ${url} ~= /^https:\/\/apps\.api\.ke\.com\/config\/config\/bootpage\?/i then reject_dict(200)
+request if ${app_beike} == true && ${url} ~= /^https:\/\/apps\.api\.ke\.com\/platform\/shellapp\/userCenter\/feed\?/i then reject_dict(200)
+response if ${app_beike} == true && ${url} ~= /^https:\/\/apps\.api\.ke\.com\/platform\/shellapp\/userCenter\/info\?/i then response.json.delete("data.islandModule")
+response if ${app_beike} == true && ${url} ~= /^https:\/\/apps\.api\.ke\.com\/platform\/shellapp\/userCenter\/info\?/i then response.json.jq("del(.data.mainIcons.list[] | select(.indexKey == \"coupon\"))")
+response if ${app_beike} == true && ${url} ~= /^https:\/\/apps\.api\.ke\.com\/platform\/shellapp\/myhome\/pagedetail\?/i then response.json.jq(".data.moduleList |= map(select(.tab != \"myHomeDecorV4\"))")
+request if ${app_beike} == true && ${url} ~= /^https:\/\/apps\.api\.ke\.com\/config\/config\/getactivityconfig\?/i then reject_dict(200)
+response if ${app_beike} == true && ${url} ~= /^https:\/\/apps\.api\.ke\.com\/platform\/shellapp\/homepage\/feed\?/i then response.json.jq(".data.list |= map(select(.cardType == \"houseContainer\" or .cardType == \"houseV2\" or .cardType == \"houseV3\" or .cardType == \"rentHouseDiscount\" or .cardType == \"decorationCase\"))")
 
 # > 金十数据去广告
-request if ${url} ~= /^https:\/\/jad-api\.jin10\.com\/ad\d\//i then reject_dict(200)
-request if ${url} ~= /^https:\/\/common-open-api\.jin10\.com\/configuration\/getById\?id=1493$/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/search-open-api\.jin10\.com\/search\/getHotWords$/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/cdn\.jin10\.com\/json\/index\/hits_rank\.json\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/[0-9a-z]+\.z3c\.jin10\.com\/api\/home\/search\/hot$/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/jad-api\.jin10\.com\/mult\/list_unread\?/i then reject_dict(200)
+request if ${app_jin10} == true && ${url} ~= /^https:\/\/jad-api\.jin10\.com\/ad\d\//i then reject_dict(200)
+request if ${app_jin10} == true && ${url} ~= /^https:\/\/common-open-api\.jin10\.com\/configuration\/getById\?id=1493$/i then reject_dict(200)
+request if ${app_jin10} == true && ${url} ~= /^https:\/\/search-open-api\.jin10\.com\/search\/getHotWords$/i then reject_dict(200)
+request if ${app_jin10} == true && ${url} ~= /^https:\/\/cdn\.jin10\.com\/json\/index\/hits_rank\.json\?/i then reject_dict(200)
+request if ${app_jin10} == true && ${url} ~= /^https:\/\/[0-9a-z]+\.z3c\.jin10\.com\/api\/home\/search\/hot$/i then reject_dict(200)
+request if ${app_jin10} == true && ${url} ~= /^https:\/\/jad-api\.jin10\.com\/mult\/list_unread\?/i then reject_dict(200)
 
 # > 无他相机去广告
-response if ${url} ~= /^https:\/\/api-release\.wuta-cam\.com\/ad_tree$/i then response.json.delete(["regular.splash", "big_day", "big_day_overrides", "regular.home_bottom_right_entry_v2", "regular.pic_upload_alert", "regular.retouching_before_icon"])
-response if ${url} ~= /^https:\/\/api-release\.wuta-cam\.com\/ad_tree$/i then response.json.jq(".regular.homepage_25_bottom_nav_bar|=map(.button_list|=map(select(.name|IN(\"home\",\"me\"))))")
+response if ${app_wuta} == true && ${url} ~= /^https:\/\/api-release\.wuta-cam\.com\/ad_tree$/i then response.json.delete(["regular.splash", "big_day", "big_day_overrides", "regular.home_bottom_right_entry_v2", "regular.pic_upload_alert", "regular.retouching_before_icon"])
+response if ${app_wuta} == true && ${url} ~= /^https:\/\/api-release\.wuta-cam\.com\/ad_tree$/i then response.json.jq(".regular.homepage_25_bottom_nav_bar|=map(.button_list|=map(select(.name|IN(\"home\",\"me\"))))")
 
 # > 中华万年历去广告
-request if ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/auth\/voice_room_entrance\/list\?/i then reject_dict(200)
-response if ${url} ~= /^https:\/\/v0-client-lz\.rili\.cn\/lizhi\/api\/zhwnl\/cal_module\/(datas|config)\?/i then response.json.jq(".data |= map(select(.module_name as $name | [\"实用工具\",\"会员下icon\",\"天气页面_右上角图标\",\"天气页面_24小时\",\"天气页面_15日\",\"每日插屏\",\"下拉屏保\",\"星座Tab（黄历页）\"] | index($name) != null))")
-response if ${url} ~= /^http:\/\/pc\.suishenyun\.net\/peacock\/api\/adspool\?/i then response.json.jq(".data |= map((.layout |= map(select(.key_name == \"实用工具\" or .key_name == \"会员下icon\" or .key_name == \"天气页面_右上角图标\" or .key_name == \"天气页面_24小时\" or .key_name == \"天气页面_15日\" or .key_name == \"每日插屏\" or .key_name == \"下拉屏保\" or .key_name == \"星座Tab（黄历页）\"))) | select(.layout | length > 0))")
-request if ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/fortune\/question_spots\/panel\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/jujia\/flow\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/album\/hl_card\?/i then reject_dict(200)
-request if ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/fortune\/overview\?/i then reject_dict(200)
+request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/auth\/voice_room_entrance\/list\?/i then reject_dict(200)
+response if ${app_rili} == true && ${url} ~= /^https:\/\/v0-client-lz\.rili\.cn\/lizhi\/api\/zhwnl\/cal_module\/(datas|config)\?/i then response.json.jq(".data |= map(select(.module_name as $name | [\"实用工具\",\"会员下icon\",\"天气页面_右上角图标\",\"天气页面_24小时\",\"天气页面_15日\",\"每日插屏\",\"下拉屏保\",\"星座Tab（黄历页）\"] | index($name) != null))")
+response if ${app_rili} == true && ${url} ~= /^http:\/\/pc\.suishenyun\.net\/peacock\/api\/adspool\?/i then response.json.jq(".data |= map((.layout |= map(select(.key_name == \"实用工具\" or .key_name == \"会员下icon\" or .key_name == \"天气页面_右上角图标\" or .key_name == \"天气页面_24小时\" or .key_name == \"天气页面_15日\" or .key_name == \"每日插屏\" or .key_name == \"下拉屏保\" or .key_name == \"星座Tab（黄历页）\"))) | select(.layout | length > 0))")
+request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/fortune\/question_spots\/panel\?/i then reject_dict(200)
+request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/jujia\/flow\?/i then reject_dict(200)
+request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/album\/hl_card\?/i then reject_dict(200)
+request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/fortune\/overview\?/i then reject_dict(200)
 
 [Script]
 # > 自建核心脚本（头条 / 彩云 SVIP / 菜鸟精简 / 12306 秒跳 / 航旅纵横）
-http-response ^https?:\/\/api\d+-normal-\w+\.toutiaoapi\.com\/api\/news\/feed\/ script-path=https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/toutiao-feed-adblock.js, requires-body=true, tag=头条首页去广告
-response if ${url} ~= /^https?:\/\/biz\.cyapi\.cn\/(?:api\/v\d+\/user_detail|v2\/user)(?:[\/?]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/ddgksf2013/Scripts/master/caiyun_json.js") with tag="彩云天气会员复写", timeout=10, requires_body=true
-http-response ^https?:\/\/e2e-mtop\.cainiao\.com\/gw\/mtop\.cainiao\.app\.e2e\.engine\.page\.fetch script-path=https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cainiao-home-clean.js, requires-body=true, tag=菜鸟首页精简
-http-request ^https?:\/\/ad\.12306\.cn\/ad\/ser\/getAdList$ script-path=https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/12306-adblock.js, requires-body=true, timeout=5, tag=12306开屏秒跳
-http-request ^https?:\/\/mobile\.12306\.cn\/otsmobile\/app\/mgs\/mgw\.htm$ script-path=https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/12306-adblock.js, timeout=5, tag=12306应用内净化
-response if ${url} ~= /^https:\/\/umehome\.umetrip\.com(?::443)?\/gateway\/api\/umetrip\/native(?:\?|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/UmeFilterV5.js") with tag="UmeFilterV5", timeout=5, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/api\d+-normal-\w+\.toutiaoapi\.com\/api\/news\/feed\//i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/toutiao-feed-adblock.js") with enable=${app_toutiao}, tag="头条首页去广告", requires_body=true
+response if ${url} ~= /^https?:\/\/biz\.cyapi\.cn\/(?:api\/v\d+\/user_detail|v2\/user)(?:[\/?]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/ddgksf2013/Scripts/master/caiyun_json.js") with enable=${app_caiyun}, tag="彩云天气会员复写", timeout=10, requires_body=true
+response if ${url} ~= /^https?:\/\/e2e-mtop\.cainiao\.com\/gw\/mtop\.cainiao\.app\.e2e\.engine\.page\.fetch/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cainiao-home-clean.js") with enable=${app_cainiao}, tag="菜鸟首页精简", requires_body=true
+request if ${url} ~= /^https?:\/\/ad\.12306\.cn\/ad\/ser\/getAdList$/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/12306-adblock.js") with enable=${app_12306}, tag="12306开屏秒跳", timeout=5, requires_body=true
+request if ${url} ~= /^https?:\/\/mobile\.12306\.cn\/otsmobile\/app\/mgs\/mgw\.htm$/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/12306-adblock.js") with enable=${app_12306}, tag="12306应用内净化", timeout=5
+response if ${url} ~= /^https:\/\/umehome\.umetrip\.com(?::443)?\/gateway\/api\/umetrip\/native(?:\?|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/UmeFilterV5.js") with enable=${app_umetrip}, tag="UmeFilterV5", timeout=5, requires_body=true, binary_body_mode=true
 
 # > 中国移动（10086）首页、搜索、通信、底栏与我的页加密响应体净化（开源无混淆）
-response if ${url} ~= /^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/(?:homePage\/getTopAreaList|multipleInterfaces\/aggregationData|init\/getNavigation|bottomNavigationService\/getNavigationInfo)(?:\?.*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/ChinaMobile.ads.js") with tag="中国移动首页底栏净化", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/(?:client\.app\.coc\.10086\.cn\/biz-orange\/DN\/searchWord\/getSearchWordInfo|h\.app\.coc\.10086\.cn\/ngpsie\/psieapi\/psiesearchsdkserver\/search\/homePage\/(?:searchIndex|mobilePreferenceInfo))(?:\?.*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/ChinaMobile.ads.js") with tag="中国移动搜索净化", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/call\/cson\/nativeCallAct\/queryPrompt(?:\?.*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/ChinaMobile.ads.js") with tag="中国移动通信净化", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/(?:client\.app\.coc\.10086\.cn\/biz-orange\/DN\/myPageNew\/getMyPageNew|(?:client\.app\.coc\.10086\.cn|h\.app\.coc\.10086\.cn)\/biz-orange\/DA\/baseServiceFunction\/getAdverList)(?:\?.*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/ChinaMobile.ads.js") with tag="中国移动我的页净化", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/(?:(?:h\.app\.coc\.10086\.cn\/biz-orange\/DH\/(?:message_query\/message\/query\/list|myCardVoucher\/getBannerList)|app\.10086\.cn\/biz-orange\/DA\/commonBoard\/getCommonBoard)(?:\?.*)?|(?:touch\.10086\.cn\/i\/v1\/cust\/(?:aiMainQry|iopBatchQry)\/[^?]+(?:\?.*)?))$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/ChinaMobile.ads.js") with tag="中国移动横幅充值净化", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/(?:homePage\/getTopAreaList|multipleInterfaces\/aggregationData|init\/getNavigation|bottomNavigationService\/getNavigationInfo)(?:\?.*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/ChinaMobile.ads.js") with enable=${app_cmcc}, tag="中国移动首页底栏净化", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/(?:client\.app\.coc\.10086\.cn\/biz-orange\/DN\/searchWord\/getSearchWordInfo|h\.app\.coc\.10086\.cn\/ngpsie\/psieapi\/psiesearchsdkserver\/search\/homePage\/(?:searchIndex|mobilePreferenceInfo))(?:\?.*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/ChinaMobile.ads.js") with enable=${app_cmcc}, tag="中国移动搜索净化", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/call\/cson\/nativeCallAct\/queryPrompt(?:\?.*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/ChinaMobile.ads.js") with enable=${app_cmcc}, tag="中国移动通信净化", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/(?:client\.app\.coc\.10086\.cn\/biz-orange\/DN\/myPageNew\/getMyPageNew|(?:client\.app\.coc\.10086\.cn|h\.app\.coc\.10086\.cn)\/biz-orange\/DA\/baseServiceFunction\/getAdverList)(?:\?.*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/ChinaMobile.ads.js") with enable=${app_cmcc}, tag="中国移动我的页净化", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/(?:(?:h\.app\.coc\.10086\.cn\/biz-orange\/DH\/(?:message_query\/message\/query\/list|myCardVoucher\/getBannerList)|app\.10086\.cn\/biz-orange\/DA\/commonBoard\/getCommonBoard)(?:\?.*)?|(?:touch\.10086\.cn\/i\/v1\/cust\/(?:aiMainQry|iopBatchQry)\/[^?]+(?:\?.*)?))$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/ChinaMobile.ads.js") with enable=${app_cmcc}, tag="中国移动横幅充值净化", timeout=10, requires_body=true
 
 # > 哔哩哔哩去广告
-request if ${url} ~= /^https:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.community\.service\.dm\.v1\.DM\/DmSegMobile$/i then script("https://kelee.one/Resource/JavaScript/Bilibili/Bilibili_proto_request_kokoryh.js", {${logLevel}}) with enable=${sponsorBlock}, tag="空降助手", timeout=10, requires_body=true, binary_body_mode=true
-request if ${url} ~= /^https:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(?:app\.viewunite\.v1\.View\/View|main\.community\.reply\.v1\.Reply\/MainList)$/i then script("https://kelee.one/Resource/JavaScript/Bilibili/Bilibili_proto_request_kokoryh.js", {${purifyComment}, ${logLevel}}) with enable=${optimizeRequest}, tag="请求处理", timeout=10, requires_body=true, binary_body_mode=true
-response if ${url} ~= /^https:\/\/(grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(app\.(show\.v1\.Popular\/Index|dynamic\.v2\.Dynamic\/DynAll|view(unite)?\.v1\.View\/(View|ViewProgress|RelatesFeed|AIRelateAsync)|playurl\.v1\.PlayURL\/PlayView|playerunite\.v1\.Player\/PlayViewUnite)|polymer\.app\.search\.v1\.Search\/SearchAll|community\.service\.dm\.v1\.DM\/DmView|main\.community\.reply\.v1\.Reply\/MainList|pgc\.gateway\.player\.v2\.PlayURL\/PlayView)$/i then script("https://kelee.one/Resource/JavaScript/Bilibili/Bilibili_proto_response_kokoryh.js", {${displayUpList}, ${purifyComment}, ${sponsorBlock}, ${logLevel}}) with tag="ProtoBuf处理", requires_body=true, binary_body_mode=true
-response if ${url} ~= /^https:\/\/api\.live\.bilibili\.com\/xlive\/(?:app-interface\/v2\/index\/feed|app-room\/v1\/index\/getInfoBy(?:Room|User))\?/i then script("https://kelee.one/Resource/JavaScript/Bilibili/Bilibili_json_kokoryh.js") with tag="移除直播间广告", requires_body=true
+request if ${url} ~= /^https:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.community\.service\.dm\.v1\.DM\/DmSegMobile$/i then script("https://kelee.one/Resource/JavaScript/Bilibili/Bilibili_proto_request_kokoryh.js") with enable=${app_bilibili}, tag="空降助手", timeout=10, requires_body=true, binary_body_mode=true
+request if ${url} ~= /^https:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(?:app\.viewunite\.v1\.View\/View|main\.community\.reply\.v1\.Reply\/MainList)$/i then script("https://kelee.one/Resource/JavaScript/Bilibili/Bilibili_proto_request_kokoryh.js") with enable=${app_bilibili}, tag="请求处理", timeout=10, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https:\/\/(grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(app\.(show\.v1\.Popular\/Index|dynamic\.v2\.Dynamic\/DynAll|view(unite)?\.v1\.View\/(View|ViewProgress|RelatesFeed|AIRelateAsync)|playurl\.v1\.PlayURL\/PlayView|playerunite\.v1\.Player\/PlayViewUnite)|polymer\.app\.search\.v1\.Search\/SearchAll|community\.service\.dm\.v1\.DM\/DmView|main\.community\.reply\.v1\.Reply\/MainList|pgc\.gateway\.player\.v2\.PlayURL\/PlayView)$/i then script("https://kelee.one/Resource/JavaScript/Bilibili/Bilibili_proto_response_kokoryh.js") with enable=${app_bilibili}, tag="ProtoBuf处理", requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https:\/\/api\.live\.bilibili\.com\/xlive\/(?:app-interface\/v2\/index\/feed|app-room\/v1\/index\/getInfoBy(?:Room|User))\?/i then script("https://kelee.one/Resource/JavaScript/Bilibili/Bilibili_json_kokoryh.js") with enable=${app_bilibili}, tag="移除直播间广告", requires_body=true
 
 # > 微博去广告
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/(?:checkin\/show|client\/publisher_list|push\/active)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除首页推广", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/groups\/allgroups\/v2\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除首页顶部标签", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/(?:cardlist|page)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除信息流广告", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/comments\/build_comments\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除评论区广告", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/(?:container\/asyn|flowlist|flowpage)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除个人微博详情页广告", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/friendships\/(?:create|destroy)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除关注、取消关注弹窗", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/profile\/(?:container_timeline|dealatt|me|statuses\/tab|userinfo)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除个人主页广告", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/shproxy\/chaohua\/discovery\/searchactive\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除超话搜索页广告", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/statuses\/(?:comments_expand_child|container_detail_comment)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除评论区广告", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/statuses\/(?:container_detail\?|container_timeline(?:_hot|_topic|_topicpage|_unread)?|repost_timeline|unread_hot_timeline)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除信息流广告", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/statuses\/(?:extend|show)\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除微博详情页广告", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/video\/(?:full_screen_stream|tiny_stream_mid_detail|tiny_stream_video_list)\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除视频流广告", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/!\/huati\/discovery_home_bottom_channels\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除超话顶部标签", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/direct_messages\/user_list\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除消息页列表广告", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/messageflow\/notice\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除消息页提醒", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/search\/(?:container_timeline|finder)\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除热门微博信息流广告", requires_body=true
-response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/searchall\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除发现页搜索结果广告", requires_body=true
-response if ${url} ~= /^https:\/\/bootpreload\.uve\.weibo\.com\/v[12]\/ad\/preload/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除开屏广告 preload", requires_body=true
-response if ${url} ~= /^https:\/\/sdkapp\.uve\.weibo\.com\/interface\/sdk\/sdkad\.php/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除开屏广告 sdkad", requires_body=true
-response if ${url} ~= /^https:\/\/wbapp\.uve\.weibo\.com\/(?:preload\/get_ad|wbapplua\/wbpullad\.lua)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with tag="移除开屏广告 wbapplua", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/(?:checkin\/show|client\/publisher_list|push\/active)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除首页推广", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/groups\/allgroups\/v2\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除首页顶部标签", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/(?:cardlist|page)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除信息流广告", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/comments\/build_comments\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除评论区广告", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/(?:container\/asyn|flowlist|flowpage)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除个人微博详情页广告", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/friendships\/(?:create|destroy)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除关注、取消关注弹窗", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/profile\/(?:container_timeline|dealatt|me|statuses\/tab|userinfo)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除个人主页广告", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/shproxy\/chaohua\/discovery\/searchactive\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除超话搜索页广告", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/statuses\/(?:comments_expand_child|container_detail_comment)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除评论区广告", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/statuses\/(?:container_detail\?|container_timeline(?:_hot|_topic|_topicpage|_unread)?|repost_timeline|unread_hot_timeline)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除信息流广告", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/statuses\/(?:extend|show)\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除微博详情页广告", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/video\/(?:full_screen_stream|tiny_stream_mid_detail|tiny_stream_video_list)\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除视频流广告", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/!\/huati\/discovery_home_bottom_channels\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除超话顶部标签", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/direct_messages\/user_list\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除消息页列表广告", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/messageflow\/notice\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除消息页提醒", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/search\/(?:container_timeline|finder)\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除热门微博信息流广告", requires_body=true
+response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/searchall\?/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除发现页搜索结果广告", requires_body=true
+response if ${url} ~= /^https:\/\/bootpreload\.uve\.weibo\.com\/v[12]\/ad\/preload/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除开屏广告 preload", requires_body=true
+response if ${url} ~= /^https:\/\/sdkapp\.uve\.weibo\.com\/interface\/sdk\/sdkad\.php/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除开屏广告 sdkad", requires_body=true
+response if ${url} ~= /^https:\/\/wbapp\.uve\.weibo\.com\/(?:preload\/get_ad|wbapplua\/wbpullad\.lua)/i then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除开屏广告 wbapplua", requires_body=true
 
 # > 小红书去广告
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/note\/(?:imagefeed|live_photo\/save)/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with tag="移除图片和实况照片水印", requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/system\/service\/ui\/config\?/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with tag="移除整体配置 ui", requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/system_service\/config\?/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with tag="移除开屏广告 config", requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v2\/system_service\/splash_config/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with tag="移除开屏广告 splash_config", requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v2\/(?:note\/widgets|user\/followings\/followfeed)/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with tag="移除详情页小部件、关注页感兴趣的人", requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v4\/followfeed\?/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with tag="移除信息流广告", requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v5\/recommend\/user\/follow_recommend\?/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with tag="移除详情页感兴趣的人", requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/(?:v1\/interaction\/comment\/video\/download|v5\/note\/comment\/list)/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with tag="移除评论区实况照片水印", requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/(?:v2\/note\/feed|v3\/note\/videofeed)/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with tag="移除图片和视频水印", requires_body=true
-response if ${url} ~= /^https:\/\/(?:edith|rec)\.xiaohongshu\.com\/api\/sns\/v6\/homefeed\?/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with tag="移除信息流广告", requires_body=true
-response if ${url} ~= /^https:\/\/(?:edith|so)\.xiaohongshu\.com\/api\/sns\/v10\/search\/notes\?/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with tag="移除搜索页广告", requires_body=true
-response if ${url} ~= /^https:\/\/(?:edith|rec|www)\.xiaohongshu\.com\/api\/sns\/(?:v4\/note\/videofeed|v10\/note\/video\/save)/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with tag="移除视频水印", requires_body=true
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/note\/(?:imagefeed|live_photo\/save)/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除图片和实况照片水印", requires_body=true
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/system\/service\/ui\/config\?/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除整体配置 ui", requires_body=true
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/system_service\/config\?/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除开屏广告 config", requires_body=true
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v2\/system_service\/splash_config/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除开屏广告 splash_config", requires_body=true
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v2\/(?:note\/widgets|user\/followings\/followfeed)/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除详情页小部件、关注页感兴趣的人", requires_body=true
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v4\/followfeed\?/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除信息流广告", requires_body=true
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v5\/recommend\/user\/follow_recommend\?/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除详情页感兴趣的人", requires_body=true
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/(?:v1\/interaction\/comment\/video\/download|v5\/note\/comment\/list)/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除评论区实况照片水印", requires_body=true
+response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/(?:v2\/note\/feed|v3\/note\/videofeed)/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除图片和视频水印", requires_body=true
+response if ${url} ~= /^https:\/\/(?:edith|rec)\.xiaohongshu\.com\/api\/sns\/v6\/homefeed\?/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除信息流广告", requires_body=true
+response if ${url} ~= /^https:\/\/(?:edith|so)\.xiaohongshu\.com\/api\/sns\/v10\/search\/notes\?/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除搜索页广告", requires_body=true
+response if ${url} ~= /^https:\/\/(?:edith|rec|www)\.xiaohongshu\.com\/api\/sns\/(?:v4\/note\/videofeed|v10\/note\/video\/save)/i then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除视频水印", requires_body=true
 
 # > 网易云音乐去广告
-response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/(?:batch|v2\/resource\/comment\/floor\/get)/i then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js") with tag="评论区、热推、有话想说、分享一下、歌曲下的祝福等小提示", timeout=20, requires_body=true, binary_body_mode=true
-response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/(?:homepage\/block\/page|link\/page\/rcmd\/(?:block\/resource\/multi\/refresh|resource\/show))/i then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js", {${PRGG}, ${PRRK}, ${PRDRD}, ${PRSCVPT}, ${PRST}, ${PRRR}, ${HMPR}, ${PRMST}, ${PRCN}}) with tag="推荐、home、主页", timeout=20, requires_body=true, binary_body_mode=true
-response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/link\/home\/framework\/tab/i then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js", {${MY}, ${DT}, ${FX}}) with tag="底部选项卡", timeout=20, requires_body=true, binary_body_mode=true
-response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/link\/page\/discovery\/resource\/show/i then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js") with tag="发现页", timeout=20, requires_body=true, binary_body_mode=true
-response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/link\/position\/show\/resource/i then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js") with tag="我的页面", timeout=20, requires_body=true, binary_body_mode=true
-response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/user\/follow\/users\/mixed\/get/i then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js") with tag="显示未关注你的人", timeout=20, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/(?:batch|v2\/resource\/comment\/floor\/get)/i then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js") with enable=${app_netease}, tag="评论区、热推、有话想说、分享一下、歌曲下的祝福等小提示", timeout=20, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/(?:homepage\/block\/page|link\/page\/rcmd\/(?:block\/resource\/multi\/refresh|resource\/show))/i then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js") with enable=${app_netease}, tag="推荐、home、主页", timeout=20, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/link\/home\/framework\/tab/i then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js") with enable=${app_netease}, tag="底部选项卡", timeout=20, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/link\/page\/discovery\/resource\/show/i then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js") with enable=${app_netease}, tag="发现页", timeout=20, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/link\/position\/show\/resource/i then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js") with enable=${app_netease}, tag="我的页面", timeout=20, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/user\/follow\/users\/mixed\/get/i then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js") with enable=${app_netease}, tag="显示未关注你的人", timeout=20, requires_body=true, binary_body_mode=true
 
 # > 汽水音乐去广告
-response if ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/me\/recently-played-media\?/i then script("https://kelee.one/Resource/JavaScript/SodaMusic/SodaMusic_remove_ads.js") with tag="移除播放页面视频流", requires_body=true
+response if ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/me\/recently-played-media\?/i then script("https://kelee.one/Resource/JavaScript/SodaMusic/SodaMusic_remove_ads.js") with enable=${app_soda}, tag="移除播放页面视频流", requires_body=true
 
 # > Spotify 去广告与增强
-http-request ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(artistview\/v1\/artist|album-entity-view\/v2\/album)\/ script-path=https://raw.githubusercontent.com/app2smile/rules/master/js/spotify-json.js, timeout=10, tag=spotifyJson
-http-response ^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize)$ script-path=https://raw.githubusercontent.com/app2smile/rules/master/js/spotify-proto.js, requires-body=true, binary-body-mode=true, timeout=10, tag=spotifyProto
+request if ${url} ~= /^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(artistview\/v1\/artist|album-entity-view\/v2\/album)\//i then script("https://raw.githubusercontent.com/app2smile/rules/master/js/spotify-json.js") with enable=${app_spotify}, tag="spotifyJson", timeout=10
+response if ${url} ~= /^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/(bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize)$/i then script("https://raw.githubusercontent.com/app2smile/rules/master/js/spotify-proto.js") with enable=${app_spotify}, tag="spotifyProto", timeout=10, requires_body=true, binary_body_mode=true
 
 # > 淘宝去广告
-response if ${url} ~= /^https:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.(cloudvideo\.video\.query|wireless\.home\.splash\.awesome\.get)/i then script("https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js") with tag="移除淘宝开屏广告", requires_body=true
-response if ${url} ~= /^https:\/\/poplayer\.template\.alibaba\.com\/\w+\.json/i then script("https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js") with tag="移除淘宝开屏广告", requires_body=true
+response if ${url} ~= /^https:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.(cloudvideo\.video\.query|wireless\.home\.splash\.awesome\.get)/i then script("https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js") with enable=${app_taobao}, tag="移除淘宝开屏广告", requires_body=true
+response if ${url} ~= /^https:\/\/poplayer\.template\.alibaba\.com\/\w+\.json/i then script("https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js") with enable=${app_taobao}, tag="移除淘宝开屏广告", requires_body=true
 
 # > 拼多多去广告
-response if ${url} ~= /^https:\/\/m\.pinduoduo\.net\/mdkd\/package\?from_app_scan/i then script("https://kelee.one/Resource/JavaScript/PinDuoDuo/PinDuoDuo_remove_ads.js") with tag="移除扫码取件页面商品推荐及弹窗", requires_body=true
+response if ${url} ~= /^https:\/\/m\.pinduoduo\.net\/mdkd\/package\?from_app_scan/i then script("https://kelee.one/Resource/JavaScript/PinDuoDuo/PinDuoDuo_remove_ads.js") with enable=${app_pdd}, tag="移除扫码取件页面商品推荐及弹窗", requires_body=true
 
 # > 京东去广告
-response if ${url} ~= /^https:\/\/api\.m\.jd\.com\/client\.action\?functionId=(deliverLayer|getTabHomeInfo|myOrderInfo|orderTrackBusiness|personinfoBusiness|welcomeHome)/i then script("https://kelee.one/Resource/JavaScript/JD/JD_remove_ads.js") with tag="移除京东广告", requires_body=true
+response if ${url} ~= /^https:\/\/api\.m\.jd\.com\/client\.action\?functionId=(deliverLayer|getTabHomeInfo|myOrderInfo|orderTrackBusiness|personinfoBusiness|welcomeHome)/i then script("https://kelee.one/Resource/JavaScript/JD/JD_remove_ads.js") with enable=${app_jd}, tag="移除京东广告", requires_body=true
 
 # > 菜鸟裹裹去广告
-response if ${url} ~= /^https?:\/\/amdc\.m\.taobao\.com\/amdc\/mobileDispatch$/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/header.js") with tag="菜鸟裹裹", timeout=60
-response if ${url} ~= /^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.cainiao\.guoguo\.nbnetflow\.ads\.m?show\.cn/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cainiao/cainiao.js") with tag="菜鸟裹裹", timeout=60, requires_body=true
-response if ${url} ~= /^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.cainiao\.nbpresentation\.(pickup\.empty\.page|protocol\.homepage)\.get\.cn/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cainiao/cainiao.js") with tag="菜鸟裹裹", timeout=60, requires_body=true
-response if ${url} ~= /^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.nbfriend\.message\.conversation\.list\.cn/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cainiao/cainiao.js") with tag="菜鸟裹裹", timeout=60, requires_body=true
+response if ${url} ~= /^https?:\/\/amdc\.m\.taobao\.com\/amdc\/mobileDispatch$/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/header.js") with enable=${app_cainiao}, tag="菜鸟裹裹", timeout=60
+response if ${url} ~= /^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.cainiao\.guoguo\.nbnetflow\.ads\.m?show\.cn/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cainiao/cainiao.js") with enable=${app_cainiao}, tag="菜鸟裹裹", timeout=60, requires_body=true
+response if ${url} ~= /^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.cainiao\.nbpresentation\.(pickup\.empty\.page|protocol\.homepage)\.get\.cn/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cainiao/cainiao.js") with enable=${app_cainiao}, tag="菜鸟裹裹", timeout=60, requires_body=true
+response if ${url} ~= /^https?:\/\/cn-acs\.m\.cainiao\.com\/gw\/mtop\.nbfriend\.message\.conversation\.list\.cn/i then script("https://raw.githubusercontent.com/fmz200/wool_scripts/main/Scripts/cainiao/cainiao.js") with enable=${app_cainiao}, tag="菜鸟裹裹", timeout=60, requires_body=true
 
 # > 阿里云盘去广告
-response if ${url} ~= /^https:\/\/(biz)?api\.alipan\.com\/apps\/v\d\/users?\/home\/(news|widgets)/i then script("https://kelee.one/Resource/JavaScript/AliYunDrive/AliYunDrive_remove_ads.js") with tag="移除阿里云盘广告", requires_body=true
-response if ${url} ~= /^https:\/\/member\.alipan\.com\/v1\/users\/onboard_list/i then script("https://kelee.one/Resource/JavaScript/AliYunDrive/AliYunDrive_remove_ads.js") with tag="移除阿里云盘广告", requires_body=true
+response if ${url} ~= /^https:\/\/(biz)?api\.alipan\.com\/apps\/v\d\/users?\/home\/(news|widgets)/i then script("https://kelee.one/Resource/JavaScript/AliYunDrive/AliYunDrive_remove_ads.js") with enable=${app_alipan}, tag="移除阿里云盘广告", requires_body=true
+response if ${url} ~= /^https:\/\/member\.alipan\.com\/v1\/users\/onboard_list/i then script("https://kelee.one/Resource/JavaScript/AliYunDrive/AliYunDrive_remove_ads.js") with enable=${app_alipan}, tag="移除阿里云盘广告", requires_body=true
 
 # > 中国移动云盘去广告（ad.mcloud.139.com 已由上方 jq 规则统一清空 .body=[]，避免冲突）
-response if ${url} ~= /^https:\/\/jzts\.cmpassport\.com\/personalized\/getPushContent/i then script("https://kelee.one/Resource/JavaScript/mobileClouds/mobileClouds_remove_ads.js") with tag="移除移动云盘开屏广告", requires_body=true
+response if ${url} ~= /^https:\/\/jzts\.cmpassport\.com\/personalized\/getPushContent/i then script("https://kelee.one/Resource/JavaScript/mobileClouds/mobileClouds_remove_ads.js") with enable=${app_mcloud}, tag="移除移动云盘开屏广告", requires_body=true
 
 [MITM]
 hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, interface*.music.163.com, webcast-open.douyin.com, beta-luna.douyin.com, api.qishui.com, api*-*.qishui.com, lf-cdn-tos.bytescm.com, ad.12306.cn, mobile.12306.cn, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, netflow-mtop.cainiao.com, nbcps-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, api.caiyunapp.com, oss.umetrip.com, umehome.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, clientaccess.10086.cn, client.app.coc.10086.cn, app.10086.cn, mp.weixin.qq.com, h.app.coc.10086.cn, touch.10086.cn, ad.mcloud.139.com, jzts.cmpassport.com, cloud.189.cn, zt-app.go189.cn, appkefu.189.cn, appconf.mail.163.com, msglb.91160.com, ucdc2-upaas.uc.cn, gw-cn.jiaoliuqu.com, grpc.biliapi.net, app.bilibili.com, api.bilibili.com, api.live.bilibili.com, line3-h5-mobile-api.biligame.com, *.weibo.cn, *.weibo.com, weibo.com, ci.xiaohongshu.com, edith.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, www.xiaohongshu.com, tnc*-*.zijieapi.com, spclient.wg.spotify.com, *spclient.spotify.com, acs.m.taobao.com, heic.alicdn.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs.m.goofish.com, g-acs.m.goofish.com, api.pinduoduo.com, m.pinduoduo.net, api.m.jd.com, acs-m.freshippo.com, m5.amap.com, ai.amap.com, m5-zb.amap.com, center.amap.com, sns.amap.com, info.amap.com, cn-acs.m.cainiao.com, amdc.m.taobao.com, ccsp-egmas.sf-express.com, ucmp.sf-express.com, ucmp-static.sf-express.com, consumer.fcbox.com, dsp.fcbox.com, api.alipan.com, member.alipan.com, bizapi.alipan.com, apps.api.ke.com, jad-api.jin10.com, common-open-api.jin10.com, search-open-api.jin10.com, cdn.jin10.com, *.z3c.jin10.com, api-release.wuta-cam.com, v0-client-lz.rili.cn, client-lz.rili.cn
