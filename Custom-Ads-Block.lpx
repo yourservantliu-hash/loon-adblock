@@ -3,7 +3,7 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 去广告
-#!date = 2026-12-27 21:43
+#!date = 2026-12-27 22:30
 
 [Argument]
 app_cmcc = switch,true,tag=中国移动（10086）,desc=去除开屏广告、掉落广告、弹窗悬浮球、首页底栏推广及 139 广告接口
@@ -11,6 +11,7 @@ app_189 = switch,true,tag=中国电信（189）,desc=去除开屏广告、欢迎
 app_12306 = switch,true,tag=铁路 12306,desc=0ms 秒跳开屏广告（消除蓝底“跳过”等待）及应用内推广
 app_caiyun = switch,true,tag=彩云天气（含 SVIP）,desc=解锁 SVIP 会员权益并去除活动页与活动图
 app_toutiao = switch,true,tag=今日头条,desc=过滤推荐流硬广/商城带货软广、文章评论区贴片广告、开屏接口、右下角大促挂件(Taman)、顶栏补贴及弹窗气泡
+app_hongguo = switch,true,tag=红果短剧 / 番茄系,desc=去除推荐流穿插抖音直播推广卡片（webcast-open 全集群）及后台广告埋点，零误伤漫剧/真人剧播放
 app_wechat = switch,true,tag=微信公众号,desc=去除公众号文章文中/底部广告、CPS带货商品卡、正文蓝字搜一搜跳链词及阅读轨迹上报
 app_bilibili = switch,true,tag=哔哩哔哩（B站）,desc=去除开屏、推荐流/竖屏/直播/评论区置顶广告、青少年弹窗及空降助手
 app_weibo = switch,true,tag=微博,desc=去除开屏、信息流、评论区、详情页、超话及发现页广告
@@ -260,18 +261,18 @@ DOMAIN,tdid.m.qq.com,REJECT
 DOMAIN,log2.cmpassport.com,REJECT
 DOMAIN,ca.iadsdk.apple.com,REJECT
 DOMAIN,ad.zijieapi.com,REJECT
-DOMAIN,ads3-normal.zijieapi.com,REJECT
-DOMAIN,ads5-normal.zijieapi.com,REJECT
-DOMAIN,ads3-normal-lf.zijieapi.com,REJECT
-DOMAIN,ads5-normal-lf.zijieapi.com,REJECT
+AND,((DOMAIN-KEYWORD,ads),(DOMAIN-KEYWORD,-normal),(DOMAIN-SUFFIX,zijieapi.com)),REJECT
+AND,((DOMAIN-KEYWORD,minigame),(DOMAIN-KEYWORD,-normal),(DOMAIN-SUFFIX,zijieapi.com)),REJECT
 DOMAIN-KEYWORD,-ad-sign.byteimg.com,REJECT-IMG
 DOMAIN,life-service-open.scsjsd.com,REJECT
 DOMAIN,cf-gl.qiezibenpao.com,REJECT
 DOMAIN,download1.szyqzckj.cn,REJECT
 DOMAIN-SUFFIX,wmzfylgdsz.com,REJECT
 DOMAIN,tr.byteurl.cn,REJECT
-DOMAIN,webcast5-open-hl.douyin.com,REJECT
-DOMAIN,webcast100-ws-open-hl.douyin.com,REJECT
+AND,((DOMAIN-KEYWORD,webcast),(DOMAIN-KEYWORD,-open),(DOMAIN-SUFFIX,douyin.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN-KEYWORD,webcast),(DOMAIN-KEYWORD,-ws-open),(DOMAIN-SUFFIX,douyin.com)),REJECT
+AND,((DOMAIN-KEYWORD,applog),(DOMAIN-SUFFIX,fqnovel.com)),REJECT
+AND,((DOMAIN-KEYWORD,mon),(DOMAIN-KEYWORD,-misc),(DOMAIN-SUFFIX,fqnovel.com)),REJECT
 DOMAIN,mgm.meituan.com,REJECT
 DOMAIN,market-fin.meituan.com,REJECT
 DOMAIN,game.meituan.com,REJECT
@@ -444,7 +445,7 @@ request if ${app_189} == true && ${url} ~= /^https?:\/\/appkefu\.189\.cn(?::\d+)
 request if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/xeapi\/(ocpc\/)?ad\//i then reject(200)
 request if ${app_netease} == true && ${url} ~= /^http:\/\/\d+(?:\.\d+){3}(?::\d+)?\/x?e?api\/(ocpc\/)?ad\//i then reject(200)
 request if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/xeapi\/(?:ios\/version|idfa\/upload|mlivestream\/|link\/position\/show\/strategy|link\/scene\/show\/resource|delivery\/(batch-)?deliver|v1\/content\/exposure\/comment\/banner\/)/i then reject_dict(200)
-request if ${app_pangle} == true && ${url} ~= /^https?:\/\/webcast-open\.douyin\.com\/webcast\/openapi\/pangle\//i then reject_dict(200)
+request if (${app_hongguo} == true || ${app_pangle} == true || ${app_soda} == true || ${app_toutiao} == true) && ${url} ~= /^https?:\/\/webcast\d*-open(?:-[a-z0-9-]+)?\.douyin\.com\//i then reject_dict(200)
 request if ${app_pangle} == true && ${url} ~= /^https?:\/\/lf-cdn-tos\.bytescm\.com\/obj\/static\/ad\//i then reject(200)
 request if ${app_soda} == true && ${url} ~= /^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/(ads|advert)\//i then reject_dict(200)
 request if ${app_soda} == true && ${url} ~= /^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/media_ads(\/|\?|$)/i then reject_dict(200)
@@ -456,9 +457,9 @@ request if ${app_caiyun} == true && ${url} ~= /^https?:\/\/api\.caiyunapp\.com\/
 request if ${app_caiyun} == true && ${url} ~= /^https?:\/\/cdn-w\.caiyunapp\.com\/p\/app\/activity\//i then reject_img(200)
 request if ${app_wechat} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/(?:getappmsgad|cps_product_info|relatedsearchword|ad_biz_info|ad_comment|jsmonitor|masonryfeed_report|searchkeywordreport)(?:\/|\?|$)/i then reject_dict(200)
 request if ${app_wechat} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/tp\/datareport\/report(?:\/|\?|$)/i then reject_dict(200)
-request if (${app_toutiao} == true || ${app_soda} == true) && ${url} ~= /^https:\/\/tnc\d-[a-z0-9-]+\.zijieapi\.com\/get_domains\/v\d+\//i then request.header.del("local-etag")
-request if (${app_toutiao} == true || ${app_soda} == true) && ${url} ~= /^https:\/\/tnc\d-[a-z0-9-]+\.zijieapi\.com\/get_domains\/v\d+\//i then request.header.del("x-tt-tnc-summary")
-response if (${app_toutiao} == true || ${app_soda} == true) && ${url} ~= /^https:\/\/tnc\d-[a-z0-9-]+\.zijieapi\.com\/get_domains\/v\d+\/\?(?!(?:[^#]*&)?(?:aid=(?:13|8478)|app_name=(?:news_article|luna))(?:&|$))/i && ${response.status} == 200 then response.json.jq("if (type == \"object\") and ((.data | type) == \"object\") and (.data | has(\"opaque_data_enabled\")) then .data.opaque_data_enabled = 0 else . end")
+request if (${app_toutiao} == true || ${app_soda} == true || ${app_hongguo} == true) && ${url} ~= /^https:\/\/tnc\d-[a-z0-9-]+\.zijieapi\.com\/get_domains\/v\d+\//i then request.header.del("local-etag")
+request if (${app_toutiao} == true || ${app_soda} == true || ${app_hongguo} == true) && ${url} ~= /^https:\/\/tnc\d-[a-z0-9-]+\.zijieapi\.com\/get_domains\/v\d+\//i then request.header.del("x-tt-tnc-summary")
+response if (${app_toutiao} == true || ${app_soda} == true || ${app_hongguo} == true) && ${url} ~= /^https:\/\/tnc\d-[a-z0-9-]+\.zijieapi\.com\/get_domains\/v\d+\/\?(?!(?:[^#]*&)?(?:aid=(?:13|8478)|app_name=(?:news_article|luna))(?:&|$))/i && ${response.status} == 200 then response.json.jq("if (type == \"object\") and ((.data | type) == \"object\") and (.data | has(\"opaque_data_enabled\")) then .data.opaque_data_enabled = 0 else . end")
 response if ${app_toutiao} == true && ${url} ~= /^https:\/\/tnc\d-[a-z0-9-]+\.zijieapi\.com\/get_domains\/v\d+\/\?(?:[^#]*&)?(?:aid=13|app_name=news_article)(?:&|$)/i && ${response.status} == 200 then response.json.replace(["data.opaque_data_enabled", "data.ttnet_http_dns_enabled", "data.ttnet_quic_enabled", "data.ttnet_tt_http_dns"], [0, 0, 0, 0])
 response if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi|(?:ib|is|i|lf)\.snssdk)\.com\/api\/ad\//i then response.body.mock("text", "{\"code\":0,\"message\":\"success\",\"data\":{}}", 200)
 response if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi|(?:ib|is|i|lf)\.snssdk)\.com\/taman\/resources\//i then response.body.mock("text", "{\"base_resp\":{\"status_code\":0,\"status_message\":\"\"},\"files\":[],\"slots\":{}}", 200)
@@ -563,7 +564,6 @@ request if ${app_netease} == true && ${url} ~= /^https:\/\/interface\d\.music\.1
 response if ${app_soda} == true && ${url} ~= /^https:\/\/tnc\d-[a-z0-9-]+\.zijieapi\.com\/get_domains\/v\d+\/\?(?:[^#]*&)?(?:aid=8478|app_name=luna)(?:&|$)/i && ${response.status} == 200 then response.json.replace(["data.opaque_data_enabled", "data.ttnet_http_dns_enabled", "data.ttnet_quic_enabled", "data.ttnet_tt_http_dns"], [0, 0, 0, 0])
 response if ${app_soda} == true && ${url} ~= /^https:\/\/tnc\d-[a-z0-9-]+\.zijieapi\.com\/get_domains\/v\d+\/\?(?:[^#]*&)?(?:aid=8478|app_name=luna)(?:&|$)/i && ${response.status} == 200 then response.json.jq("if (.data.ttnet_dispatch_actions? | type) == \"array\" then .data.ttnet_dispatch_actions |= map(select(.action != \"dispatch\" and .action != \"tc\")) else . end")
 request if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/commerce\/upsells(_config)?\?/i then reject_dict(200)
-request if ${app_soda} == true && ${url} ~= /^https:\/\/webcast-open\.douyin\.com\/webcast\/openapi\/feed\/\?/i then reject_dict(200)
 response if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/me\?/i then response.json.delete("reward_ad_banner")
 request if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/activities\?/i then reject_dict(200)
 response if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/feed\/song-tab\?/i then response.json.jq("del(.items[] | select(.type == \"video_track_mix\"))")
@@ -846,4 +846,4 @@ response if ${url} ~= /^https:\/\/member\.alipan\.com\/v1\/users\/onboard_list/i
 response if ${url} ~= /^https:\/\/jzts\.cmpassport\.com\/personalized\/getPushContent/i then script("https://kelee.one/Resource/JavaScript/mobileClouds/mobileClouds_remove_ads.js") with enable=${app_mcloud}, tag="移除移动云盘开屏广告", requires_body=true
 
 [MITM]
-hostname = api*-normal*.toutiaoapi.com, api.toutiaoapi.com, interface*.music.163.com, webcast-open.douyin.com, beta-luna.douyin.com, api.qishui.com, api*-*.qishui.com, lf-cdn-tos.bytescm.com, ad.12306.cn, mobile.12306.cn, m5-x.amap.com, awaken.amap.com, e2e-mtop.cainiao.com, netflow-mtop.cainiao.com, netflow-reply-mtop.cainiao.com, mtop-bff-mtop.cainiao.com, nbcps-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, api.caiyunapp.com, cdn-w.caiyunapp.com, oss.umetrip.com, umehome.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, clientaccess.10086.cn, client.app.coc.10086.cn, app.10086.cn, mp.weixin.qq.com, h.app.coc.10086.cn, touch.10086.cn, ad.mcloud.139.com, jzts.cmpassport.com, cloud.189.cn, zt-app.go189.cn, appkefu.189.cn, appconf.mail.163.com, cdn.wup.huya.com, msglb.91160.com, ucdc*-upaas.uc.cn, gw-cn.jiaoliuqu.com, grpc.biliapi.net, app.bilibili.com, api.bilibili.com, api.live.bilibili.com, line3-h5-mobile-api.biligame.com, api.weibo.cn, bootrealtime.uve.weibo.com, bootpreload.uve.weibo.com, sdkapp.uve.weibo.com, wbapp.uve.weibo.com, card.weibo.com, weibo.com, ci.xiaohongshu.com, edith.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, www.xiaohongshu.com, tnc*-*.zijieapi.com, spclient.wg.spotify.com, *spclient.spotify.com, *-spclient.wg.spotify.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs.m.goofish.com, g-acs.m.goofish.com, api.pinduoduo.com, m.pinduoduo.net, api.m.jd.com, acs-m.freshippo.com, m5.amap.com, ai.amap.com, m5-zb.amap.com, center.amap.com, sns.amap.com, info.amap.com, cn-acs.m.cainiao.com, ccsp-egmas.sf-express.com, ucmp.sf-express.com, ucmp-static.sf-express.com, consumer.fcbox.com, dsp.fcbox.com, api.alipan.com, member.alipan.com, bizapi.alipan.com, apps.api.ke.com, jad-api.jin10.com, common-open-api.jin10.com, search-open-api.jin10.com, cdn.jin10.com, *.z3c.jin10.com, api-release.wuta-cam.com, v0-client-lz.rili.cn, client-lz.rili.cn
+hostname = api*-normal*.toutiaoapi.com, api.toutiaoapi.com, interface*.music.163.com, webcast-open.douyin.com, webcast*-open*.douyin.com, beta-luna.douyin.com, api.qishui.com, api*-*.qishui.com, lf-cdn-tos.bytescm.com, ad.12306.cn, mobile.12306.cn, m5-x.amap.com, awaken.amap.com, e2e-mtop.cainiao.com, netflow-mtop.cainiao.com, netflow-reply-mtop.cainiao.com, mtop-bff-mtop.cainiao.com, nbcps-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, api.caiyunapp.com, cdn-w.caiyunapp.com, oss.umetrip.com, umehome.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, clientaccess.10086.cn, client.app.coc.10086.cn, app.10086.cn, mp.weixin.qq.com, h.app.coc.10086.cn, touch.10086.cn, ad.mcloud.139.com, jzts.cmpassport.com, cloud.189.cn, zt-app.go189.cn, appkefu.189.cn, appconf.mail.163.com, cdn.wup.huya.com, msglb.91160.com, ucdc*-upaas.uc.cn, gw-cn.jiaoliuqu.com, grpc.biliapi.net, app.bilibili.com, api.bilibili.com, api.live.bilibili.com, line3-h5-mobile-api.biligame.com, api.weibo.cn, bootrealtime.uve.weibo.com, bootpreload.uve.weibo.com, sdkapp.uve.weibo.com, wbapp.uve.weibo.com, card.weibo.com, weibo.com, ci.xiaohongshu.com, edith.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, www.xiaohongshu.com, tnc*-*.zijieapi.com, spclient.wg.spotify.com, *spclient.spotify.com, *-spclient.wg.spotify.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs.m.goofish.com, g-acs.m.goofish.com, api.pinduoduo.com, m.pinduoduo.net, api.m.jd.com, acs-m.freshippo.com, m5.amap.com, ai.amap.com, m5-zb.amap.com, center.amap.com, sns.amap.com, info.amap.com, cn-acs.m.cainiao.com, ccsp-egmas.sf-express.com, ucmp.sf-express.com, ucmp-static.sf-express.com, consumer.fcbox.com, dsp.fcbox.com, api.alipan.com, member.alipan.com, bizapi.alipan.com, apps.api.ke.com, jad-api.jin10.com, common-open-api.jin10.com, search-open-api.jin10.com, cdn.jin10.com, *.z3c.jin10.com, api-release.wuta-cam.com, v0-client-lz.rili.cn, client-lz.rili.cn
