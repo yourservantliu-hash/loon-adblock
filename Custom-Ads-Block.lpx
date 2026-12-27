@@ -120,6 +120,9 @@ DOMAIN,bdstatics.eastmoney.com,REJECT
 
 # > 菜鸟 / 阿里 / 高德 / 支付宝 埋点
 DOMAIN,netflow-reply-mtop.cainiao.com,REJECT-DICT
+DOMAIN,mtop-bff-mtop.cainiao.com,REJECT-DICT-NO-DROP
+DOMAIN,adashx.ut.cainiao.com,REJECT-DICT
+DOMAIN,h-adashx.ut.cainiao.com,REJECT-DICT
 DOMAIN,admonitor-feedback.cn-hangzhou.log.aliyuncs.com,REJECT
 DOMAIN,nbnetflow-reply-log.cn-wulanchabu.log.aliyuncs.com,REJECT
 DOMAIN,cainiao-app-logs.cn-zhangjiakou.log.aliyuncs.com,REJECT
