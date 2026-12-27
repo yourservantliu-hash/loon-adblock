@@ -144,6 +144,7 @@ DOMAIN,loggw-ex.alipay.com,REJECT
 
 # > 京东 / 航旅纵横 / 移动云盘 / 美柚 / 贝壳 / Keep / 友盟等
 DOMAIN,ads-api.x.com,REJECT
+DOMAIN,ads-api.twitter.com,REJECT
 DOMAIN-SUFFIX,doubleclick.net,REJECT
 DOMAIN-SUFFIX,scorecardresearch.com,REJECT
 DOMAIN,mon16-normal-alisg.tiktokv.com,REJECT
