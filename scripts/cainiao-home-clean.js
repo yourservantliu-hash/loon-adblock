@@ -1,5 +1,4 @@
-// 菜鸟裹裹首页净化脚本：隐藏顶部 4 个图标（取包裹/寄包裹/同城闪送/积分商城）和下方 5 个营销图标（裹酱积分/万人团/欢乐赢红包等）
-// 保留核心查包裹、运输中、近日签收列表不受影响
+// 菜鸟裹裹首页净化脚本：仅清空下方 5 个营销图标的 items（保留上方蓝色底图与 4 个常用入口清晰显示，不触发客户端兜底）
 if (!$response || !$response.body) {
   $done({});
 } else {
@@ -7,22 +6,11 @@ if (!$response || !$response.body) {
     const obj = JSON.parse($response.body);
     const list = obj?.data?.data?.data?.operationList;
     if (Array.isArray(list)) {
-      obj.data.data.data.operationList = list.filter((item) => {
-        if (!item) return true;
-        if (item.type === "icons") return false;
-        const s = JSON.stringify(item);
-        if (
-          s.includes("取包裹") ||
-          s.includes("寄包裹") ||
-          s.includes("同城闪送") ||
-          s.includes("裹酱积分") ||
-          s.includes("万人团") ||
-          s.includes("欢乐赢红包")
-        ) {
-          return false;
+      for (const item of list) {
+        if (item?.type === "icons" && item?.bizData && Array.isArray(item.bizData.items)) {
+          item.bizData.items = [];
         }
-        return true;
-      });
+      }
       $done({ body: JSON.stringify(obj) });
     } else {
       $done({});
