@@ -1,9 +1,9 @@
 #!name = 自建去广告 · 漏网专项
-#!desc = 持续收录日常实测抓到的广告漏网之鱼（含穿山甲/快手/优量汇/百度联盟、今日头条首页净化、美团、京东、高德、菜鸟、航旅纵横、东方财富、美柚、移动云盘，以及彩云天气 SVIP）
+#!desc = 持续收录日常实测抓到的广告漏网之鱼（含穿山甲/快手/优量汇/百度联盟/章鱼/Sigmob/TopOn/Gameley、网易云新版 xeapi 补漏、今日头条首页净化、美团、京东、高德、菜鸟、航旅纵横、东方财富、美柚、移动云盘，以及彩云天气 SVIP）
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 去广告
-#!date = 2026-12-26 20:28
+#!date = 2026-12-27 08:36
 
 [Rule]
 # > 第三方广告联盟 / ADX / 监测 SDK
@@ -61,6 +61,18 @@ DOMAIN-SUFFIX,xinqiucc.com,REJECT
 DOMAIN-SUFFIX,tianwenca.com,REJECT
 DOMAIN-SUFFIX,ugsdk.cn,REJECT
 DOMAIN-SUFFIX,kuiniuca.com,REJECT
+DOMAIN-SUFFIX,zhangyuyidong.cn,REJECT
+DOMAIN-SUFFIX,sigmob.cn,REJECT
+DOMAIN-SUFFIX,anythinktech.com,REJECT
+DOMAIN-SUFFIX,ad.gameley.com,REJECT
+DOMAIN,analytics.oceanengine.com,REJECT
+DOMAIN,dg.k.jd.com,REJECT
+DOMAIN,knicks.jd.com,REJECT
+DOMAIN,tdid.m.qq.com,REJECT
+DOMAIN,log2.cmpassport.com,REJECT
+DOMAIN,ali-stats.jpush.cn,REJECT
+DOMAIN,gd-stats.jpush.cn,REJECT
+DOMAIN,status-ipv6.jpush.cn,REJECT
 DOMAIN,ca.iadsdk.apple.com,REJECT
 DOMAIN,bootpreload.uve.weibo.com,REJECT
 
@@ -152,6 +164,14 @@ DOMAIN,ads-i8.xhscdn.com,REJECT-IMG
 DOMAIN,apm-native.rnote.com,REJECT
 DOMAIN,cm.bilibili.com,REJECT
 DOMAIN,dataflow.biliapi.com,REJECT
+AND,((DOMAIN-SUFFIX,music.163.com),(PROTOCOL,QUIC)),REJECT
+DOMAIN,clientlogdep.music.163.com,REJECT
+DOMAIN,clientlogsf.music.163.com,REJECT
+DOMAIN,udataresys-log.nie.netease.com,REJECT
+DOMAIN,statistic.live.126.net,REJECT
+DOMAIN,fp-upload.dun.163.com,REJECT
+AND,((DOMAIN,quicpro.jd.com),(PROTOCOL,QUIC)),REJECT
+AND,((DOMAIN,api.m.jd.com),(PROTOCOL,QUIC)),REJECT
 DOMAIN,mars.jd.com,REJECT
 DOMAIN,h5speed.m.jd.com,REJECT
 DOMAIN,mllog.jd.com,REJECT
@@ -168,6 +188,7 @@ DOMAIN,da.mmarket.com,REJECT
 DOMAIN,senlog.cmpassport.com,REJECT
 DOMAIN,ad-logs.seeyouyima.com,REJECT
 DOMAIN,ga.seeyouyima.com,REJECT
+DOMAIN,mmonitor.meiyou.com,REJECT
 DOMAIN,log.wuta-cam.com,REJECT
 DOMAIN,log-dmp.suishenyun.cn,REJECT
 DOMAIN,dig.lianjia.com,REJECT
@@ -183,6 +204,14 @@ DOMAIN,app-analytics-services.com,REJECT
 DOMAIN,log-agent.jin10.com,REJECT
 
 [Rewrite]
+# > 网易云音乐新版 xeapi 广告与裸 IP 广告直连（补齐原插件仅拦 eapi 的漏洞）
+^https?:\/\/interface\d?\.music\.163\.com\/xeapi\/(ocpc\/)?ad\/ reject-200
+^http:\/\/\d+(?:\.\d+){3}\/x?e?api\/(ocpc\/)?ad\/ reject-200
+^https?:\/\/interface\d?\.music\.163\.com\/xeapi\/(?:ios\/version|idfa\/upload|mlivestream\/|link\/position\/show\/strategy|link\/scene\/show\/resource|delivery\/(batch-)?deliver|v1\/content\/exposure\/comment\/banner\/) reject-dict
+
+# > 穿山甲 Pangle 直播广告配置（跨多款 App 触发）
+^https?:\/\/webcast-open\.douyin\.com\/webcast\/openapi\/pangle\/ reject-dict
+
 # > 微信公众号文章文中/底部广告
 ^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad reject-dict
 
@@ -240,4 +269,4 @@ http-response ^https?:\/\/e2e-mtop\.cainiao\.com\/gw\/mtop\.cainiao\.app\.e2e\.e
 response if ${url} ~= /^https:\/\/umehome\.umetrip\.com(?::443)?\/gateway\/api\/umetrip\/native(?:\?|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/UmeFilterV5.js") with tag="UmeFilterV5", timeout=5, requires_body=true, binary_body_mode=true
 
 [MITM]
-hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, netflow-mtop.cainiao.com, nbcps-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, oss.umetrip.com, umehome.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, clientaccess.10086.cn, mp.weixin.qq.com
+hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, interface*.music.163.com, webcast-open.douyin.com, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, netflow-mtop.cainiao.com, nbcps-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, oss.umetrip.com, umehome.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, clientaccess.10086.cn, mp.weixin.qq.com
