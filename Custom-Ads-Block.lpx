@@ -12,6 +12,11 @@ DOMAIN-SUFFIX,ctobsnssdk.com,REJECT
 DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT
 DOMAIN-SUFFIX,e.kuaishou.com,REJECT
 DOMAIN,gdfp.gifshow.com,REJECT
+DOMAIN-SUFFIX,adukwai.com,REJECT-IMG
+DOMAIN-SUFFIX,tanx.com,REJECT
+DOMAIN-SUFFIX,huichuan.sm.cn,REJECT
+DOMAIN,content-understand-strategy.sm.cn,REJECT
+DOMAIN,ssp.iytcdn.com,REJECT
 DOMAIN-SUFFIX,gdt.qq.com,REJECT
 DOMAIN-SUFFIX,e.qq.com,REJECT
 DOMAIN-SUFFIX,ugdtimg.com,REJECT-IMG
@@ -196,7 +201,9 @@ response if ${url} ~= /^https:\/\/emdcadvertise(?:pj)?\.eastmoney\.com(?::443)?\
 request if ${url} ~= /^https?:\/\/ad\.seeyouyima\.com(?::\d+)?(?:\/|\?|$)/i then reject(200)
 response if ${url} ~= /^https:\/\/config-service\.seeyouyima\.com\/api\/configs(?:\/batch)?\/?(?:\?|$)/i && ${response.status} == 200 then response.json.delete("data.meetyou_app_setting.launch_page")
 
-# > 菜鸟裹裹营销与推荐广告
+# > 菜鸟裹裹开屏、营销与推荐广告
+^https?:\/\/(cn-acs\.m\.cainiao\.com|guide-acs\.m\.taobao\.com|netflow-mtop\.cainiao\.com)\/gw\/mtop\.cainiao\.guoguo\.nbnetflow\.ads(\.[a-zA-Z0-9_-]+)*(\/|\?|$) reject-dict
+^https?:\/\/nbcps-mtop\.cainiao\.com\/gw\/mtop\.cainiao\.nbcps\.presentation\.fetch\.cn(\/|\?|$) reject-dict
 ^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.com\.cainiao\.(cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent) reject-dict
 ^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.nbmensa\.research\.researchservice\.(acquire|event|close)\.cn reject-dict
 ^https?:\/\/[a-z0-9-]+\.cainiao\.com\/gw\/mtop\.cainiao\.nbopen\.miniapp\.recommend\.cpc\.cn reject-dict
@@ -224,5 +231,8 @@ http-response ^https?:\/\/api\d+-normal-\w+\.toutiaoapi\.com\/api\/news\/feed\/ 
 # > 彩云天气 SVIP（适配 ≤7.20.2，需登录）
 response if ${url} ~= /^https?:\/\/biz\.cyapi\.cn\/(?:api\/v\d+\/user_detail|v2\/user)(?:[\/?]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/ddgksf2013/Scripts/master/caiyun_json.js") with tag="彩云天气会员复写", timeout=10, requires_body=true
 
+# > 菜鸟裹裹首页隐藏顶部4图标与下方5图标
+http-response ^https?:\/\/e2e-mtop\.cainiao\.com\/gw\/mtop\.cainiao\.app\.e2e\.engine\.page\.fetch script-path=https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cainiao-home-clean.js, requires-body=true, tag=菜鸟首页精简
+
 [MITM]
-hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, oss.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, clientaccess.10086.cn, mp.weixin.qq.com
+hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, netflow-mtop.cainiao.com, nbcps-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, oss.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, clientaccess.10086.cn, mp.weixin.qq.com
