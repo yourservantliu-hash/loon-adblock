@@ -1,9 +1,9 @@
 #!name = 自建去广告 · 漏网专项
-#!desc = 持续收录日常实测抓到的广告漏网之鱼（含穿山甲/快手/优量汇/百度联盟/章鱼/Sigmob/TopOn/Gameley、网易云新版 xeapi 补漏、今日头条首页净化、美团、京东、高德、菜鸟、航旅纵横、东方财富、美柚、移动云盘，以及彩云天气 SVIP）
+#!desc = 持续收录日常实测抓到的广告漏网之鱼（含穿山甲/快手/优量汇/百度联盟/Mediatom/Sogaha/京东DSP/章鱼/Sigmob/TopOn/Gameley、网易云新版 xeapi、汽水音乐 v2 补漏、中国移动、彩云天气 SVIP 与去广告、12306 秒跳、今日头条、美团、京东、高德、菜鸟、航旅纵横、东方财富、美柚、移动云盘）
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 去广告
-#!date = 2026-12-27 08:48
+#!date = 2026-12-27 09:02
 
 [Rule]
 # > 12306 开屏广告域直连放行（交由下方脚本 0ms 秒跳，防外部规则 REJECT 导致卡蓝底“跳过”）
@@ -16,6 +16,11 @@ DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT
 DOMAIN-SUFFIX,e.kuaishou.com,REJECT
 DOMAIN,gdfp.gifshow.com,REJECT
 DOMAIN-SUFFIX,adukwai.com,REJECT-IMG
+DOMAIN-SUFFIX,adkwai.com,REJECT
+DOMAIN-SUFFIX,medproad.com,REJECT
+DOMAIN-SUFFIX,sogaha.cn,REJECT
+DOMAIN-SUFFIX,sgsnssdk.com,REJECT
+DOMAIN-KEYWORD,asiad.byteactivity,REJECT
 DOMAIN-SUFFIX,tanx.com,REJECT
 DOMAIN-SUFFIX,huichuan.sm.cn,REJECT
 DOMAIN,content-understand-strategy.sm.cn,REJECT
@@ -46,8 +51,13 @@ DOMAIN,stat6.y.qq.com,REJECT
 DOMAIN,report.tencentmusic.com,REJECT
 DOMAIN,musicstun.p2p.qq.com,REJECT
 DOMAIN,dnlog.cmpassport.com,REJECT
+DOMAIN,log1.cmpassport.com,REJECT
 DOMAIN,apm.app.coc.10086.cn,REJECT
 DOMAIN,apm.clientaccess.10086.cn,REJECT
+DOMAIN,huodong.caiyun.feixin.10086.cn,REJECT
+DOMAIN,uem.migu.cn,REJECT
+IP-CIDR,120.240.95.37/32,REJECT,no-resolve
+DOMAIN,ios.bugly.qq.com,REJECT
 DOMAIN,mobads.baidu.com,REJECT
 DOMAIN,mobads-logs.baidu.com,REJECT
 DOMAIN,mobads-pre-config.cdn.bcebos.com,REJECT
@@ -71,6 +81,11 @@ DOMAIN-SUFFIX,ad.gameley.com,REJECT
 DOMAIN,analytics.oceanengine.com,REJECT
 DOMAIN,dg.k.jd.com,REJECT
 DOMAIN,knicks.jd.com,REJECT
+DOMAIN,dsp-x.jd.com,REJECT
+DOMAIN,janapi.jd.com,REJECT
+DOMAIN,xlog.jd.com,REJECT
+DOMAIN,ad.cyapi.cn,REJECT
+DOMAIN,gather.colorfulclouds.net,REJECT
 DOMAIN,tdid.m.qq.com,REJECT
 DOMAIN,log2.cmpassport.com,REJECT
 DOMAIN,ali-stats.jpush.cn,REJECT
@@ -111,6 +126,8 @@ DOMAIN,tr.byteurl.cn,REJECT
 DOMAIN,webcast5-open-hl.douyin.com,REJECT
 DOMAIN,webcast100-ws-open-hl.douyin.com,REJECT
 DOMAIN,log.qishui.com,REJECT
+DOMAIN,mon.toutiaocloud.com,REJECT
+DOMAIN,mssdk.volces.com,REJECT
 DOMAIN,apmplus.volces.com,REJECT
 DOMAIN,lf3-short.ibytedapm.com,REJECT
 DOMAIN-KEYWORD,applog-lf.fqnovel.com,REJECT
@@ -214,8 +231,21 @@ DOMAIN,log-agent.jin10.com,REJECT
 ^http:\/\/\d+(?:\.\d+){3}\/x?e?api\/(ocpc\/)?ad\/ reject-200
 ^https?:\/\/interface\d?\.music\.163\.com\/xeapi\/(?:ios\/version|idfa\/upload|mlivestream\/|link\/position\/show\/strategy|link\/scene\/show\/resource|delivery\/(batch-)?deliver|v1\/content\/exposure\/comment\/banner\/) reject-dict
 
-# > 穿山甲 Pangle 直播广告配置（跨多款 App 触发）
+# > 穿山甲 Pangle 直播广告配置 & 字节广告静态资源
 ^https?:\/\/webcast-open\.douyin\.com\/webcast\/openapi\/pangle\/ reject-dict
+^https?:\/\/lf-cdn-tos\.bytescm\.com\/obj\/static\/ad\/ reject-200
+
+# > 汽水音乐 v2 补漏（激励广告、v2 会员推销弹窗、商城/小游戏/签到推广、抖音看过 v2 悬浮窗）
+^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/(ads|advert)\/ reject-dict
+^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/media_ads(\/|\?|$) reject-dict
+^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/commerce\/v2\/(upsell|upsell_sort_decision|apply_free_vip|commerce_info)(\/|\?|$) reject-dict
+^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/commerce\/ecommerce\/ reject-dict
+^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/v\d+\/feed\/listen-video\/reminder(\/|\?|$) reject-dict
+^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/(treasure\/|game_play\/config) reject-dict
+
+# > 彩云天气活动页与活动图
+^https?:\/\/api\.caiyunapp\.com\/v1\/activity reject-dict
+^https?:\/\/cdn-w\.caiyunapp\.com\/p\/app\/activity\/ reject-img
 
 # > 微信公众号文章文中/底部广告
 ^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad reject-dict
@@ -258,7 +288,10 @@ response if ${url} ~= /^https:\/\/config-service\.seeyouyima\.com\/api\/configs(
 # > 12306 & 移动云盘 & 中国移动
 ^https?:\/\/mobile\.12306\.cn\/otsmobile\/app\/mas\/loggw\/logUpload\.do reject-dict
 ^https?:\/\/ad\.mcloud\.139\.com\/advertapi\/adv-config\/ reject-dict
-^https?:\/\/(clientaccess|app|client\.app\.coc)\.10086\.cn\/biz-orange\/DN\/(init\/startInit|(findSale|homeSale)\/getsaleAdver) reject-dict
+^https?:\/\/(clientaccess|app|client\.app\.coc)\.10086\.cn\/biz-orange\/DN\/init\/startInit reject-200
+^https?:\/\/(clientaccess|app|client\.app\.coc)\.10086\.cn\/biz-orange\/DN\/(findSale|homeSale)\/getsaleAdver reject-dict
+^https?:\/\/(clientaccess|app|client\.app\.coc)\.10086\.cn\/biz-orange\/DN\/explorePage\/getAdverList reject-dict
+^https?:\/\/(clientaccess|app|client\.app\.coc)\.10086\.cn\/biz-orange\/DN\/emotionMarket reject-dict
 
 [Script]
 # > 今日头条首页信息流精准去广告
@@ -278,4 +311,4 @@ http-request ^https?:\/\/mobile\.12306\.cn\/otsmobile\/app\/mgs\/mgw\.htm$ scrip
 response if ${url} ~= /^https:\/\/umehome\.umetrip\.com(?::443)?\/gateway\/api\/umetrip\/native(?:\?|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/UmeFilterV5.js") with tag="UmeFilterV5", timeout=5, requires_body=true, binary_body_mode=true
 
 [MITM]
-hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, interface*.music.163.com, webcast-open.douyin.com, ad.12306.cn, mobile.12306.cn, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, netflow-mtop.cainiao.com, nbcps-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, oss.umetrip.com, umehome.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, clientaccess.10086.cn, mp.weixin.qq.com
+hostname = api5-normal-*.toutiaoapi.com, ib.snssdk.com, interface*.music.163.com, webcast-open.douyin.com, beta-luna.douyin.com, api.qishui.com, api*-*.qishui.com, lf-cdn-tos.bytescm.com, ad.12306.cn, mobile.12306.cn, m5-x.amap.com, awaken.amap.com, home-bff-mtop.cainiao.com, e2e-mtop.cainiao.com, tenant1-bff-mtop.cainiao.com, netflow-mtop.cainiao.com, nbcps-mtop.cainiao.com, m.360buyimg.com, biz.cyapi.cn, api.caiyunapp.com, oss.umetrip.com, umehome.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, clientaccess.10086.cn, client.app.coc.10086.cn, app.10086.cn, mp.weixin.qq.com
