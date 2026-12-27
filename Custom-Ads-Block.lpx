@@ -92,6 +92,7 @@ DOMAIN,mon.zijieapi.com,REJECT
 DOMAIN,timon.zijieapi.com,REJECT
 DOMAIN,dig.bdurl.net,REJECT
 DOMAIN,dig-tlsv3.bdurl.net,REJECT
+DOMAIN,tr.byteurl.cn,REJECT
 DOMAIN,webcast5-open-hl.douyin.com,REJECT
 DOMAIN,webcast100-ws-open-hl.douyin.com,REJECT
 DOMAIN,log.qishui.com,REJECT
