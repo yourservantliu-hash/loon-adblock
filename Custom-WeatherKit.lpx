@@ -1,0 +1,41 @@
+#!name = 苹果天气 · 全指标增强（美标彩云无损版）
+#!desc = 专为 iOS 27.3+ 定制（兼容 WeatherKit v2/v3 双接口）：默认启用全彩云高精度气象源、未来一小时分钟级降水、六项空气污染物明细、和风实时气象预警及美标 EPA (WAQI InstantCast US) 空气质量算法；精准单域名拦截 QUIC，零干扰 Siri 与 Apple Intelligence。
+#!openUrl = http://boxjs.com/#/app/iRingo.WeatherKit
+#!author = VirgilClyne & Custom-Tuned
+#!homepage = https://github.com/yourservantliu-hash/loon-adblock
+#!icon = https://developer.apple.com/assets/elements/icons/weatherkit/weatherkit-128x128.png
+#!tag = 苹果增强
+#!system = iOS,iPadOS,macOS,watchOS
+#!date = 2026-12-27 19:53
+#!version = 4.0.0-beta5-custom
+#!system_version = 18
+
+[Argument]
+DataSets = input,"airQuality,currentWeather,forecastDaily,forecastHourly,forecastNextHour,weatherAlerts",tag=[数据集],desc=选择需要解析并处理的数据集；未选择的数据槽保持 Apple 原样透传。
+Weather.Provider = select,"ColorfulClouds","WeatherKit","QWeather",tag=[天气] 数据源,desc=默认彩云天气高精度替换国内城市当前/逐小时/10日预报（海外城市自动保持 Apple 原生）。
+WeatherAlerts.Provider = select,"QWeatherWeb","WeatherKit","QWeather","ColorfulClouds",tag=[天气预警] 数据源,desc=默认和风天气网页版实时预警（无需填写 Token）。
+NextHour.Provider = select,"ColorfulClouds","WeatherKit","QWeather",tag=[未来一小时降水强度] 数据源,desc=默认使用彩云天气填充未来60分钟分钟级降水趋势图。
+AirQuality.Current.Pollutants.Provider = select,"ColorfulClouds","QWeather",tag=[今日污染物] 数据源,desc=默认使用彩云天气补齐 PM2.5/PM10/O3/NO2/SO2/CO 六项污染物浓度。
+AirQuality.Calculate.Algorithm = select,"WAQI_InstantCast_US","WAQI_InstantCast_CN","WAQI_InstantCast_CN_25_DRAFT","EU_EAQI","HK_AQHI","None","UBA","CA_AQHI","AQHI_Multi_CN","AQHI_Multi_CN_HK",tag=[空气质量算法] AQI 标准,desc=默认美标 EPA 瞬时算法 (WAQI_InstantCast_US)，可随时一键切换国标或欧盟标准。
+API.ColorfulClouds.Token = input,"",tag=[API] 彩云天气令牌,desc=留空即可（自动使用内置通道）；请勿填入无分钟级权限的普通开发者 Token。
+API.QWeather.Host = input,"devapi.qweather.com",tag=[API] 和风天气主机,desc=仅切换为和风 API 数据源时使用
+API.QWeather.Token = input,"",tag=[API] 和风天气令牌,desc=仅切换为和风 API 数据源时填写
+API.WAQI.Token = input,"",tag=[API] WAQI 令牌,desc=选填，填写后自动启用 WAQI 高级 API
+Storage = select,"Argument","PersistentStore","database",tag=[储存] 配置类型,desc=默认 Argument（直接读取上方 Loon 插件面板设置，无需安装 BoxJs）。
+LogLevel = select,"WARN","OFF","ERROR","INFO","DEBUG","ALL",tag=[调试] 日志等级,desc=日常建议保持 WARN 或 OFF 省电低开销。
+
+[Rule]
+DOMAIN,weather-analytics-events.apple.com,REJECT
+# 仅针对 weatherkit.apple.com 单域名阻断 QUIC 回退 HTTP/2 以供解密，绝不触碰 AS714 全局苹果与 Siri/Apple Intelligence 原生 QUIC
+AND,((DOMAIN,weatherkit.apple.com),(PROTOCOL,QUIC)),REJECT
+
+[Script]
+http-response ^https?:\/\/weatherkit\.apple\.com\/api\/v1\/availability\/ requires-body=1, script-path=https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/weatherkit/response.bundle.js, tag=苹果天气-可用指标解锁, argument=[{DataSets},{Weather.Provider},{WeatherAlerts.Provider},{NextHour.Provider},{AirQuality.Current.Pollutants.Provider},{AirQuality.Calculate.Algorithm},{API.ColorfulClouds.Token},{API.QWeather.Host},{API.QWeather.Token},{API.WAQI.Token},{Storage},{LogLevel}]
+http-request ^https?:\/\/weatherkit\.apple\.com\/api\/v1\/airQualityScale\/ script-path=https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/weatherkit/request.bundle.js, tag=苹果天气-AQI标准请求, argument=[{DataSets},{Weather.Provider},{WeatherAlerts.Provider},{NextHour.Provider},{AirQuality.Current.Pollutants.Provider},{AirQuality.Calculate.Algorithm},{API.ColorfulClouds.Token},{API.QWeather.Host},{API.QWeather.Token},{API.WAQI.Token},{Storage},{LogLevel}]
+http-request ^https?:\/\/weatherkit\.apple\.com\/api\/v1\/weatherAlerts\?[^#]*&ids=[^&#]*-[0-9]{9}(?:&|$) script-path=https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/weatherkit/request.bundle.js, tag=苹果天气-预警详情页, argument=[{DataSets},{Weather.Provider},{WeatherAlerts.Provider},{NextHour.Provider},{AirQuality.Current.Pollutants.Provider},{AirQuality.Calculate.Algorithm},{API.ColorfulClouds.Token},{API.QWeather.Host},{API.QWeather.Token},{API.WAQI.Token},{Storage},{LogLevel}]
+http-request ^https?:\/\/weatherkit\.apple\.com\/api\/v1\/weatherAlerts\?[^#]*&ids=-?[0-9]+(?:\.[0-9]+)?,-?[0-9]+(?:\.[0-9]+)?(?:&|$) script-path=https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/weatherkit/request.bundle.js, tag=苹果天气-预警接口, argument=[{DataSets},{Weather.Provider},{WeatherAlerts.Provider},{NextHour.Provider},{AirQuality.Current.Pollutants.Provider},{AirQuality.Calculate.Algorithm},{API.ColorfulClouds.Token},{API.QWeather.Host},{API.QWeather.Token},{API.WAQI.Token},{Storage},{LogLevel}]
+http-response ^https?:\/\/weatherkit\.apple\.com\/api\/v2\/weather\/ requires-body=1, binary-body-mode=1, script-path=https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/weatherkit/response.bundle.js, tag=苹果天气-v2全指标增强, argument=[{DataSets},{Weather.Provider},{WeatherAlerts.Provider},{NextHour.Provider},{AirQuality.Current.Pollutants.Provider},{AirQuality.Calculate.Algorithm},{API.ColorfulClouds.Token},{API.QWeather.Host},{API.QWeather.Token},{API.WAQI.Token},{Storage},{LogLevel}]
+http-response ^https?:\/\/weatherkit\.apple\.com\/api\/v3\/weather\/ requires-body=1, binary-body-mode=1, script-path=https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/weatherkit/response.bundle.js, tag=苹果天气-v3全指标增强, argument=[{DataSets},{Weather.Provider},{WeatherAlerts.Provider},{NextHour.Provider},{AirQuality.Current.Pollutants.Provider},{AirQuality.Calculate.Algorithm},{API.ColorfulClouds.Token},{API.QWeather.Host},{API.QWeather.Token},{API.WAQI.Token},{Storage},{LogLevel}]
+
+[MITM]
+hostname = weatherkit.apple.com
