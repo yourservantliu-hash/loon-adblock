@@ -3,7 +3,7 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 去广告
-#!date = 2026-12-27 08:36
+#!date = 2026-12-27 08:44
 
 [Rule]
 # > 第三方广告联盟 / ADX / 监测 SDK
@@ -165,6 +165,8 @@ DOMAIN,apm-native.rnote.com,REJECT
 DOMAIN,cm.bilibili.com,REJECT
 DOMAIN,dataflow.biliapi.com,REJECT
 AND,((DOMAIN-SUFFIX,music.163.com),(PROTOCOL,QUIC)),REJECT
+IP-CIDR,59.111.179.213/32,REJECT,no-resolve
+DOMAIN,iad.g.163.com,REJECT
 DOMAIN,clientlogdep.music.163.com,REJECT
 DOMAIN,clientlogsf.music.163.com,REJECT
 DOMAIN,udataresys-log.nie.netease.com,REJECT
