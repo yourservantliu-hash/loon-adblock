@@ -19,6 +19,58 @@
   var AD_CDN_OR_SCHEME_RE = /-ad-sign\.byteimg\.com|ecombdimg\.com|ecombdapi\.com|sslocal:\/\/ec_|aweme:\/\/echybrid|ec_goods_detail|"is_ecom"\s*:\s*(?:true|1)|"label"\s*:\s*"(?:广告|推广)"|"is_ad"\s*:\s*(?:true|1)|"ad_id"\s*:\s*(?:"[1-9]\d*"|[1-9]\d*)|"raw_ad_data"\s*:\s*(?:\{|"\{)/i;
   var CTA_BUTTON_RE = /"\s*:\s*"(?:查看详情|立即购买|去抢购|领券购买|立即抢购)"/;
   var BUY_COUNT_RE = /"\s*:\s*"(?:\d[\d.,万wW+]*\s*人(?:买过|已买|已抢|付款)(?:\s*广告)?)"/;
+  var INCENTIVE_WIDGET_RE = /发文赚现金|IncentiveAnchor|sslocal:\/\/compact_send_thread/i;
+  var PROTECTED_PROSE_KEYS = {
+    data: 1,
+    feed_data: 1,
+    stick_comments: 1,
+    title: 1,
+    abstract: 1,
+    content: 1,
+    rich_content: 1,
+    text: 1,
+    description: 1,
+    comment_list: 1,
+    reply_list: 1,
+    user_info: 1,
+    media_info: 1
+  };
+
+  function stripIncentiveSubWidgets(node) {
+    if (!node || typeof node !== "object") return false;
+    var removed = false;
+    for (var k in node) {
+      if (!Object.prototype.hasOwnProperty.call(node, k)) continue;
+      if (PROTECTED_PROSE_KEYS[k]) continue;
+      var val = node[k];
+      if (!val || typeof val !== "object") continue;
+      var serialized = "";
+      try {
+        serialized = JSON.stringify(val);
+      } catch (_) {}
+      if (!serialized || !INCENTIVE_WIDGET_RE.test(serialized)) continue;
+      if (Array.isArray(val)) {
+        var nextArr = val.filter(function (el) {
+          if (!el || typeof el !== "object") return true;
+          try {
+            return !INCENTIVE_WIDGET_RE.test(JSON.stringify(el));
+          } catch (_) {
+            return true;
+          }
+        });
+        if (nextArr.length !== val.length) {
+          node[k] = nextArr;
+          removed = true;
+        }
+      } else {
+        if (!stripIncentiveSubWidgets(val)) {
+          delete node[k];
+        }
+        removed = true;
+      }
+    }
+    return removed;
+  }
 
   function hasNonEmptyAdPayload(val) {
     if (!val) return false;
@@ -70,7 +122,26 @@
       return true;
     }
     if (typeof c.tag === "string" && /^ad(?:_|$)/i.test(c.tag)) return true;
+    if (!c.user_info && !c.media_info && !c.source && typeof c.schema === "string" && /^sslocal:\/\/compact_send_thread/i.test(c.schema)) {
+      return true;
+    }
     return false;
+  }
+
+  function cleanItemIncentiveBar(item) {
+    if (!item || typeof item !== "object") return false;
+    var hit = false;
+    if (typeof item.content === "string" && item.content.length > 2 && INCENTIVE_WIDGET_RE.test(item.content)) {
+      try {
+        var cObj = JSON.parse(item.content);
+        if (stripIncentiveSubWidgets(cObj)) {
+          item.content = JSON.stringify(cObj);
+          hit = true;
+        }
+      } catch (_) {}
+    }
+    if (stripIncentiveSubWidgets(item)) hit = true;
+    return hit;
   }
 
   function isAdCommentItem(item) {
@@ -111,7 +182,7 @@
 
     if (typeof item.content === "string" && item.content.length > 2) {
       if (isAdJsonString(item.content, false)) return true;
-      if (FAST_HINT_RE.test(item.content)) {
+      if (FAST_HINT_RE.test(item.content) || INCENTIVE_WIDGET_RE.test(item.content)) {
         try {
           if (isAdContentObj(JSON.parse(item.content))) return true;
         } catch (_) {}
@@ -140,7 +211,7 @@
 
   function stripTopLevelAdKeys(target) {
     if (!target || typeof target !== "object") return false;
-    var adKeys = ["ad", "ad_data", "ad_info", "raw_ad_data", "comment_ad", "stick_ad", "top_ad", "bottom_ad", "banner", "banners", "ecom_card", "goods_info", "goods_list", "commodity"];
+    var adKeys = ["ad", "ad_data", "ad_info", "raw_ad_data", "comment_ad", "stick_ad", "top_ad", "bottom_ad", "banner", "banners", "ecom_card", "goods_info", "goods_list", "commodity", "ugc_bubble", "incentive_bar", "publisher_bar"];
     var hit = false;
     for (var i = 0; i < adKeys.length; i++) {
       var key = adKeys[i];
@@ -157,6 +228,7 @@
   }
 
   try {
+    var hasBodyIncentive = INCENTIVE_WIDGET_RE.test(body);
     var obj = JSON.parse(body);
     if (!obj || typeof obj !== "object") {
       $done({});
@@ -167,6 +239,7 @@
 
     if (stripTopLevelAdKeys(obj)) changed = true;
     if (obj.extra && typeof obj.extra === "object" && stripTopLevelAdKeys(obj.extra)) changed = true;
+    if (hasBodyIncentive && stripIncentiveSubWidgets(obj)) changed = true;
 
     if (Array.isArray(obj.data)) {
       var beforeLen = obj.data.length;
@@ -177,6 +250,11 @@
         changed = true;
         if (isCommentApi && typeof obj.total_number === "number" && obj.total_number >= beforeLen - obj.data.length) {
           // 保持评论列表长度自然过渡，不改真实总评论数
+        }
+      }
+      if (hasBodyIncentive) {
+        for (var di = 0; di < obj.data.length; di++) {
+          if (cleanItemIncentiveBar(obj.data[di])) changed = true;
         }
       }
     }
@@ -195,6 +273,11 @@
         return !isAdFeedItem(item);
       });
       if (obj.feed_data.length !== beforeFeed) changed = true;
+      if (hasBodyIncentive) {
+        for (var fi = 0; fi < obj.feed_data.length; fi++) {
+          if (cleanItemIncentiveBar(obj.feed_data[fi])) changed = true;
+        }
+      }
     }
 
     if (changed) {
