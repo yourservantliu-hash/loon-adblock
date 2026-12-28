@@ -13,24 +13,6 @@
 (() => {
   "use strict";
 
-  if (typeof $response === "undefined" || !$response || !$response.body) {
-    $done({});
-    return;
-  }
-
-  const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
-  let obj;
-  try {
-    obj = JSON.parse($response.body);
-  } catch (_) {
-    $done({});
-    return;
-  }
-  if (!obj || typeof obj !== "object") {
-    $done({});
-    return;
-  }
-
   const BLACKLIST_PITS = new Set([
     "10", "52", "177", "205", "328", "366", "369", "469", "481", "498",
     "615", "616", "618", "629", "690", "727", "793", "894", "899", "954",
@@ -44,6 +26,111 @@
     "2575", "2621", "2656", "2660", "2714", "2719", "2721", "2740", "2741",
     "2748", "2756", "2781", "2787", "2788", "2794", "2823", "2832", "2833",
   ]);
+
+  const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
+
+  // 请求阶段（0ms 本地短路）：针对长时间未打开冷启动时的开屏竞价请求（Header: nbnetflow-pit: 553）及纯黑名单单坑位请求，
+  // 直接在本地秒回官方 ForbidSplashAdInfo / 空结果，免去上传 22KB 竞价 Token 与等待阿里服务端 750ms+ DSP 实时竞价的耗时！
+  if (typeof $response === "undefined") {
+    const hdrs = (typeof $request !== "undefined" && $request && $request.headers && typeof $request.headers === "object")
+      ? $request.headers
+      : {};
+    let reqPit = "";
+    for (const hk of Object.keys(hdrs)) {
+      if (hk.toLowerCase() === "nbnetflow-pit") {
+        reqPit = String(hdrs[hk] || "").trim().split("#")[0];
+        break;
+      }
+    }
+    if (!reqPit && url.includes("data=")) {
+      try {
+        const m = url.match(/[?&]data=([^&]+)/);
+        if (m && m[1]) {
+          const parsedData = JSON.parse(decodeURIComponent(m[1]));
+          if (parsedData && parsedData.pit != null) {
+            reqPit = String(parsedData.pit).trim().split("#")[0];
+          }
+        }
+      } catch (_) {}
+    }
+
+    const apiMatch = url.match(/\/(?:gw|h5)\/(mtop\.[a-z0-9._]+)\//i);
+    const apiName = apiMatch && apiMatch[1] ? apiMatch[1] : "mtop.cainiao.guoguo.nbnetflow.ads.show.cn";
+
+    if (reqPit === "553") {
+      $done({
+        response: {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json;charset=UTF-8",
+            "Cache-Control": "no-cache",
+            "x-retcode": "SUCCESS",
+          },
+          body: JSON.stringify({
+            api: apiName,
+            data: {
+              result: [
+                {
+                  id: "69791",
+                  pitId: "553",
+                  materialContentMapper: {
+                    forbidSplashAdInfo: {
+                      reason: null,
+                      forbid: "true",
+                      class: "com.cainiao.adx.api.domain.response.ForbidSplashAdInfo",
+                    },
+                  },
+                },
+              ],
+            },
+            ret: ["SUCCESS::调用成功"],
+            v: "1.0",
+          }),
+        },
+      });
+      return;
+    }
+
+    if (reqPit && reqPit !== "1329" && BLACKLIST_PITS.has(reqPit)) {
+      $done({
+        response: {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json;charset=UTF-8",
+            "Cache-Control": "no-cache",
+            "x-retcode": "SUCCESS",
+          },
+          body: JSON.stringify({
+            api: apiName,
+            data: { result: [] },
+            ret: ["SUCCESS::调用成功"],
+            v: "1.0",
+          }),
+        },
+      });
+      return;
+    }
+
+    $done({});
+    return;
+  }
+
+  if (!$response || !$response.body) {
+    $done({});
+    return;
+  }
+
+  let obj;
+  try {
+    obj = JSON.parse($response.body);
+  } catch (_) {
+    $done({});
+    return;
+  }
+  if (!obj || typeof obj !== "object") {
+    $done({});
+    return;
+  }
 
   const TDWX_BLACKLIST_PITS = new Set([
     "629", "690", "1140", "1235", "1471", "1852", "1856", "1933", "1938",
