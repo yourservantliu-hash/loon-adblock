@@ -45,7 +45,7 @@
     return value === true || value === "true" || value === 1 || value === "1";
   }
 
-  var SBOX = [
+  var SBOX = new Uint8Array([
     0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5, 0x30, 0x01, 0x67, 0x2b, 0xfe, 0xd7, 0xab, 0x76,
     0xca, 0x82, 0xc9, 0x7d, 0xfa, 0x59, 0x47, 0xf0, 0xad, 0xd4, 0xa2, 0xaf, 0x9c, 0xa4, 0x72, 0xc0,
     0xb7, 0xfd, 0x93, 0x26, 0x36, 0x3f, 0xf7, 0xcc, 0x34, 0xa5, 0xe5, 0xf1, 0x71, 0xd8, 0x31, 0x15,
@@ -62,48 +62,84 @@
     0x70, 0x3e, 0xb5, 0x66, 0x48, 0x03, 0xf6, 0x0e, 0x61, 0x35, 0x57, 0xb9, 0x86, 0xc1, 0x1d, 0x9e,
     0xe1, 0xf8, 0x98, 0x11, 0x69, 0xd9, 0x8e, 0x94, 0x9b, 0x1e, 0x87, 0xe9, 0xce, 0x55, 0x28, 0xdf,
     0x8c, 0xa1, 0x89, 0x0d, 0xbf, 0xe6, 0x42, 0x68, 0x41, 0x99, 0x2d, 0x0f, 0xb0, 0x54, 0xbb, 0x16
-  ];
+  ]);
 
-  var INV_SBOX = (function () {
-    var inverse = new Array(256);
-    for (var i = 0; i < 256; i++) inverse[SBOX[i]] = i;
-    return inverse;
+  var INV_SBOX = new Uint8Array(256);
+  var TE0 = new Uint32Array(256), TE1 = new Uint32Array(256), TE2 = new Uint32Array(256), TE3 = new Uint32Array(256);
+  var TD0 = new Uint32Array(256), TD1 = new Uint32Array(256), TD2 = new Uint32Array(256), TD3 = new Uint32Array(256);
+
+  (function initAesTables() {
+    function mul(a, b) {
+      var res = 0;
+      for (var bit = 0; bit < 8; bit++) {
+        if (b & 1) res ^= a;
+        var hi = a & 0x80;
+        a = (a << 1) & 0xff;
+        if (hi) a ^= 0x1b;
+        b >>>= 1;
+      }
+      return res;
+    }
+    for (var i = 0; i < 256; i++) {
+      var s = SBOX[i];
+      INV_SBOX[s] = i;
+      var s2 = mul(s, 2), s3 = s2 ^ s;
+      var t = ((s2 << 24) | (s << 16) | (s << 8) | s3) >>> 0;
+      TE0[i] = t;
+      TE1[i] = ((t >>> 8) | (t << 24)) >>> 0;
+      TE2[i] = ((t >>> 16) | (t << 16)) >>> 0;
+      TE3[i] = ((t >>> 24) | (t << 8)) >>> 0;
+
+      var is = i;
+      var d = ((mul(is, 0x0e) << 24) | (mul(is, 0x09) << 16) | (mul(is, 0x0d) << 8) | mul(is, 0x0b)) >>> 0;
+      TD0[s] = d;
+      TD1[s] = ((d >>> 8) | (d << 24)) >>> 0;
+      TD2[s] = ((d >>> 16) | (d << 16)) >>> 0;
+      TD3[s] = ((d >>> 24) | (d << 8)) >>> 0;
+    }
   })();
 
   function utf8Encode(text) {
-    var bytes = [];
-    for (var i = 0; i < text.length; i++) {
+    var len = text.length;
+    var cap = len * 3 + 4;
+    var out = new Uint8Array(cap);
+    var pos = 0;
+    for (var i = 0; i < len; i++) {
       var code = text.charCodeAt(i);
-      if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+      if (code < 0x80) {
+        out[pos++] = code;
+      } else if (code < 0x800) {
+        out[pos++] = 0xc0 | (code >> 6);
+        out[pos++] = 0x80 | (code & 0x3f);
+      } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < len) {
         var low = text.charCodeAt(i + 1);
         if (low >= 0xdc00 && low <= 0xdfff) {
           code = 0x10000 + ((code - 0xd800) << 10) + (low - 0xdc00);
           i++;
+          out[pos++] = 0xf0 | (code >> 18);
+          out[pos++] = 0x80 | ((code >> 12) & 0x3f);
+          out[pos++] = 0x80 | ((code >> 6) & 0x3f);
+          out[pos++] = 0x80 | (code & 0x3f);
+        } else {
+          out[pos++] = 0xe0 | (code >> 12);
+          out[pos++] = 0x80 | ((code >> 6) & 0x3f);
+          out[pos++] = 0x80 | (code & 0x3f);
         }
-      }
-      if (code < 0x80) {
-        bytes.push(code);
-      } else if (code < 0x800) {
-        bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
-      } else if (code < 0x10000) {
-        bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
       } else {
-        bytes.push(
-          0xf0 | (code >> 18),
-          0x80 | ((code >> 12) & 0x3f),
-          0x80 | ((code >> 6) & 0x3f),
-          0x80 | (code & 0x3f)
-        );
+        out[pos++] = 0xe0 | (code >> 12);
+        out[pos++] = 0x80 | ((code >> 6) & 0x3f);
+        out[pos++] = 0x80 | (code & 0x3f);
       }
     }
-    return bytes;
+    return out.subarray(0, pos);
   }
 
   function utf8Decode(bytes) {
     var chunks = [];
     var codes = new Array(8192);
     var output = 0;
-    for (var i = 0; i < bytes.length;) {
+    var len = bytes.length;
+    for (var i = 0; i < len;) {
       var first = bytes[i++];
       var code;
       if (first < 0x80) {
@@ -135,10 +171,10 @@
   }
 
   var BASE64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-  var BASE64_DECODE = (function () {
-    var map = [];
-    for (var i = 0; i < 64; i++) map[BASE64.charCodeAt(i)] = i;
-    return map;
+  var BASE64_DECODE = new Int16Array(128);
+  (function () {
+    for (var i = 0; i < 128; i++) BASE64_DECODE[i] = -1;
+    for (i = 0; i < 64; i++) BASE64_DECODE[BASE64.charCodeAt(i)] = i;
   })();
 
   function base64Decode(text) {
@@ -148,7 +184,7 @@
     var padding = text.charCodeAt(length - 1) === 61
       ? (text.charCodeAt(length - 2) === 61 ? 2 : 1)
       : 0;
-    var bytes = new Array((length >>> 2) * 3 - padding);
+    var bytes = new Uint8Array((length >>> 2) * 3 - padding);
     var output = 0;
     for (var i = 0; i < length; i += 4) {
       var c0 = BASE64_DECODE[text.charCodeAt(i)];
@@ -157,12 +193,7 @@
       var code3 = text.charCodeAt(i + 3);
       var c2 = code2 === 61 ? 0 : BASE64_DECODE[code2];
       var c3 = code3 === 61 ? 0 : BASE64_DECODE[code3];
-      if (
-        c0 === undefined ||
-        c1 === undefined ||
-        c2 === undefined ||
-        c3 === undefined
-      ) throw new Error("base64");
+      if ((c0 | c1 | c2 | c3) < 0) throw new Error("base64");
       var value = (c0 << 18) | (c1 << 12) | (c2 << 6) | c3;
       bytes[output++] = (value >>> 16) & 0xff;
       if (code2 !== 61) bytes[output++] = (value >>> 8) & 0xff;
@@ -172,259 +203,237 @@
   }
 
   function base64Encode(bytes) {
-    var text = "";
-    for (var i = 0; i < bytes.length; i += 3) {
-      var a = bytes[i];
-      var b = i + 1 < bytes.length ? bytes[i + 1] : 0;
-      var c = i + 2 < bytes.length ? bytes[i + 2] : 0;
-      var value = (a << 16) | (b << 8) | c;
-      text += BASE64.charAt((value >>> 18) & 0x3f);
-      text += BASE64.charAt((value >>> 12) & 0x3f);
-      text += i + 1 < bytes.length ? BASE64.charAt((value >>> 6) & 0x3f) : "=";
-      text += i + 2 < bytes.length ? BASE64.charAt(value & 0x3f) : "=";
-    }
-    return text;
-  }
-
-  function xtime(value) {
-    return ((value << 1) ^ ((value & 0x80) ? 0x11b : 0)) & 0xff;
-  }
-
-  function expandKey(key) {
-    if (key.length !== 16) throw new Error("key");
-    var expanded = key.slice();
-    var generated = 16;
-    var rcon = 1;
-    var temp = new Array(4);
-    while (generated < 176) {
-      for (var i = 0; i < 4; i++) temp[i] = expanded[generated - 4 + i];
-      if (generated % 16 === 0) {
-        var first = temp.shift();
-        temp.push(first);
-        for (i = 0; i < 4; i++) temp[i] = SBOX[temp[i]];
-        temp[0] ^= rcon;
-        rcon = xtime(rcon);
-      }
-      for (i = 0; i < 4; i++) {
-        expanded[generated] = expanded[generated - 16] ^ temp[i];
-        generated++;
+    var chunks = [];
+    var buf = [];
+    var len = bytes.length;
+    var full = len - (len % 3);
+    for (var i = 0; i < full; i += 3) {
+      var v = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+      buf.push(
+        BASE64.charAt((v >>> 18) & 0x3f),
+        BASE64.charAt((v >>> 12) & 0x3f),
+        BASE64.charAt((v >>> 6) & 0x3f),
+        BASE64.charAt(v & 0x3f)
+      );
+      if (buf.length >= 8192) {
+        chunks.push(buf.join(""));
+        buf.length = 0;
       }
     }
-    return expanded;
-  }
-
-  function addRoundKey(state, expanded, offset) {
-    for (var i = 0; i < 16; i++) state[i] ^= expanded[offset + i];
-  }
-
-  function substitute(state, box) {
-    for (var i = 0; i < 16; i++) state[i] = box[state[i]];
-  }
-
-  function shiftRows(state, inverse) {
-    var value;
-    if (inverse) {
-      value = state[13];
-      state[13] = state[9];
-      state[9] = state[5];
-      state[5] = state[1];
-      state[1] = value;
-      value = state[2];
-      state[2] = state[10];
-      state[10] = value;
-      value = state[6];
-      state[6] = state[14];
-      state[14] = value;
-      value = state[3];
-      state[3] = state[7];
-      state[7] = state[11];
-      state[11] = state[15];
-      state[15] = value;
-    } else {
-      value = state[1];
-      state[1] = state[5];
-      state[5] = state[9];
-      state[9] = state[13];
-      state[13] = value;
-      value = state[2];
-      state[2] = state[10];
-      state[10] = value;
-      value = state[6];
-      state[6] = state[14];
-      state[14] = value;
-      value = state[15];
-      state[15] = state[11];
-      state[11] = state[7];
-      state[7] = state[3];
-      state[3] = value;
+    if (full < len) {
+      var a = bytes[full];
+      var b = full + 1 < len ? bytes[full + 1] : 0;
+      var val = (a << 16) | (b << 8);
+      buf.push(
+        BASE64.charAt((val >>> 18) & 0x3f),
+        BASE64.charAt((val >>> 12) & 0x3f),
+        full + 1 < len ? BASE64.charAt((val >>> 6) & 0x3f) : "=",
+        "="
+      );
     }
+    if (buf.length) chunks.push(buf.join(""));
+    return chunks.join("");
   }
 
-  function mixColumns(state) {
-    for (var column = 0; column < 4; column++) {
-      var offset = column * 4;
-      var a0 = state[offset];
-      var a1 = state[offset + 1];
-      var a2 = state[offset + 2];
-      var a3 = state[offset + 3];
-      var all = a0 ^ a1 ^ a2 ^ a3;
-      state[offset] ^= all ^ xtime(a0 ^ a1);
-      state[offset + 1] ^= all ^ xtime(a1 ^ a2);
-      state[offset + 2] ^= all ^ xtime(a2 ^ a3);
-      state[offset + 3] ^= all ^ xtime(a3 ^ a0);
+  var KEY_CACHE = {};
+  var RCON = [0x01000000, 0x02000000, 0x04000000, 0x08000000, 0x10000000, 0x20000000, 0x40000000, 0x80000000, 0x1b000000, 0x36000000];
+
+  function getExpandedKeys(keyBytes, cacheId) {
+    if (cacheId && KEY_CACHE[cacheId]) return KEY_CACHE[cacheId];
+    if (keyBytes.length !== 16) throw new Error("key");
+    var ek = new Uint32Array(44);
+    var dk = new Uint32Array(44);
+    for (var i = 0; i < 4; i++) {
+      ek[i] = ((keyBytes[i * 4] << 24) | (keyBytes[i * 4 + 1] << 16) | (keyBytes[i * 4 + 2] << 8) | keyBytes[i * 4 + 3]) >>> 0;
     }
-  }
-
-  function inverseMixColumns(state) {
-    for (var column = 0; column < 4; column++) {
-      var offset = column * 4;
-      var a0 = state[offset];
-      var a1 = state[offset + 1];
-      var a2 = state[offset + 2];
-      var a3 = state[offset + 3];
-      var u = xtime(xtime(a0 ^ a2));
-      var v = xtime(xtime(a1 ^ a3));
-      a0 ^= u;
-      a1 ^= v;
-      a2 ^= u;
-      a3 ^= v;
-      var all = a0 ^ a1 ^ a2 ^ a3;
-      state[offset] = a0 ^ all ^ xtime(a0 ^ a1);
-      state[offset + 1] = a1 ^ all ^ xtime(a1 ^ a2);
-      state[offset + 2] = a2 ^ all ^ xtime(a2 ^ a3);
-      state[offset + 3] = a3 ^ all ^ xtime(a3 ^ a0);
+    for (i = 4; i < 44; i++) {
+      var t = ek[i - 1];
+      if ((i & 3) === 0) {
+        t = (((SBOX[(t >>> 16) & 0xff] << 24) | (SBOX[(t >>> 8) & 0xff] << 16) | (SBOX[t & 0xff] << 8) | SBOX[(t >>> 24) & 0xff]) ^ RCON[(i >>> 2) - 1]) >>> 0;
+      }
+      ek[i] = (ek[i - 4] ^ t) >>> 0;
     }
-  }
-
-  function encryptBlock(state, expanded) {
-    addRoundKey(state, expanded, 0);
-    for (var round = 1; round < 10; round++) {
-      substitute(state, SBOX);
-      shiftRows(state, false);
-      mixColumns(state);
-      addRoundKey(state, expanded, round * 16);
+    for (i = 0; i < 4; i++) {
+      dk[i] = ek[40 + i];
+      dk[40 + i] = ek[i];
     }
-    substitute(state, SBOX);
-    shiftRows(state, false);
-    addRoundKey(state, expanded, 160);
-    return state;
-  }
-
-  function decryptBlock(state, expanded) {
-    addRoundKey(state, expanded, 160);
-    for (var round = 9; round > 0; round--) {
-      shiftRows(state, true);
-      substitute(state, INV_SBOX);
-      addRoundKey(state, expanded, round * 16);
-      inverseMixColumns(state);
+    for (var r = 1; r < 10; r++) {
+      for (var j = 0; j < 4; j++) {
+        var w = ek[(10 - r) * 4 + j];
+        dk[r * 4 + j] = (TD0[SBOX[(w >>> 24) & 0xff]] ^ TD1[SBOX[(w >>> 16) & 0xff]] ^ TD2[SBOX[(w >>> 8) & 0xff]] ^ TD3[SBOX[w & 0xff]]) >>> 0;
+      }
     }
-    shiftRows(state, true);
-    substitute(state, INV_SBOX);
-    addRoundKey(state, expanded, 0);
-    return state;
+    var pair = { ek: ek, dk: dk };
+    if (cacheId) KEY_CACHE[cacheId] = pair;
+    return pair;
   }
 
-  function aesCbcEncrypt(bytes, key, iv) {
+  function aesCbcEncrypt(bytes, key, iv, cacheId) {
     var padding = 16 - (bytes.length % 16);
     var length = bytes.length + padding;
-    var expanded = expandKey(key);
-    var output = new Array(length);
-    var state = new Array(16);
+    var ek = getExpandedKeys(key, cacheId).ek;
+    var output = new Uint8Array(length);
+    var c0 = ((iv[0] << 24) | (iv[1] << 16) | (iv[2] << 8) | iv[3]) >>> 0;
+    var c1 = ((iv[4] << 24) | (iv[5] << 16) | (iv[6] << 8) | iv[7]) >>> 0;
+    var c2 = ((iv[8] << 24) | (iv[9] << 16) | (iv[10] << 8) | iv[11]) >>> 0;
+    var c3 = ((iv[12] << 24) | (iv[13] << 16) | (iv[14] << 8) | iv[15]) >>> 0;
+
     for (var offset = 0; offset < length; offset += 16) {
-      for (var i = 0; i < 16; i++) {
-        var value = offset + i < bytes.length ? bytes[offset + i] : padding;
-        state[i] = value ^ (
-          offset === 0 ? iv[i] : output[offset - 16 + i]
-        );
+      var b0, b1, b2, b3;
+      if (offset + 16 <= bytes.length) {
+        b0 = (bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3];
+        b1 = (bytes[offset + 4] << 24) | (bytes[offset + 5] << 16) | (bytes[offset + 6] << 8) | bytes[offset + 7];
+        b2 = (bytes[offset + 8] << 24) | (bytes[offset + 9] << 16) | (bytes[offset + 10] << 8) | bytes[offset + 11];
+        b3 = (bytes[offset + 12] << 24) | (bytes[offset + 13] << 16) | (bytes[offset + 14] << 8) | bytes[offset + 15];
+      } else {
+        var blk = new Uint8Array(16);
+        for (var k = 0; k < 16; k++) blk[k] = offset + k < bytes.length ? bytes[offset + k] : padding;
+        b0 = (blk[0] << 24) | (blk[1] << 16) | (blk[2] << 8) | blk[3];
+        b1 = (blk[4] << 24) | (blk[5] << 16) | (blk[6] << 8) | blk[7];
+        b2 = (blk[8] << 24) | (blk[9] << 16) | (blk[10] << 8) | blk[11];
+        b3 = (blk[12] << 24) | (blk[13] << 16) | (blk[14] << 8) | blk[15];
       }
-      encryptBlock(state, expanded);
-      for (i = 0; i < 16; i++) output[offset + i] = state[i];
+      var s0 = (b0 ^ c0 ^ ek[0]) >>> 0;
+      var s1 = (b1 ^ c1 ^ ek[1]) >>> 0;
+      var s2 = (b2 ^ c2 ^ ek[2]) >>> 0;
+      var s3 = (b3 ^ c3 ^ ek[3]) >>> 0;
+      var rk = 4;
+      for (var round = 1; round < 10; round++) {
+        var t0 = (TE0[(s0 >>> 24) & 0xff] ^ TE1[(s1 >>> 16) & 0xff] ^ TE2[(s2 >>> 8) & 0xff] ^ TE3[s3 & 0xff] ^ ek[rk]) >>> 0;
+        var t1 = (TE0[(s1 >>> 24) & 0xff] ^ TE1[(s2 >>> 16) & 0xff] ^ TE2[(s3 >>> 8) & 0xff] ^ TE3[s0 & 0xff] ^ ek[rk + 1]) >>> 0;
+        var t2 = (TE0[(s2 >>> 24) & 0xff] ^ TE1[(s3 >>> 16) & 0xff] ^ TE2[(s0 >>> 8) & 0xff] ^ TE3[s1 & 0xff] ^ ek[rk + 2]) >>> 0;
+        var t3 = (TE0[(s3 >>> 24) & 0xff] ^ TE1[(s0 >>> 16) & 0xff] ^ TE2[(s1 >>> 8) & 0xff] ^ TE3[s2 & 0xff] ^ ek[rk + 3]) >>> 0;
+        s0 = t0; s1 = t1; s2 = t2; s3 = t3;
+        rk += 4;
+      }
+      c0 = (((SBOX[(s0 >>> 24) & 0xff] << 24) | (SBOX[(s1 >>> 16) & 0xff] << 16) | (SBOX[(s2 >>> 8) & 0xff] << 8) | SBOX[s3 & 0xff]) ^ ek[40]) >>> 0;
+      c1 = (((SBOX[(s1 >>> 24) & 0xff] << 24) | (SBOX[(s2 >>> 16) & 0xff] << 16) | (SBOX[(s3 >>> 8) & 0xff] << 8) | SBOX[s0 & 0xff]) ^ ek[41]) >>> 0;
+      c2 = (((SBOX[(s2 >>> 24) & 0xff] << 24) | (SBOX[(s3 >>> 16) & 0xff] << 16) | (SBOX[(s0 >>> 8) & 0xff] << 8) | SBOX[s1 & 0xff]) ^ ek[42]) >>> 0;
+      c3 = (((SBOX[(s3 >>> 24) & 0xff] << 24) | (SBOX[(s0 >>> 16) & 0xff] << 16) | (SBOX[(s1 >>> 8) & 0xff] << 8) | SBOX[s2 & 0xff]) ^ ek[43]) >>> 0;
+
+      output[offset] = (c0 >>> 24) & 0xff; output[offset + 1] = (c0 >>> 16) & 0xff; output[offset + 2] = (c0 >>> 8) & 0xff; output[offset + 3] = c0 & 0xff;
+      output[offset + 4] = (c1 >>> 24) & 0xff; output[offset + 5] = (c1 >>> 16) & 0xff; output[offset + 6] = (c1 >>> 8) & 0xff; output[offset + 7] = c1 & 0xff;
+      output[offset + 8] = (c2 >>> 24) & 0xff; output[offset + 9] = (c2 >>> 16) & 0xff; output[offset + 10] = (c2 >>> 8) & 0xff; output[offset + 11] = c2 & 0xff;
+      output[offset + 12] = (c3 >>> 24) & 0xff; output[offset + 13] = (c3 >>> 16) & 0xff; output[offset + 14] = (c3 >>> 8) & 0xff; output[offset + 15] = c3 & 0xff;
     }
     return output;
   }
 
-  function aesCbcDecrypt(bytes, key, iv) {
-    if (!bytes.length || bytes.length % 16 !== 0) throw new Error("cipher");
-    var expanded = expandKey(key);
-    var output = new Array(bytes.length);
-    var state = new Array(16);
-    for (var offset = 0; offset < bytes.length; offset += 16) {
-      for (var i = 0; i < 16; i++) state[i] = bytes[offset + i];
-      decryptBlock(state, expanded);
-      for (i = 0; i < 16; i++) {
-        output[offset + i] = state[i] ^ (
-          offset === 0 ? iv[i] : bytes[offset - 16 + i]
-        );
+  function aesCbcDecrypt(bytes, key, iv, cacheId) {
+    var len = bytes.length;
+    if (!len || (len & 15) !== 0) throw new Error("cipher");
+    var dk = getExpandedKeys(key, cacheId).dk;
+    var output = new Uint8Array(len);
+    var p0 = ((iv[0] << 24) | (iv[1] << 16) | (iv[2] << 8) | iv[3]) >>> 0;
+    var p1 = ((iv[4] << 24) | (iv[5] << 16) | (iv[6] << 8) | iv[7]) >>> 0;
+    var p2 = ((iv[8] << 24) | (iv[9] << 16) | (iv[10] << 8) | iv[11]) >>> 0;
+    var p3 = ((iv[12] << 24) | (iv[13] << 16) | (iv[14] << 8) | iv[15]) >>> 0;
+
+    for (var offset = 0; offset < len; offset += 16) {
+      var c0 = ((bytes[offset] << 24) | (bytes[offset + 1] << 16) | (bytes[offset + 2] << 8) | bytes[offset + 3]) >>> 0;
+      var c1 = ((bytes[offset + 4] << 24) | (bytes[offset + 5] << 16) | (bytes[offset + 6] << 8) | bytes[offset + 7]) >>> 0;
+      var c2 = ((bytes[offset + 8] << 24) | (bytes[offset + 9] << 16) | (bytes[offset + 10] << 8) | bytes[offset + 11]) >>> 0;
+      var c3 = ((bytes[offset + 12] << 24) | (bytes[offset + 13] << 16) | (bytes[offset + 14] << 8) | bytes[offset + 15]) >>> 0;
+
+      var s0 = (c0 ^ dk[0]) >>> 0;
+      var s1 = (c1 ^ dk[1]) >>> 0;
+      var s2 = (c2 ^ dk[2]) >>> 0;
+      var s3 = (c3 ^ dk[3]) >>> 0;
+      var rk = 4;
+      for (var round = 1; round < 10; round++) {
+        var t0 = (TD0[(s0 >>> 24) & 0xff] ^ TD1[(s3 >>> 16) & 0xff] ^ TD2[(s2 >>> 8) & 0xff] ^ TD3[s1 & 0xff] ^ dk[rk]) >>> 0;
+        var t1 = (TD0[(s1 >>> 24) & 0xff] ^ TD1[(s0 >>> 16) & 0xff] ^ TD2[(s3 >>> 8) & 0xff] ^ TD3[s2 & 0xff] ^ dk[rk + 1]) >>> 0;
+        var t2 = (TD0[(s2 >>> 24) & 0xff] ^ TD1[(s1 >>> 16) & 0xff] ^ TD2[(s0 >>> 8) & 0xff] ^ TD3[s3 & 0xff] ^ dk[rk + 2]) >>> 0;
+        var t3 = (TD0[(s3 >>> 24) & 0xff] ^ TD1[(s2 >>> 16) & 0xff] ^ TD2[(s1 >>> 8) & 0xff] ^ TD3[s0 & 0xff] ^ dk[rk + 3]) >>> 0;
+        s0 = t0; s1 = t1; s2 = t2; s3 = t3;
+        rk += 4;
       }
+      var o0 = (((INV_SBOX[(s0 >>> 24) & 0xff] << 24) | (INV_SBOX[(s3 >>> 16) & 0xff] << 16) | (INV_SBOX[(s2 >>> 8) & 0xff] << 8) | INV_SBOX[s1 & 0xff]) ^ dk[40] ^ p0) >>> 0;
+      var o1 = (((INV_SBOX[(s1 >>> 24) & 0xff] << 24) | (INV_SBOX[(s0 >>> 16) & 0xff] << 16) | (INV_SBOX[(s3 >>> 8) & 0xff] << 8) | INV_SBOX[s2 & 0xff]) ^ dk[41] ^ p1) >>> 0;
+      var o2 = (((INV_SBOX[(s2 >>> 24) & 0xff] << 24) | (INV_SBOX[(s1 >>> 16) & 0xff] << 16) | (INV_SBOX[(s0 >>> 8) & 0xff] << 8) | INV_SBOX[s3 & 0xff]) ^ dk[42] ^ p2) >>> 0;
+      var o3 = (((INV_SBOX[(s3 >>> 24) & 0xff] << 24) | (INV_SBOX[(s2 >>> 16) & 0xff] << 16) | (INV_SBOX[(s1 >>> 8) & 0xff] << 8) | INV_SBOX[s0 & 0xff]) ^ dk[43] ^ p3) >>> 0;
+
+      output[offset] = (o0 >>> 24) & 0xff; output[offset + 1] = (o0 >>> 16) & 0xff; output[offset + 2] = (o0 >>> 8) & 0xff; output[offset + 3] = o0 & 0xff;
+      output[offset + 4] = (o1 >>> 24) & 0xff; output[offset + 5] = (o1 >>> 16) & 0xff; output[offset + 6] = (o1 >>> 8) & 0xff; output[offset + 7] = o1 & 0xff;
+      output[offset + 8] = (o2 >>> 24) & 0xff; output[offset + 9] = (o2 >>> 16) & 0xff; output[offset + 10] = (o2 >>> 8) & 0xff; output[offset + 11] = o2 & 0xff;
+      output[offset + 12] = (o3 >>> 24) & 0xff; output[offset + 13] = (o3 >>> 16) & 0xff; output[offset + 14] = (o3 >>> 8) & 0xff; output[offset + 15] = o3 & 0xff;
+
+      p0 = c0; p1 = c1; p2 = c2; p3 = c3;
     }
-    var padding = output[output.length - 1];
-    if (padding < 1 || padding > 16 || padding > output.length) throw new Error("padding");
-    for (var p = output.length - padding; p < output.length; p++) {
+    var padding = output[len - 1];
+    if (padding < 1 || padding > 16 || padding > len) throw new Error("padding");
+    for (var p = len - padding; p < len; p++) {
       if (output[p] !== padding) throw new Error("padding");
     }
-    output.length -= padding;
-    return output;
+    return output.subarray(0, len - padding);
   }
 
-  function leftRotate(value, count) {
-    return ((value << count) | (value >>> (32 - count))) >>> 0;
-  }
+  var MD5_SHIFTS = new Uint8Array([
+    7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+    5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
+    4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+    6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21
+  ]);
+  var MD5_K = new Uint32Array([
+    0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+    0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+    0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+    0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+    0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+    0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+    0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+    0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391
+  ]);
 
   function md5(text) {
-    var bytes = utf8Encode(text);
-    var bitLength = bytes.length * 8;
-    bytes.push(0x80);
-    while (bytes.length % 64 !== 56) bytes.push(0);
+    var raw = utf8Encode(text);
+    var rawLen = raw.length;
+    var bitLength = rawLen * 8;
+    var totalLen = (((rawLen + 8) >>> 6) + 1) << 6;
+    var bytes = new Uint8Array(totalLen);
+    bytes.set(raw, 0);
+    bytes[rawLen] = 0x80;
     var low = bitLength >>> 0;
     var high = Math.floor(bitLength / 0x100000000) >>> 0;
-    for (var i = 0; i < 4; i++) bytes.push((low >>> (8 * i)) & 0xff);
-    for (i = 0; i < 4; i++) bytes.push((high >>> (8 * i)) & 0xff);
+    bytes[totalLen - 8] = low & 0xff;
+    bytes[totalLen - 7] = (low >>> 8) & 0xff;
+    bytes[totalLen - 6] = (low >>> 16) & 0xff;
+    bytes[totalLen - 5] = (low >>> 24) & 0xff;
+    bytes[totalLen - 4] = high & 0xff;
+    bytes[totalLen - 3] = (high >>> 8) & 0xff;
+    bytes[totalLen - 2] = (high >>> 16) & 0xff;
+    bytes[totalLen - 1] = (high >>> 24) & 0xff;
 
-    var shifts = [
-      7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
-      5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20,
-      4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
-      6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21
-    ];
-    var constants = [];
-    for (i = 0; i < 64; i++) constants[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 0x100000000) >>> 0;
+    var a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+    var words = new Uint32Array(16);
 
-    var a0 = 0x67452301;
-    var b0 = 0xefcdab89;
-    var c0 = 0x98badcfe;
-    var d0 = 0x10325476;
-
-    for (var offset = 0; offset < bytes.length; offset += 64) {
-      var words = new Array(16);
-      for (i = 0; i < 16; i++) {
-        var at = offset + i * 4;
+    for (var offset = 0; offset < totalLen; offset += 64) {
+      for (var i = 0; i < 16; i++) {
+        var at = offset + (i << 2);
         words[i] = (bytes[at] | (bytes[at + 1] << 8) | (bytes[at + 2] << 16) | (bytes[at + 3] << 24)) >>> 0;
       }
-      var a = a0;
-      var b = b0;
-      var c = c0;
-      var d = d0;
+      var a = a0, b = b0, c = c0, d = d0;
       for (i = 0; i < 64; i++) {
-        var f;
-        var g;
+        var f, g;
         if (i < 16) {
           f = (b & c) | (~b & d);
           g = i;
         } else if (i < 32) {
           f = (d & b) | (~d & c);
-          g = (5 * i + 1) % 16;
+          g = (5 * i + 1) & 15;
         } else if (i < 48) {
           f = b ^ c ^ d;
-          g = (3 * i + 5) % 16;
+          g = (3 * i + 5) & 15;
         } else {
           f = c ^ (b | ~d);
-          g = (7 * i) % 16;
+          g = (7 * i) & 15;
         }
         var oldD = d;
         d = c;
         c = b;
-        var sum = (a + (f >>> 0) + constants[i] + words[g]) >>> 0;
-        b = (b + leftRotate(sum, shifts[i])) >>> 0;
+        var sum = (a + f + MD5_K[i] + words[g]) >>> 0;
+        var s = MD5_SHIFTS[i];
+        b = (b + (((sum << s) | (sum >>> (32 - s))) >>> 0)) >>> 0;
         a = oldD;
       }
       a0 = (a0 + a) >>> 0;
@@ -433,13 +442,29 @@
       d0 = (d0 + d) >>> 0;
     }
 
-    function littleEndianHex(value) {
-      var result = "";
-      for (var i = 0; i < 4; i++) result += ("0" + ((value >>> (i * 8)) & 0xff).toString(16)).slice(-2);
-      return result;
+    function hexLE(v) {
+      var h = "";
+      for (var k = 0; k < 4; k++) h += ("0" + ((v >>> (k * 8)) & 0xff).toString(16)).slice(-2);
+      return h;
     }
+    return hexLE(a0) + hexLE(b0) + hexLE(c0) + hexLE(d0);
+  }
 
-    return littleEndianHex(a0) + littleEndianHex(b0) + littleEndianHex(c0) + littleEndianHex(d0);
+  function containsKeyword(val, kw, depth) {
+    if (!val || depth > 5) return false;
+    if (typeof val === "string") return val.indexOf(kw) >= 0;
+    if (Array.isArray(val)) {
+      for (var i = 0; i < val.length; i++) {
+        if (containsKeyword(val[i], kw, depth + 1)) return true;
+      }
+      return false;
+    }
+    if (typeof val === "object") {
+      for (var k in val) {
+        if (Object.prototype.hasOwnProperty.call(val, k) && containsKeyword(val[k], kw, depth + 1)) return true;
+      }
+    }
+    return false;
   }
 
   function getHeader(headers, wanted) {
@@ -475,7 +500,8 @@
         aesCbcDecrypt(
           base64Decode(ciphertext),
           utf8Encode(keyText),
-          utf8Encode(ivText)
+          utf8Encode(ivText),
+          keyText
         )
       )
     );
@@ -486,7 +512,8 @@
       aesCbcEncrypt(
         utf8Encode(JSON.stringify(payload)),
         utf8Encode(keyText),
-        utf8Encode(ivText)
+        utf8Encode(ivText),
+        keyText
       )
     );
   }
@@ -604,7 +631,7 @@
           if (String(module && module.moduleId) !== "XBAN01" || !Array.isArray(module.adverList)) return;
           var adCount = module.adverList.length;
           module.adverList = module.adverList.filter(function (adver) {
-            return JSON.stringify(adver).indexOf("签到") < 0;
+            return !containsKeyword(adver, "签到", 0);
           });
           if (module.adverList.length !== adCount) changed = true;
         });
@@ -1023,7 +1050,7 @@
           if (!Array.isArray(module.adverList)) return;
           var before = module.adverList.length;
           module.adverList = module.adverList.filter(function (adver) {
-            return JSON.stringify(adver).indexOf("签到") < 0;
+            return !containsKeyword(adver, "签到", 0);
           });
           if (module.adverList.length !== before) changed = true;
         });
@@ -1048,6 +1075,7 @@
     var adKeyRe = /adver|advert|splash|boot|welcome|guide|flash|screen|popup|float|suspension|market|poster|banner|toast|drops|activity/i;
     var flagKeyRe = /^(?:isShow|showFlag|adFlag|advertFlag|isAdvert|splashFlag|enableAd)$/i;
     var mediaKeyRe = /(?:imgUrl|imageUrl|picUrl|videoUrl|gifUrl|adUrl|advertUrl)/i;
+    var timeKeyRe = /^(?:showTime|waitTime|stayTime|displayTime|countDown|countdownTime|adTime|skipTime|welcomeTime|splashTime|bootTime|adDuration|splashDuration)$/i;
 
     function cleanObj(obj, depth) {
       if (!obj || typeof obj !== "object" || depth > 4) return;
@@ -1088,6 +1116,9 @@
             cleanObj(v, depth + 1);
           }
         } else if (flagKeyRe.test(k) && String(v) === "1") {
+          obj[k] = typeof v === "number" ? 0 : "0";
+          changed = true;
+        } else if (timeKeyRe.test(k) && v !== 0 && v !== "0" && v !== "" && v !== null) {
           obj[k] = typeof v === "number" ? 0 : "0";
           changed = true;
         } else if (mediaKeyRe.test(k) && typeof v === "string" && v !== "") {
