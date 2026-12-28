@@ -3,7 +3,7 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 去广告
-#!date = 2026-12-27 22:30
+#!date = 2026-12-28 09:15
 
 [Argument]
 app_cmcc = switch,true,tag=中国移动（10086）,desc=去除开屏广告、掉落广告、弹窗悬浮球、首页底栏推广及 139 广告接口
@@ -269,6 +269,8 @@ DOMAIN,cf-gl.qiezibenpao.com,REJECT
 DOMAIN,download1.szyqzckj.cn,REJECT
 DOMAIN-SUFFIX,wmzfylgdsz.com,REJECT
 DOMAIN,tr.byteurl.cn,REJECT
+DOMAIN,vc-brain-v6-lf.ndcpp.com,REJECT
+DOMAIN,datacollector-drcn.dt.hicloud.com,REJECT
 AND,((DOMAIN-KEYWORD,webcast),(DOMAIN-KEYWORD,-open),(DOMAIN-SUFFIX,douyin.com),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN-KEYWORD,webcast),(DOMAIN-KEYWORD,-ws-open),(DOMAIN-SUFFIX,douyin.com)),REJECT
 AND,((DOMAIN-KEYWORD,applog),(DOMAIN-SUFFIX,fqnovel.com)),REJECT
@@ -282,6 +284,8 @@ DOMAIN,report.meituan.com,REJECT
 DOMAIN-SUFFIX,dreport.meituan.net,REJECT
 DOMAIN,data-sdk-uuid-log.d.meituan.net,REJECT
 DOMAIN,maplocatesdksnapshot.d.meituan.net,REJECT
+DOMAIN,al-log.d.meituan.net,REJECT
+DOMAIN,metrics-picture.d.meituan.net,REJECT
 DOMAIN,catfront.dianping.com,REJECT
 DOMAIN,catdot.dianping.com,REJECT
 AND,((DOMAIN,swdlcdn.eastmoney.com),(PROTOCOL,QUIC)),REJECT
