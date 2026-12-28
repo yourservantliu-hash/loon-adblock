@@ -3,7 +3,7 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 去广告
-#!date = 2026-12-28 17:04
+#!date = 2026-12-28 17:06
 
 [Argument]
 app_cmcc = switch,true,tag=中国移动（10086）,desc=去除开屏广告、掉落广告、弹窗悬浮球、首页底栏推广及 139 广告接口
@@ -70,7 +70,8 @@ jiguang.coc.10086.cn = 127.0.0.1
 apm.app.coc.10086.cn = 127.0.0.1
 apm.clientaccess.10086.cn = 127.0.0.1
 dc.cmicapm.com = 127.0.0.1
-*.coc.10086.cn = server:119.29.29.29
+client.app.coc.10086.cn = server:119.29.29.29
+h.app.coc.10086.cn = server:119.29.29.29
 clientaccess.10086.cn = server:119.29.29.29
 app.10086.cn = server:119.29.29.29
 touch.10086.cn = server:119.29.29.29
