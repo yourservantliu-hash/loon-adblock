@@ -3,7 +3,7 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 去广告
-#!date = 2026-12-28 17:02
+#!date = 2026-12-28 17:04
 
 [Argument]
 app_cmcc = switch,true,tag=中国移动（10086）,desc=去除开屏广告、掉落广告、弹窗悬浮球、首页底栏推广及 139 广告接口
@@ -66,14 +66,14 @@ tmeadquic.y.qq.com = 127.0.0.1
 datacollector-drcn.dt.hicloud.com = 127.0.0.1
 sealine.youku.com = 127.0.0.1
 # > 锁定中国移动 14 秒短 TTL 接口至单一稳定 DNS（防止 223.5.5.5/路由器/119.29.29.29 在山东/洛阳/苏州/宁波多集群间跳变导致 ticketID 会话每 14s 失效重登卡顿 2.2s），并本地短路启动期高频极光/APM 探测
-*.coc.10086.cn = server:119.29.29.29
-clientaccess.10086.cn = server:119.29.29.29
-app.10086.cn = server:119.29.29.29
-touch.10086.cn = server:119.29.29.29
 jiguang.coc.10086.cn = 127.0.0.1
 apm.app.coc.10086.cn = 127.0.0.1
 apm.clientaccess.10086.cn = 127.0.0.1
 dc.cmicapm.com = 127.0.0.1
+*.coc.10086.cn = server:119.29.29.29
+clientaccess.10086.cn = server:119.29.29.29
+app.10086.cn = server:119.29.29.29
+touch.10086.cn = server:119.29.29.29
 
 [Rule]
 # > 必须直连放行的专项脚本目标（置顶优先，防外部或下方 REJECT 拦截导致脚本失效）
