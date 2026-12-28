@@ -1,21 +1,473 @@
-// 菜鸟裹裹首页净化脚本：仅清空下方 5 个营销图标的 items（保留上方蓝色底图与 4 个常用入口清晰显示，不触发客户端兜底）
-if (!$response || !$response.body) {
-  $done({});
-} else {
+/**
+ * cainiao-home-clean.js — 菜鸟裹裹全场景去广告、开屏主动禁播（消除 3s 空白倒计时）与首页图标精简引擎
+ * 统一接管所有 *-mtop.cainiao.com / cn-acs.m.cainiao.com / guide-acs.m.taobao.com 相关响应：
+ *   1. nbnetflow.ads (mshow / show / batch.show)：
+ *      - 对开屏坑位 553 主动注入官方 forbidSplashAdInfo.forbid="true"（而非返回空字典导致 3s 空白倒计时兜底）；
+ *      - 对竞价控制坑位 1789 / 1802 / 2643 下发 biddingSwitch="false"、isForbid="true"、clientBiddingEnabled="false"；
+ *      - 完整保留设置页（pitId 1329 / materialId 39017）与取件身份码，精准剥离弹窗、横幅与营销资源位。
+ *   2. e2e.engine.page.fetch / bff.engine.home.main：
+ *      - 保持用户定制首页布局：仅清空下方 5 个营销图标 items=[]（保留上方蓝底与 4 个核心入口，零兜底闪烁），剥离气泡与新人横幅；
+ *      - 清空首页 modalList 弹窗、搜索框推广词，净化“我的”页面热门活动/横幅/会员气泡/绿色回收卡片。
+ *   3. 寄件页、取件页、消息中心与订单详情页推广净化（完整融合替代旧版外部 cainiao.js，消除多规则冲突）。
+ */
+(() => {
+  "use strict";
+
+  if (typeof $response === "undefined" || !$response || !$response.body) {
+    $done({});
+    return;
+  }
+
+  const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
+  let obj;
   try {
-    const obj = JSON.parse($response.body);
-    const list = obj?.data?.data?.data?.operationList;
-    if (Array.isArray(list)) {
-      for (const item of list) {
-        if (item?.type === "icons" && item?.bizData && Array.isArray(item.bizData.items)) {
-          item.bizData.items = [];
+    obj = JSON.parse($response.body);
+  } catch (_) {
+    $done({});
+    return;
+  }
+  if (!obj || typeof obj !== "object") {
+    $done({});
+    return;
+  }
+
+  const BLACKLIST_PITS = new Set([
+    "10", "52", "177", "205", "328", "366", "369", "469", "481", "498",
+    "615", "616", "618", "629", "690", "727", "793", "894", "899", "954",
+    "958", "1018", "1028", "1137", "1140", "1162", "1235", "1273", "1275",
+    "1308", "1316", "1332", "1340", "1354", "1371", "1372", "1391", "1410",
+    "1428", "1431", "1471", "1498", "1524", "1525", "1555", "1562", "1638",
+    "1788", "1827", "1852", "1856", "1893", "1910", "1933", "1938", "2008",
+    "2069", "2090", "2114", "2115", "2117", "2121", "2125", "2163", "2166",
+    "2189", "2190", "2241", "2253", "2260", "2279", "2288", "2351", "2364",
+    "2373", "2415", "2461", "2466", "2467", "2468", "2485", "2491", "2506",
+    "2575", "2621", "2656", "2660", "2714", "2719", "2721", "2740", "2741",
+    "2748", "2756", "2781", "2787", "2788", "2794", "2823", "2832", "2833",
+  ]);
+
+  const TDWX_BLACKLIST_PITS = new Set([
+    "629", "690", "1140", "1235", "1471", "1852", "1856", "1933", "1938",
+    "2008", "2069", "2241", "2288", "2364", "2461", "2656", "2660", "2740",
+    "2741", "2748", "2787", "2788", "2794", "2823", "2832", "2833",
+  ]);
+
+  const FORBID_ITEM_Ids = new Set(["29338", "29339", "32103", "33927", "36649"]);
+  const FORBID_GROUP_IDS = new Set(["common_header_banner", "entertainment", "interests", "kuaishou_banner"]);
+  const GUOJIANG_PROMO_RE = /新人送裹酱|送裹酱|领取裹酱|领裹酱|裹酱待领取|\+\d+裹酱|今日过期/;
+  const STATIC_GJJF_ICON = "https://gw.alicdn.com/imgextra/i4/O1CN01qBWzQQ1uGAruk8xYt_!!6000000006009-2-tps-136-136.png";
+
+  function pitOf(item) {
+    if (!item || typeof item !== "object") return "";
+    if (item.pitId !== undefined && item.pitId !== null && String(item.pitId) !== "") {
+      return String(item.pitId);
+    }
+    if (typeof item.adUtArgs === "string" && item.adUtArgs) {
+      return item.adUtArgs.split("#")[0];
+    }
+    return "";
+  }
+
+  function isAdMaterial(item) {
+    if (!item || typeof item !== "object") return false;
+    if (FORBID_ITEM_Ids.has(String(item.id || ""))) return true;
+    if (item.pitTypeName === "bannerDTO") return true;
+    if (String(item.reportId || "").startsWith("guo_ld_banner")) return true;
+    const m = item.materialContentMapper;
+    if (!m || typeof m !== "object") return false;
+    if (
+      m.adItemDetail ||
+      (m.bgImg && m.advRecGmtModifiedTime) ||
+      FORBID_GROUP_IDS.has(String(m.group_id || "")) ||
+      m.bizType === "popup" ||
+      m.subBizType === "couponPopup" ||
+      m.subBizType === "venueMultiPool" ||
+      m.showType === "checkboxSelectAlert" ||
+      (m.alertMode !== null && m.alertMode !== undefined && m.alertMode !== false && m.alertMode !== "") ||
+      m.activityId === "feedsRedPacketActivity" ||
+      String(m.bannerAdsLogo || "") !== "" ||
+      String(m.dialogMainTitle || "") !== "" ||
+      m.eventName === "guojiang"
+    ) {
+      return true;
+    }
+    if (m.showInfo && typeof m.showInfo === "object") {
+      if (m.showInfo.rewardFloat != null || m.showInfo.rewardBottomFloatBar != null || m.showInfo.homeTopFloat != null) {
+        return true;
+      }
+    }
+    const textJoined = [m.title, m.subTitle, m.text, m.desc, m.tip, m.bubbleText, m.toast]
+      .filter((v) => v != null)
+      .map(String)
+      .join(" ");
+    return GUOJIANG_PROMO_RE.test(textJoined);
+  }
+
+  function buildForbidSplashArray(arr) {
+    const kept = [];
+    let hasForbidObj = false;
+    if (Array.isArray(arr)) {
+      for (const item of arr) {
+        if (!item || typeof item !== "object" || !item.materialContentMapper || typeof item.materialContentMapper !== "object") {
+          continue;
+        }
+        const m = item.materialContentMapper;
+        if (m.forbidSplashAdInfo && typeof m.forbidSplashAdInfo === "object") {
+          m.forbidSplashAdInfo.forbid = "true";
+          hasForbidObj = true;
+          kept.push(item);
+        } else if (m.adxContentTag === "invalid_preloaded_ads") {
+          kept.push(item);
         }
       }
-      $done({ body: JSON.stringify(obj) });
-    } else {
-      $done({});
     }
-  } catch (e) {
+    if (!hasForbidObj) {
+      kept.push({
+        id: "69791",
+        pitId: "553",
+        materialContentMapper: {
+          forbidSplashAdInfo: {
+            reason: null,
+            forbid: "true",
+            class: "com.cainiao.adx.api.domain.response.ForbidSplashAdInfo",
+          },
+        },
+      });
+    }
+    return kept;
+  }
+
+  function cleanNbSlotArray(slotKey, arr) {
+    if (!Array.isArray(arr)) return arr;
+    if (slotKey === "1329") return arr;
+    if (slotKey === "553") return buildForbidSplashArray(arr);
+    if (slotKey === "1789") {
+      for (const it of arr) {
+        if (it && typeof it === "object" && it.materialContentMapper && typeof it.materialContentMapper === "object") {
+          it.materialContentMapper.biddingSwitch = "false";
+        }
+      }
+      return arr;
+    }
+    if (slotKey === "1802") {
+      for (const it of arr) {
+        if (it && typeof it === "object" && it.materialContentMapper && typeof it.materialContentMapper === "object") {
+          it.materialContentMapper.isForbid = "true";
+        }
+      }
+      return arr;
+    }
+    if (slotKey === "2643") {
+      for (const it of arr) {
+        if (it && typeof it === "object" && it.materialContentMapper && typeof it.materialContentMapper === "object") {
+          it.materialContentMapper.clientBiddingEnabled = "false";
+        }
+      }
+      return arr;
+    }
+    if (BLACKLIST_PITS.has(slotKey)) return [];
+    const filtered = arr.filter((it) => {
+      if (!it || typeof it !== "object") return true;
+      const p = pitOf(it);
+      if (p === "1329" || String(it.materialId || "") === "39017") return true;
+      if (BLACKLIST_PITS.has(p)) return false;
+      return !isAdMaterial(it);
+    });
+    for (const it of filtered) {
+      if (it?.materialContentMapper?.show_tips_content) {
+        it.materialContentMapper.show_tips_content = "";
+      }
+    }
+    return filtered;
+  }
+
+  function handleNbnetflowAds() {
+    const apiName = String(obj.api || "");
+    if (apiName.startsWith("mtop.cainiao.guoguo.nbnetflow.ads.index") || url.includes("nbnetflow.ads.index")) {
+      obj.data = { result: [] };
+      return true;
+    }
+    if (!obj.data || typeof obj.data !== "object") return false;
+
+    if (Array.isArray(obj.data.result)) {
+      if (obj.data.result.length === 0) return false;
+      const first = obj.data.result[0];
+      const p0 = pitOf(first);
+      if (p0 === "1329" || String(first?.materialId || "") === "39017") return false;
+      obj.data.result = cleanNbSlotArray(p0, obj.data.result);
+      return true;
+    }
+
+    let touched = false;
+    for (const key of Object.keys(obj.data)) {
+      const slot = key.split("#")[0];
+      if (Array.isArray(obj.data[key])) {
+        obj.data[key] = cleanNbSlotArray(slot, obj.data[key]);
+        touched = true;
+      } else if (BLACKLIST_PITS.has(slot)) {
+        delete obj.data[key];
+        touched = true;
+      }
+    }
+    // 若 mshow 批量接口未下发 553 槽位但含开屏请求上下文，保留已处理结果
+    return touched;
+  }
+
+  function handleTdwxAds() {
+    if (!Array.isArray(obj?.data?.result) || obj.data.result.length === 0) return false;
+    const p0 = pitOf(obj.data.result[0]);
+    if (p0 === "2834") return false;
+    if (p0 === "1781") {
+      for (const it of obj.data.result) {
+        if (it?.materialContentMapper && typeof it.materialContentMapper === "object" && it.materialContentMapper.tagName) {
+          it.materialContentMapper.tagName = "";
+        }
+      }
+      return true;
+    }
+    if (TDWX_BLACKLIST_PITS.has(p0)) {
+      obj.data.result = [];
+      return true;
+    }
+    obj.data.result = obj.data.result.filter((it) => {
+      if (!it || typeof it !== "object") return true;
+      const p = pitOf(it);
+      return !TDWX_BLACKLIST_PITS.has(p) && !isAdMaterial(it);
+    });
+    return true;
+  }
+
+  function cleanGjjfIcon(item) {
+    if (!item || typeof item !== "object" || !item.materialContentMapper || typeof item.materialContentMapper !== "object") {
+      return item;
+    }
+    const m = item.materialContentMapper;
+    const k = String(m.key || "").toLowerCase();
+    const t = String(m.title || "");
+    if (k === "gjjf" || /^裹酱(积分)?$/.test(t)) {
+      delete m.lottieUrl;
+      delete m.apngUrl;
+      delete m.dynamicIcon;
+      delete m.gifUrl;
+      if ("imageUrl" in m) m.imageUrl = STATIC_GJJF_ICON;
+      if ("icon" in m) m.icon = STATIC_GJJF_ICON;
+    }
+    return item;
+  }
+
+  function handleE2ePageFetch() {
+    const root = obj?.data?.data;
+    if (!root) return false;
+    let changed = false;
+
+    // 2025/2026 数组协议结构（pageId=1100 mergeV2 等）
+    if (Array.isArray(root)) {
+      const dropTypes = new Set(["banner_area_2025", "new_user_award_2025"]);
+      const dropKeys = new Set(["todo", "newcomer"]);
+      const next = [];
+      for (const sec of root) {
+        if (sec && typeof sec === "object") {
+          const secKey = String(sec.key || "");
+          const cfgType = String(sec?.config?.type || "");
+          if (dropKeys.has(secKey) || dropTypes.has(cfgType)) {
+            changed = true;
+            continue;
+          }
+          if ((secKey === "header" || cfgType === "search_2025") && Array.isArray(sec?.data?.search?.data?.data?.items)) {
+            if (sec.data.search.data.data.items.length > 0) {
+              sec.data.search.data.data.items = [];
+              changed = true;
+            }
+          } else if ((secKey === "app" || cfgType === "icons_2025") && sec.data && typeof sec.data === "object") {
+            if (Array.isArray(sec?.data?.bubble?.data?.data?.items) && sec.data.bubble.data.data.items.length > 0) {
+              sec.data.bubble.data.data.items = [];
+              changed = true;
+            }
+            // 清空下方 5 个营销图标入口，保留顶部蓝底 4 个核心金刚区入口
+            if (Array.isArray(sec?.data?.icon?.data?.data?.items) && sec.data.icon.data.data.items.length > 0) {
+              sec.data.icon.data.data.items = [];
+              changed = true;
+            } else if (Array.isArray(sec?.data?.icon?.data?.data?.items)) {
+              sec.data.icon.data.data.items = sec.data.icon.data.data.items.map(cleanGjjfIcon);
+            }
+          }
+        }
+        next.push(sec);
+      }
+      obj.data.data = next;
+      return changed;
+    }
+
+    // 对象协议结构（经典首页 operationList + 弹窗 modalList + 我的页）
+    if (typeof root === "object") {
+      if (Array.isArray(root?.modalList?.data?.data?.items) && root.modalList.data.data.items.length > 0) {
+        root.modalList.data.data.items = [];
+        changed = true;
+      }
+      if (root.data && typeof root.data === "object") {
+        if (Array.isArray(root.data?.mainSearch?.bizData?.searchContents) && root.data.mainSearch.bizData.searchContents.length > 0) {
+          root.data.mainSearch.bizData.searchContents = [];
+          changed = true;
+        }
+        if (Array.isArray(root.data.operationList)) {
+          const kept = [];
+          for (const item of root.data.operationList) {
+            if (!item || typeof item !== "object") {
+              kept.push(item);
+              continue;
+            }
+            if (item.type === "new_user_award" || item.type === "banner_area") {
+              changed = true;
+              continue;
+            }
+            // 用户偏好：仅清空下方 5 个营销图标的 items 数组，保留上方蓝底 4 个常用入口且不触发客户端兜底
+            if (item.type === "icons" && item.bizData && Array.isArray(item.bizData.items)) {
+              item.bizData.items = [];
+              changed = true;
+            } else if (item.type === "kingkong" && item.bizData && Array.isArray(item.bizData.items)) {
+              for (const k of item.bizData.items) {
+                if (k && typeof k === "object" && ("bubbleText" in k || "bubbleAdUtArgs" in k || "rightIcon" in k)) {
+                  delete k.bubbleText;
+                  delete k.bubbleAdUtArgs;
+                  k.rightIcon = null;
+                  changed = true;
+                }
+              }
+            }
+            kept.push(item);
+          }
+          root.data.operationList = kept;
+        }
+        for (const bk of ["banner", "banners", "bannerList", "adBanner", "homeBanner", "todo", "newcomer"]) {
+          if (bk in root.data) {
+            delete root.data[bk];
+            changed = true;
+          }
+        }
+      }
+      // “我的”页面（含 header & order 或 page.fetch.cn 顶层营销字段）
+      if ("header" in root && "order" in root) {
+        root.activity = { data: {} };
+        root.banner = { data: { data: { items: [] } } };
+        if (root?.wallet?.data?.data && typeof root.wallet.data.data === "object" && "green" in root.wallet.data.data) {
+          delete root.wallet.data.data.green;
+        }
+        if (root?.vip?.data?.data && typeof root.vip.data.data === "object") {
+          if (Array.isArray(root.vip.data.data.cardShowItems)) root.vip.data.data.cardShowItems = [];
+          if (Array.isArray(root.vip.data.data.memberGrowthValueBubbles)) root.vip.data.data.memberGrowthValueBubbles = [];
+        }
+        changed = true;
+      } else if (url.includes("page.fetch.cn")) {
+        for (const k of ["banner", "activity", "vip", "asset"]) {
+          if (k in root) {
+            delete root[k];
+            changed = true;
+          }
+        }
+      }
+    }
+    return changed;
+  }
+
+  function handleLegacyEndpoints() {
+    if (url.includes("mtop.cainiao.nbpresentation.pickup.empty.page.get")) {
+      const ggContent = obj?.data?.result?.content;
+      if (Array.isArray(ggContent?.middle)) {
+        const drop = new Set([
+          "guoguo_pickup_empty_page_relation_add",
+          "guoguo_pickup_helper_feedback",
+          "guoguo_pickup_helper_tip_view",
+        ]);
+        ggContent.middle = ggContent.middle.filter((i) => !drop.has(i?.template?.name));
+        return true;
+      }
+      return false;
+    }
+    if (url.includes("mtop.cainiao.nbpresentation.protocol.homepage.get")) {
+      const list = obj?.data?.result?.dataList;
+      if (!Array.isArray(list)) return false;
+      obj.data.result.dataList = list.filter((it) => {
+        const t = String(it?.type || "");
+        if (t.includes("banner_area") || t.includes("promotion") || t === "big_banner_area_v870" || t === "todo_list_v860") {
+          return false;
+        }
+        if (t.includes("kingkong") && Array.isArray(it?.bizData?.items)) {
+          for (const k of it.bizData.items) {
+            if (k && typeof k === "object") {
+              k.rightIcon = null;
+              k.bubbleText = null;
+            }
+          }
+        } else if (t.includes("icons_scroll") && it?.bizData && Array.isArray(it.bizData.items)) {
+          it.bizData.items = [];
+        }
+        return true;
+      });
+      return true;
+    }
+    if (url.includes("mtop.nbfriend.message.conversation.list")) {
+      if (Array.isArray(obj?.data?.data)) {
+        obj.data.data = obj.data.data.filter((i) => String(i?.conversationId || "").includes("logistic_message"));
+        return true;
+      }
+      return false;
+    }
+    if (url.includes("mtop.cainiao.tdbuyer.cvr.user.strategy")) {
+      const comps = obj?.data?.components;
+      if (!Array.isArray(comps)) return false;
+      for (const c of comps) {
+        if (!c || typeof c !== "object") continue;
+        if (c.key === "topBanner" || c.key === "middleBanner" || c.key === "pit") {
+          c.visible = "hidden";
+          if (c.key === "pit" && c.config && typeof c.config === "object") {
+            for (const ck of Object.keys(c.config)) {
+              if (c.config[ck] && typeof c.config[ck] === "object") c.config[ck].visible = "hidden";
+            }
+          }
+        } else if (c.key === "serviceItem" && c.config && typeof c.config === "object") {
+          c.config.exaltedCornerTag = "hide";
+        } else if (c.key === "estimateBar" && c.config && typeof c.config === "object") {
+          delete c.config.strategy;
+        } else if (c.key === "discount" && c.config && typeof c.config === "object") {
+          c.config.newbieDiscount = false;
+        }
+      }
+      return true;
+    }
+    if (url.includes("mtop.cainiao.lde.detail.ordercode.mailno.rescode.get")) {
+      const bodyArr = obj?.data?.uiProtocolData?.body;
+      if (!Array.isArray(bodyArr)) return false;
+      let hit = false;
+      for (const b of bodyArr) {
+        if (!Array.isArray(b?.group)) continue;
+        for (const g of b.group) {
+          if (g?.data?.labelText && typeof g.data.labelText === "object") {
+            const s = JSON.stringify(g.data.labelText);
+            if (s.includes("旧物回收") || s.includes("旧衣回收") || s.includes("cainiao-huishou")) {
+              delete g.data.labelText;
+              hit = true;
+            }
+          }
+        }
+      }
+      return hit;
+    }
+    return false;
+  }
+
+  let modified = false;
+  if (url.includes("nbnetflow.ads")) {
+    modified = handleNbnetflowAds();
+  } else if (url.includes("tdwxgateway.ads.show")) {
+    modified = handleTdwxAds();
+  } else if (url.includes("e2e.engine.page.fetch") || url.includes("bff.engine.home.main")) {
+    modified = handleE2ePageFetch();
+  } else {
+    modified = handleLegacyEndpoints();
+  }
+
+  if (modified) {
+    $done({ body: JSON.stringify(obj) });
+  } else {
     $done({});
   }
-}
+})();
