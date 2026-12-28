@@ -3,7 +3,7 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 去广告
-#!date = 2026-12-28 09:15
+#!date = 2026-12-28 11:20
 
 [Argument]
 app_cmcc = switch,true,tag=中国移动（10086）,desc=去除开屏广告、掉落广告、弹窗悬浮球、首页底栏推广及 139 广告接口
@@ -39,6 +39,13 @@ app_rili = switch,true,tag=中华万年历,desc=去除语音房/运势/居家流
 app_meiyou = switch,true,tag=美柚,desc=去除开屏广告与启动页配置
 app_pangle = switch,true,tag=穿山甲 / 字节通用广告,desc=拦截跨多款 App 触发的穿山甲 Pangle 直播与静态广告资源
 app_httpdns = switch,true,tag=防 DNS 劫持（HTTPDNS）,desc=拦截常见 App 绕过代理的 HTTPDNS 配置请求
+
+[Host]
+# > 阻断美数 1RTB 广告 SDK 获取 Fake-IP 后通过裸 IP 拼接 URL 穿透本地 HTTP 代理
+sdk.1rtb.net = 127.0.0.1
+*.1rtb.net = 127.0.0.1
+ssp.1rtb.com = 127.0.0.1
+*.1rtb.com = 127.0.0.1
 
 [Rule]
 # > 必须直连放行的专项脚本目标（置顶优先，防外部或下方 REJECT 拦截导致脚本失效）
@@ -238,6 +245,9 @@ DOMAIN-SUFFIX,appsflyersdk.com,REJECT
 DOMAIN-SUFFIX,miaozhen.com,REJECT
 DOMAIN,adx.liangyuji.com,REJECT
 DOMAIN-SUFFIX,1rtb.net,REJECT
+DOMAIN-SUFFIX,1rtb.com,REJECT
+IP-CIDR,106.75.39.16/30,REJECT,no-resolve
+URL-REGEX,"^https?:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?::\d+)?\/sdk\/req_ad\?",REJECT
 DOMAIN,sdk-log.partner.sm.cn,REJECT
 DOMAIN-SUFFIX,xinqiucc.com,REJECT
 DOMAIN-SUFFIX,tianwenca.com,REJECT
@@ -275,6 +285,8 @@ AND,((DOMAIN-KEYWORD,webcast),(DOMAIN-KEYWORD,-open),(DOMAIN-SUFFIX,douyin.com),
 AND,((DOMAIN-KEYWORD,webcast),(DOMAIN-KEYWORD,-ws-open),(DOMAIN-SUFFIX,douyin.com)),REJECT
 AND,((DOMAIN-KEYWORD,applog),(DOMAIN-SUFFIX,fqnovel.com)),REJECT
 AND,((DOMAIN-KEYWORD,mon),(DOMAIN-KEYWORD,-misc),(DOMAIN-SUFFIX,fqnovel.com)),REJECT
+DOMAIN,impdsp.meituan.com,REJECT
+DOMAIN,clickdsp.meituan.com,REJECT
 DOMAIN,mgm.meituan.com,REJECT
 DOMAIN,market-fin.meituan.com,REJECT
 DOMAIN,game.meituan.com,REJECT
@@ -446,6 +458,7 @@ request if ${app_189} == true && ${url} ~= /^https?:\/\/zt-app\.go189\.cn\/zt-ap
 request if ${app_189} == true && ${url} ~= /^https?:\/\/appkefu\.189\.cn(?::\d+)?\/query\/myWallet\//i then reject_dict(200)
 
 # > 自建漏网专项重写（网易云 xeapi / 汽水 v2 / 彩云 / 微信 / 头条 / 航旅 / 东财 / 美柚 / 菜鸟 / 京东 / 高德 / 12306）
+request if ${url} ~= /^https?:\/\/(?:\d+(?:\.\d+){3}|[^\/]*1rtb\.(?:net|com))(?::\d+)?\/sdk\/req_ad(?:\?|$)/i then reject(404)
 request if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/xeapi\/(ocpc\/)?ad\//i then reject(200)
 request if ${app_netease} == true && ${url} ~= /^http:\/\/\d+(?:\.\d+){3}(?::\d+)?\/x?e?api\/(ocpc\/)?ad\//i then reject(200)
 request if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/xeapi\/(?:ios\/version|idfa\/upload|mlivestream\/|link\/position\/show\/strategy|link\/scene\/show\/resource|delivery\/(batch-)?deliver|v1\/content\/exposure\/comment\/banner\/)/i then reject_dict(200)
