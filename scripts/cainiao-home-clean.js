@@ -27,10 +27,13 @@
     "2748", "2756", "2781", "2787", "2788", "2794", "2823", "2832", "2833",
   ]);
 
+  // 严格白名单机制：nbnetflow.ads 体系中仅 1329（我的/设置页列表，materialId=39017）与 1287（设置页子项）为正常功能配置，
+  // 其余所有坑位（除 553/555 开屏禁播指令与 1789/1802/2643 竞价关闭开关外）一律清空，彻底封死未知坑位（如 555 预加载开屏）写入磁盘缓存！
+  const WHITELIST_FUNC_PITS = new Set(["1329", "1287"]);
+
   const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
 
-  // 请求阶段（0ms 本地短路）：针对长时间未打开冷启动时的开屏竞价请求（Header: nbnetflow-pit: 553）及纯黑名单单坑位请求，
-  // 直接在本地秒回官方 ForbidSplashAdInfo / 空结果，免去上传 22KB 竞价 Token 与等待阿里服务端 750ms+ DSP 实时竞价的耗时！
+  // 请求阶段（0ms 本地短路）：针对开屏竞价请求（553/555）及所有非白名单广告单坑位请求，直接在本地秒回
   if (typeof $response === "undefined") {
     const hdrs = (typeof $request !== "undefined" && $request && $request.headers && typeof $request.headers === "object")
       ? $request.headers
@@ -57,7 +60,7 @@
     const apiMatch = url.match(/\/(?:gw|h5)\/(mtop\.[a-z0-9._]+)\//i);
     const apiName = apiMatch && apiMatch[1] ? apiMatch[1] : "mtop.cainiao.guoguo.nbnetflow.ads.show.cn";
 
-    if (reqPit === "553") {
+    if (reqPit === "553" || reqPit === "555") {
       $done({
         response: {
           status: 200,
@@ -72,8 +75,9 @@
               result: [
                 {
                   id: "69791",
-                  pitId: "553",
+                  pitId: reqPit,
                   materialContentMapper: {
+                    adxContentTag: "invalid_preloaded_ads",
                     forbidSplashAdInfo: {
                       reason: null,
                       forbid: "true",
@@ -91,7 +95,7 @@
       return;
     }
 
-    if (reqPit && reqPit !== "1329" && BLACKLIST_PITS.has(reqPit)) {
+    if (reqPit && !WHITELIST_FUNC_PITS.has(reqPit)) {
       $done({
         response: {
           status: 200,
@@ -189,74 +193,41 @@
     return GUOJIANG_PROMO_RE.test(textJoined);
   }
 
-  function buildForbidSplashArray(arr) {
-    const kept = [];
-    let hasForbidObj = false;
-    if (Array.isArray(arr)) {
-      for (const item of arr) {
-        if (!item || typeof item !== "object" || !item.materialContentMapper || typeof item.materialContentMapper !== "object") {
-          continue;
-        }
-        const m = item.materialContentMapper;
-        if (m.forbidSplashAdInfo && typeof m.forbidSplashAdInfo === "object") {
-          m.forbidSplashAdInfo.forbid = "true";
-          hasForbidObj = true;
-          kept.push(item);
-        } else if (m.adxContentTag === "invalid_preloaded_ads") {
-          kept.push(item);
-        }
-      }
-    }
-    if (!hasForbidObj) {
-      kept.push({
+  function buildForbidSplashArray(pitKey) {
+    return [
+      {
         id: "69791",
-        pitId: "553",
+        pitId: String(pitKey || "553"),
         materialContentMapper: {
+          adxContentTag: "invalid_preloaded_ads",
           forbidSplashAdInfo: {
             reason: null,
             forbid: "true",
             class: "com.cainiao.adx.api.domain.response.ForbidSplashAdInfo",
           },
         },
-      });
-    }
-    return kept;
+      },
+    ];
   }
 
   function cleanNbSlotArray(slotKey, arr) {
-    if (!Array.isArray(arr)) return arr;
-    if (slotKey === "1329") return arr;
-    if (slotKey === "553") return buildForbidSplashArray(arr);
+    if (!Array.isArray(arr)) return [];
+    if (slotKey === "553" || slotKey === "555") return buildForbidSplashArray(slotKey);
     if (slotKey === "1789") {
-      for (const it of arr) {
-        if (it && typeof it === "object" && it.materialContentMapper && typeof it.materialContentMapper === "object") {
-          it.materialContentMapper.biddingSwitch = "false";
-        }
-      }
-      return arr;
+      return [{ pitId: "1789", materialContentMapper: { biddingSwitch: "false" } }];
     }
     if (slotKey === "1802") {
-      for (const it of arr) {
-        if (it && typeof it === "object" && it.materialContentMapper && typeof it.materialContentMapper === "object") {
-          it.materialContentMapper.isForbid = "true";
-        }
-      }
-      return arr;
+      return [{ pitId: "1802", materialContentMapper: { isForbid: "true" } }];
     }
     if (slotKey === "2643") {
-      for (const it of arr) {
-        if (it && typeof it === "object" && it.materialContentMapper && typeof it.materialContentMapper === "object") {
-          it.materialContentMapper.clientBiddingEnabled = "false";
-        }
-      }
-      return arr;
+      return [{ pitId: "2643", materialContentMapper: { clientBiddingEnabled: "false" } }];
     }
-    if (BLACKLIST_PITS.has(slotKey)) return [];
+    // 严格白名单：仅放行设置页 / 我的页正常菜单项（1329 / 1287 / materialId=39017），其余所有 mshow / batch.show 预加载与营销槽位一律置空！
     const filtered = arr.filter((it) => {
-      if (!it || typeof it !== "object") return true;
-      const p = pitOf(it);
-      if (p === "1329" || String(it.materialId || "") === "39017") return true;
-      if (BLACKLIST_PITS.has(p)) return false;
+      if (!it || typeof it !== "object") return false;
+      const p = pitOf(it) || slotKey;
+      const isFuncWhitelisted = WHITELIST_FUNC_PITS.has(p) || String(it.materialId || "") === "39017";
+      if (!isFuncWhitelisted) return false;
       return !isAdMaterial(it);
     });
     for (const it of filtered) {
@@ -279,7 +250,6 @@
       if (obj.data.result.length === 0) return false;
       const first = obj.data.result[0];
       const p0 = pitOf(first);
-      if (p0 === "1329" || String(first?.materialId || "") === "39017") return false;
       obj.data.result = cleanNbSlotArray(p0, obj.data.result);
       return true;
     }
@@ -288,14 +258,18 @@
     for (const key of Object.keys(obj.data)) {
       const slot = key.split("#")[0];
       if (Array.isArray(obj.data[key])) {
-        obj.data[key] = cleanNbSlotArray(slot, obj.data[key]);
+        const cleaned = cleanNbSlotArray(slot, obj.data[key]);
+        if (cleaned.length > 0 || slot === "553" || slot === "555") {
+          obj.data[key] = cleaned;
+        } else {
+          obj.data[key] = [];
+        }
         touched = true;
-      } else if (BLACKLIST_PITS.has(slot)) {
+      } else {
         delete obj.data[key];
         touched = true;
       }
     }
-    // 若 mshow 批量接口未下发 553 槽位但含开屏请求上下文，保留已处理结果
     return touched;
   }
 

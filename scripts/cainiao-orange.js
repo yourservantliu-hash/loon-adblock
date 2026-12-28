@@ -1,29 +1,65 @@
 /**
- * cainiao-orange.js — 菜鸟裹裹（appKey: 23050476）Orange 云控开屏与竞价 SDK 禁用脚本
+ * cainiao-orange.js — 菜鸟裹裹（appKey: 23050476）Orange 云控开屏、预加载与竞价 SDK 根源禁用脚本
  * 仅对菜鸟 appKey=23050476 生效，不影响淘宝/闲鱼/支付宝。
- * 作用：
- *   1. 响应阶段拦截 dorangesource.alicdn.com/im*.json 云控索引，将 launch_splash / HomeBirdMarketing / accs
- *      指向虚拟配置 cncfg_*.json 并写入精确 RFC 1321 MD5 摘要；
- *   2. 请求阶段拦截 dorangesource.alicdn.com/cncfg_*.json，本地秒回 RTB_timeout=0、禁用穿山甲(CSJ)与优量汇(YLH)开屏 SDK。
+ * 核心机制：
+ *   1. 响应阶段拦截 dorangesource.alicdn.com/im*.json 云控索引：
+ *      - 取 entry.version 与全部 candidates[*].version 的最大版本号（修复顶层 2023 < 候选 2026 导致客户端忽略更新的漏洞），向上递增确保高于本地缓存；
+ *      - 移除 contentMd5 校验字段并写入虚拟配置精确 RFC 1321 文件 MD5 摘要，保持官方 HIGH_INIT 同步启动加载级别与真实命名空间 ID；
+ *   2. 请求阶段拦截 dorangesource.alicdn.com/cncfg_*.json，本地秒回：
+ *      - launch_splash：官方免广告白名单 UID + RTB_timeout=0 + 禁用穿山甲(CSJ)/优量汇(YLH) + 展示间隔 999999999s；
+ *      - ad_pit_mtop_opt_group / cainiao_ads / HomeBirdMarketing / accs：关闭广告合并预取与大促营销开关。
  */
 (() => {
   "use strict";
 
   const CN_APP_KEY = "23050476";
-  const META_STORE_KEY = "tianshu.cainiao.orange.v1";
-  const FALLBACK_VERSION = "2120261228120000000";
-  const FIXED_CREATE_TIME = "1711418746773";
+  const META_STORE_KEY = "tianshu.cainiao.orange.v2";
+  const FALLBACK_VERSION = "2120261228150000000";
   const MAX_INT64_STR = "9223372036854775807";
-  const VERSION_BUMP_DELTA = 98000;
+  const VERSION_BUMP_DELTA = 100000000;
 
-  const NS_TO_FILE = Object.freeze({
-    launch_splash: "cncfg_splash.json",
-    HomeBirdMarketing: "cncfg_hbm.json",
-    accs: "cncfg_accs.json",
+  const NS_SPEC = Object.freeze({
+    launch_splash: {
+      file: "cncfg_splash.json",
+      id: "a1861493f840467490cd0d02c8019ebf",
+      indexLevel: "HIGH",
+      fileLevel: "HIGH_INIT",
+      createTime: "1797474610446",
+    },
+    ad_pit_mtop_opt_group: {
+      file: "cncfg_adopt.json",
+      id: "92c0982f1dd143638ba4de80d7c2b604",
+      indexLevel: "HIGH",
+      fileLevel: "HIGH",
+      createTime: "1797504858689",
+    },
+    cainiao_ads: {
+      file: "cncfg_cnads.json",
+      id: "2589c02b6fdd454386d8c94450656420",
+      indexLevel: "HIGH",
+      fileLevel: "HIGH",
+      createTime: "1730943619996",
+    },
+    HomeBirdMarketing: {
+      file: "cncfg_hbm.json",
+      id: "abdfb057d2b644e993844c4f01359dbb",
+      indexLevel: "HIGH",
+      fileLevel: "HIGH",
+      createTime: "1477882740217",
+    },
+    accs: {
+      file: "cncfg_accs.json",
+      id: "1f691aeaf71b4b4d84c8932127de0342",
+      indexLevel: "HIGH",
+      fileLevel: "HIGH_INIT",
+      createTime: "1651982247715",
+    },
   });
 
   const FILE_TO_NS = Object.freeze({
     "cncfg_splash.json": "launch_splash",
+    "cncfg_adopt.json": "ad_pit_mtop_opt_group",
+    "cncfg_cnads.json": "cainiao_ads",
     "cncfg_hbm.json": "HomeBirdMarketing",
     "cncfg_accs.json": "accs",
   });
@@ -33,8 +69,8 @@
       RTB_timeout_in_millisecond: "0",
       ad_shake_range: "999",
       ad_slide_distance: "9999",
-      block_ads_user_ids: "[]",
-      block_splash_ads_by_call_app_values: "[]",
+      block_ads_user_ids: '["48686860"]',
+      block_splash_ads_by_call_app_values: '["74727565","7363616e","41645f616c"]',
       dismiss_button_position: "2",
       dual_side_trigger_angle_threshold_x: "999",
       dual_side_trigger_angle_threshold_y: "999",
@@ -54,6 +90,24 @@
       trigger_angle_threshold_x: "999",
       trigger_angle_threshold_y: "999",
       trigger_angle_threshold_z: "999",
+    },
+    ad_pit_mtop_opt_group: {
+      ad_combine_black_list: "[]",
+      main_switch: "false",
+      mtop_merge_wait_time: "0",
+      queue_count: "0",
+      queue_wait_time: "0",
+      statistics_merge_mtop_switch: "false",
+    },
+    cainiao_ads: {
+      ad_center_sceneIds: "",
+      ignoreDuplicationSources: "[]",
+      is_delay_send_ad_request: "true",
+      prefetch_inverse_index: "0",
+      rp_show_index: "999",
+      similarRecommendEnabledPitIds: "[]",
+      single_rp_show_index: "999",
+      use_recommend_new_api: "false",
     },
     HomeBirdMarketing: {
       double11HRG: '{"hasActivity":false}',
@@ -172,6 +226,14 @@
     return wordToHexLE(h0) + wordToHexLE(h1) + wordToHexLE(h2) + wordToHexLE(h3);
   }
 
+  function compareDigitStrings(aRaw, bRaw) {
+    const a = String(aRaw || "").replace(/^0+/, "") || "0";
+    const b = String(bRaw || "").replace(/^0+/, "") || "0";
+    if (a.length !== b.length) return a.length > b.length ? 1 : -1;
+    if (a === b) return 0;
+    return a > b ? 1 : -1;
+  }
+
   function addDigitString(numStr, delta) {
     let carry = delta;
     const out = [];
@@ -188,30 +250,44 @@
   }
 
   function isWithinInt64(numStr) {
-    const trimmed = numStr.replace(/^0+/, "") || "0";
-    if (trimmed.length !== MAX_INT64_STR.length) return trimmed.length < MAX_INT64_STR.length;
-    return trimmed <= MAX_INT64_STR;
+    return compareDigitStrings(numStr, MAX_INT64_STR) <= 0;
   }
 
-  function resolveBumpedVersion(rawVersion) {
-    const base = rawVersion === undefined || rawVersion === null ? "" : String(rawVersion).trim();
-    if (!/^\d+$/.test(base)) return FALLBACK_VERSION;
-    const bumped = addDigitString(base, VERSION_BUMP_DELTA);
-    return isWithinInt64(bumped) ? bumped : base;
+  function bumpMaxVersion(entry) {
+    let maxVer = "";
+    const pool = [entry.version];
+    if (Array.isArray(entry.candidates)) {
+      for (const c of entry.candidates) {
+        if (c && c.version != null) pool.push(c.version);
+      }
+    }
+    for (const raw of pool) {
+      const s = raw === undefined || raw === null ? "" : String(raw).trim();
+      if (/^\d+$/.test(s)) {
+        if (!maxVer || compareDigitStrings(s, maxVer) > 0) {
+          maxVer = s;
+        }
+      }
+    }
+    if (!maxVer) return FALLBACK_VERSION;
+    const bumped = addDigitString(maxVer, VERSION_BUMP_DELTA);
+    return isWithinInt64(bumped) ? bumped : maxVer;
   }
 
-  function buildConfigJson(nsName, fileName, version, loadLevel) {
+  function buildConfigJson(nsName, fileName, version) {
     const content = ORANGE_OVERRIDES[nsName];
-    if (!content) return null;
+    const spec = NS_SPEC[nsName];
+    if (!content || !spec) return null;
     return JSON.stringify({
       appKey: CN_APP_KEY,
       appVersion: "*",
       content: content,
-      createTime: FIXED_CREATE_TIME,
-      id: calcMd5Hex(nsName),
-      loadLevel: loadLevel || "HIGH",
+      createTime: spec.createTime,
+      id: spec.id,
+      loadLevel: spec.fileLevel,
       name: nsName,
       resourceId: fileName,
+      scenes: {},
       type: "STANDARD",
       version: String(version || FALLBACK_VERSION),
     });
@@ -242,8 +318,7 @@
       return;
     }
     const ver = (meta && meta.ver) || FALLBACK_VERSION;
-    const level = (meta && meta.level) || "HIGH";
-    const body = buildConfigJson(nsName, fileName, ver, level);
+    const body = buildConfigJson(nsName, fileName, ver);
     if (!body) {
       $done({});
       return;
@@ -252,7 +327,7 @@
       response: {
         status: 200,
         headers: {
-          "Content-Type": "application/json; charset=utf-8",
+          "Content-Type": "application/json;charset=UTF-8",
           "Cache-Control": "no-store",
         },
         body: body,
@@ -284,20 +359,28 @@
     for (let i = 0; i < doc.mergedNamespaces.length; i += 1) {
       const entry = doc.mergedNamespaces[i];
       if (!entry || typeof entry !== "object") continue;
-      const fileName = NS_TO_FILE[entry.name];
-      if (!fileName) continue;
+      const spec = NS_SPEC[entry.name];
+      if (!spec) continue;
 
-      const ver = resolveBumpedVersion(entry.version);
-      entry.version = ver;
-      entry.loadLevel = "HIGH";
-      entry.highLazy = 0;
-      const payload = buildConfigJson(entry.name, fileName, ver, "HIGH");
+      const fileName = spec.file;
+      const ver = bumpMaxVersion(entry);
+      const payload = buildConfigJson(entry.name, fileName, ver);
       if (!payload) continue;
 
       const digest = calcMd5Hex(payload);
+      entry.version = ver;
+      entry.loadLevel = spec.indexLevel;
+      entry.highLazy = 0;
       entry.resourceId = fileName;
       entry.md5 = digest;
-      meta[fileName] = { ns: entry.name, ver: ver, level: "HIGH" };
+      delete entry.contentMd5;
+
+      if (typeof entry.changeVersion === "string" && /^\d+$/.test(entry.changeVersion)) {
+        const bumpedCv = addDigitString(entry.changeVersion, VERSION_BUMP_DELTA);
+        if (isWithinInt64(bumpedCv)) entry.changeVersion = bumpedCv;
+      }
+
+      meta[fileName] = { ns: entry.name, ver: ver };
 
       if (Array.isArray(entry.candidates)) {
         for (let j = 0; j < entry.candidates.length; j += 1) {
@@ -306,6 +389,7 @@
           cand.resourceId = fileName;
           cand.version = ver;
           cand.md5 = digest;
+          delete cand.contentMd5;
         }
       }
       changed = true;
@@ -314,6 +398,10 @@
     if (!changed) {
       $done({});
       return;
+    }
+    if (typeof doc.version === "string" && /^\d+$/.test(doc.version)) {
+      const bumpedDocVer = addDigitString(doc.version, VERSION_BUMP_DELTA);
+      if (isWithinInt64(bumpedDocVer)) doc.version = bumpedDocVer;
     }
     try {
       $persistentStore.write(JSON.stringify(meta), META_STORE_KEY);

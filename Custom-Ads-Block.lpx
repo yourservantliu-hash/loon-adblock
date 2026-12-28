@@ -3,7 +3,7 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 去广告
-#!date = 2026-12-28 14:15
+#!date = 2026-12-28 14:35
 
 [Argument]
 app_cmcc = switch,true,tag=中国移动（10086）,desc=去除开屏广告、掉落广告、弹窗悬浮球、首页底栏推广及 139 广告接口
@@ -545,6 +545,8 @@ request if ${app_meiyou} == true && ${url} ~= /^https?:\/\/ad\.seeyouyima\.com(?
 response if ${app_meiyou} == true && ${url} ~= /^https:\/\/config-service\.seeyouyima\.com\/api\/configs(?:\/batch)?\/?(?:\?|$)/i && ${response.status} == 200 then response.json.delete("data.meetyou_app_setting.launch_page")
 # > 菜鸟裹裹全分片（*-mtop / cn-acs.m / guide-acs）防字典绕过、防升级 HTTP/3 及广告/浮窗/瀑布流秒回（移除 caps-mtop 误伤以恢复包裹列表同步；nbnetflow.ads.mshow/show/batch.show 交由下方脚本注入官方 forbidSplashAdInfo 消除 3s 空白倒计时）
 request if ${app_cainiao} == true && ${url} ~= /^http:\/\/119\.29\.29\.98\/d\?(?:.*&)?id=6192(?:&|$)/i then reject(404)
+request if ${app_cainiao} == true && ${url} ~= /^https?:\/\/dorangesource\.alicdn\.com\/im[A-Za-z0-9_-]+\.json(?:\?|$)/i then request.header.del("If-None-Match")
+request if ${app_cainiao} == true && ${url} ~= /^https?:\/\/dorangesource\.alicdn\.com\/im[A-Za-z0-9_-]+\.json(?:\?|$)/i then request.header.del("If-Modified-Since")
 request if ${app_cainiao} == true && ${url} ~= /^https?:\/\/(?:[a-z0-9.-]+\.cainiao\.com\/(?:gw|h5)\/|guide-acs\.m\.taobao\.com\/(?:gw|h5)\/mtop\.(?:cainiao|cnmd|com\.cainiao)\.)/i then request.header.set("Accept-Encoding", "gzip")
 request if ${app_cainiao} == true && ${url} ~= /^https?:\/\/(?:[a-z0-9.-]+\.cainiao\.com\/(?:gw|h5)\/|guide-acs\.m\.taobao\.com\/(?:gw|h5)\/mtop\.(?:cainiao|cnmd|com\.cainiao)\.)/i then request.header.del("available-dictionary")
 request if ${app_cainiao} == true && ${url} ~= /^https?:\/\/(?:[a-z0-9.-]+\.cainiao\.com\/(?:gw|h5)\/|guide-acs\.m\.taobao\.com\/(?:gw|h5)\/mtop\.(?:cainiao|cnmd|com\.cainiao)\.)/i then request.header.del("x-zstd")
