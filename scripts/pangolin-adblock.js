@@ -26,7 +26,9 @@
     '{"status_code":20000,"code":200,"cypher":0,"message":"success","max_age":86400,"etag":"0","ad_slot_conf_list":[],"app_log_url":"","data":{}}';
 
   var LOG_OK_BODY =
-    '{"status_code":20000,"code":0,"cypher":0,"message":"success","data":{}}';
+    '{"magic_tag":"ss_app_log","status_code":20000,"code":0,"err_no":0,"cypher":0,"message":"success","server_time":' +
+    Math.floor(Date.now() / 1000) +
+    ',"data":{}}';
 
   try {
     var url = ($request && $request.url) || "";
@@ -34,7 +36,11 @@
 
     if (/\/(?:settings|get_config|mediation\/config|app_config)(?:\/|\?|$)/i.test(url)) {
       body = SETTINGS_EMPTY_BODY;
-    } else if (/^https?:\/\/log-api\.|\/(?:stats|batch|log|applog|monitor)(?:\/|\?|$)/i.test(url)) {
+    } else if (
+      /(?:ctobsnssdk\.com|ugsdk\.cn)(?::\d+)?\/|^https?:\/\/log-api\.|\/(?:stats|batch|log|applog|monitor|app_log|device_register|log_settings)(?:\/|\?|$)/i.test(
+        url
+      )
+    ) {
       body = LOG_OK_BODY;
     }
 
