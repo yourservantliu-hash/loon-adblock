@@ -556,19 +556,21 @@
   }
 
   let modified = false;
-  if (url.includes("nbnetflow.ads")) {
-    modified = handleNbnetflowAds();
-  } else if (url.includes("tdwxgateway.ads.show")) {
-    modified = handleTdwxAds();
-  } else if (url.includes("e2e.engine.page.fetch") || url.includes("bff.engine.home.main")) {
-    modified = handleE2ePageFetch();
-  } else {
-    modified = handleLegacyEndpoints();
-  }
+  try {
+    if (url.includes("nbnetflow.ads")) {
+      modified = handleNbnetflowAds();
+    } else if (url.includes("tdwxgateway.ads.show")) {
+      modified = handleTdwxAds();
+    } else if (url.includes("e2e.engine.page.fetch") || url.includes("bff.engine.home.main")) {
+      modified = handleE2ePageFetch();
+    } else {
+      modified = handleLegacyEndpoints();
+    }
+    if (modified) {
+      $done({ body: JSON.stringify(obj) });
+      return;
+    }
+  } catch (_) {}
 
-  if (modified) {
-    $done({ body: JSON.stringify(obj) });
-  } else {
-    $done({});
-  }
+  $done({});
 })();

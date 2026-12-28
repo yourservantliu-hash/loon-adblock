@@ -349,7 +349,7 @@ function jdAdblock() {
     return true;
   }
 
-  // ───────────────────────── 开屏广告覆写清缓存 ─────────────────────────
+  // ───────────────────────── 开屏广告覆写清缓存（清空列表 + 时长归零 + 2099 未生效时间戳 + 1 年拉取冷却） ─────────────────────────
   function start(o) {
     let ch = false;
     for (const k of ["images", "data", "ads", "adList", "splashList"]) {
@@ -358,12 +358,22 @@ function jdAdblock() {
         ch = true;
       }
     }
-    if ("showTimesDaily" in o && o.showTimesDaily !== 0) {
-      o.showTimesDaily = 0;
+    for (const k of ["showTimesDaily", "showTimes", "countdown", "time", "duration"]) {
+      if (k in o && o[k] !== 0) {
+        o[k] = 0;
+        ch = true;
+      }
+    }
+    if ("intervalTime" in o && o.intervalTime !== 31536000) {
+      o.intervalTime = 31536000;
       ch = true;
     }
-    if ("countdown" in o && o.countdown !== 0) {
-      o.countdown = 0;
+    if ("onlineTime" in o && o.onlineTime !== "2099-12-31 00:00:00") {
+      o.onlineTime = "2099-12-31 00:00:00";
+      ch = true;
+    }
+    if ("referralsTime" in o && o.referralsTime !== "2099-12-31 23:59:59") {
+      o.referralsTime = "2099-12-31 23:59:59";
       ch = true;
     }
     return ch;

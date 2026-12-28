@@ -321,22 +321,24 @@
   }
 
   let modified = false;
-  if (/\/recommend\/home\//i.test(url)) {
-    modified = cleanHomeRecommend(obj);
-  } else if (/\/recommend\/settle\//i.test(url)) {
-    modified = cleanSettleRecommend(obj);
-  } else if (/querySett?lePage/i.test(url)) {
-    modified = cleanSettleOrderPage(obj);
-  } else if (/\/ads-hermes\//i.test(url)) {
-    const inSettle = /settle|order|finish|end_?ride|lock/i.test(url);
-    modified = cleanDeepNode(obj.data !== undefined ? obj.data : obj, 0, inSettle);
-  } else {
-    modified = cleanDeepNode(obj.data !== undefined ? obj.data : obj, 0, true);
-  }
+  try {
+    if (/\/recommend\/home\//i.test(url)) {
+      modified = cleanHomeRecommend(obj);
+    } else if (/\/recommend\/settle\//i.test(url)) {
+      modified = cleanSettleRecommend(obj);
+    } else if (/querySett?lePage/i.test(url)) {
+      modified = cleanSettleOrderPage(obj);
+    } else if (/\/ads-hermes\//i.test(url)) {
+      const inSettle = /settle|order|finish|end_?ride|lock/i.test(url);
+      modified = cleanDeepNode(obj.data !== undefined ? obj.data : obj, 0, inSettle);
+    } else {
+      modified = cleanDeepNode(obj.data !== undefined ? obj.data : obj, 0, true);
+    }
+    if (modified) {
+      $done({ body: JSON.stringify(obj) });
+      return;
+    }
+  } catch (_) {}
 
-  if (modified) {
-    $done({ body: JSON.stringify(obj) });
-  } else {
-    $done({});
-  }
+  $done({});
 })();

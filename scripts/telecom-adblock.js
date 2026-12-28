@@ -21,57 +21,88 @@
 
 (function () {
   "use strict";
+  try {
+    const url = ($request && $request.url) || "";
+    const isResponse = typeof $response !== "undefined";
 
-  const url = ($request && $request.url) || "";
-  const isResponse = typeof $response !== "undefined";
-
-  const TELECOM_EMPTY_OK = JSON.stringify({
-    code: "0000",
-    result: "0",
-    resultCode: "0000",
-    res_code: 0,
-    msg: "成功",
-    message: "成功",
-    headerInfos: {
+    const TELECOM_EMPTY_OK = JSON.stringify({
       code: "0000",
-      reason: "成功"
-    },
-    responseData: {
+      result: "0",
       resultCode: "0000",
-      resultDesc: "成功",
-      attach: "",
-      data: {}
-    }
-  });
-
-  const CLOUD189_BANNER_EMPTY = JSON.stringify({
-    res_code: 0,
-    res_message: "成功",
-    code: "0000",
-    result: 0,
-    data: [],
-    banners: []
-  });
-
-  function respondJson(bodyStr) {
-    $done({
-      response: {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "no-store, no-cache, must-revalidate"
-        },
-        body: bodyStr
+      res_code: 0,
+      msg: "成功",
+      message: "成功",
+      headerInfos: {
+        code: "0000",
+        reason: "成功"
+      },
+      responseData: {
+        resultCode: "0000",
+        resultDesc: "成功",
+        attach: "",
+        data: {}
       }
     });
-  }
 
-  if (!isResponse) {
-    if (/\/guns\/getOpenscreenBanners/i.test(url)) {
-      return respondJson(CLOUD189_BANNER_EMPTY);
+    const TELECOM_SPLASH_EXPIRED_OK = JSON.stringify({
+      code: "0000",
+      result: "0",
+      resultCode: "0000",
+      res_code: 0,
+      msg: "成功",
+      message: "成功",
+      headerInfos: {
+        code: "0000",
+        reason: "成功"
+      },
+      responseData: {
+        resultCode: "0000",
+        resultDesc: "成功",
+        attach: "",
+        data: {
+          showTime: 0,
+          duration: 0,
+          intervalTime: 31536000,
+          startTime: "2099-12-31 00:00:00",
+          endTime: "2020-01-01 00:00:00",
+          adList: [],
+          advertList: [],
+          splashList: []
+        }
+      }
+    });
+
+    const CLOUD189_BANNER_EMPTY = JSON.stringify({
+      res_code: 0,
+      res_message: "成功",
+      code: "0000",
+      result: 0,
+      data: [],
+      banners: []
+    });
+
+    function respondJson(bodyStr) {
+      $done({
+        response: {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store, no-cache, must-revalidate"
+          },
+          body: bodyStr
+        }
+      });
     }
-    return respondJson(TELECOM_EMPTY_OK);
-  }
+
+    if (!isResponse) {
+      if (/\/guns\/getOpenscreenBanners/i.test(url)) {
+        return respondJson(CLOUD189_BANNER_EMPTY);
+      }
+      if (/(?:splash|startPage|welcome|openscreen)/i.test(url)) {
+        return respondJson(TELECOM_SPLASH_EXPIRED_OK);
+      }
+      return respondJson(TELECOM_EMPTY_OK);
+    }
 
   // ---------- http-response JSON 深度挂件净化 ----------
   const rawBody = $response && $response.body;
@@ -184,4 +215,7 @@
   }
 
   return $done({ body: JSON.stringify(obj) });
+  } catch (_) {
+    return $done({});
+  }
 })();
