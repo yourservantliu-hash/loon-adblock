@@ -3,11 +3,11 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 去广告
-#!date = 2026-12-28 17:30
+#!date = 2026-12-28 18:00
 
 [Argument]
 app_cmcc = switch,true,tag=中国移动（10086）,desc=去除开屏广告、掉落广告、弹窗悬浮球、首页底栏推广及 139 广告接口
-app_189 = switch,true,tag=中国电信（189）,desc=去除开屏广告、欢迎动画及钱包推广
+app_189 = switch,true,tag=中国电信（189）,desc=去除开屏广告（返回标准0000空包防断连兜底开屏）、星播客4.5MB直播浮窗、客服数字人/福袋挂件、视频彩铃推广、欢迎动画及钱包推广
 app_12306 = switch,true,tag=铁路 12306,desc=0ms 秒跳开屏广告（消除蓝底“跳过”等待）及应用内推广
 app_caiyun = switch,true,tag=彩云天气（含 SVIP）,desc=解锁 SVIP 会员权益并去除活动页与活动图
 app_toutiao = switch,true,tag=今日头条,desc=过滤推荐流硬广/商城带货软广、文章评论区贴片广告、开屏接口、右下角大促挂件(Taman)、顶栏补贴及弹窗气泡
@@ -209,18 +209,29 @@ IP-CIDR,180.76.76.112/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,203.119.204.80/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,203.119.206.8/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,203.119.238.194/32,REJECT-NO-DROP,no-resolve
-# > 中国电信（189）专项广告与埋点
-DOMAIN,appgoad.189.cn,REJECT-NO-DROP
-DOMAIN,appgoadsz.189.cn,REJECT-NO-DROP
-DOMAIN,appgoadhd.189.cn,REJECT-NO-DROP
+# > 中国电信（189）专项广告、星播客直播浮窗挂件、视频彩铃挂件与埋点（appgoad* 交由 MITM 脚本 0ms 返回 0000 空包，防断连触发兜底开屏与双集群重试）
+AND,((DOMAIN-KEYWORD,appgoad),(DOMAIN-SUFFIX,189.cn),(PROTOCOL,QUIC)),REJECT-NO-DROP
+DOMAIN-SUFFIX,xbk.189.cn,REJECT-NO-DROP
+DOMAIN,xbkvideo.189.cn,REJECT-NO-DROP
+DOMAIN,xbklive.tv189.com,REJECT-NO-DROP
+DOMAIN,wapmkt.189.cn,REJECT-NO-DROP
+DOMAIN,gzpic.ctmus.cn,REJECT-NO-DROP
 DOMAIN,reportappgo.189.cn,REJECT-NO-DROP
 DOMAIN,bigdata-behaviordata.189.cn,REJECT-NO-DROP
 DOMAIN,res-behaviordata-app.189.cn,REJECT-NO-DROP
+DOMAIN,webwebfenxi.189.cn,REJECT-NO-DROP
+DOMAIN,jgsjtj.189.cn,REJECT-NO-DROP
+DOMAIN,tongji-collector.dcloud.net.cn,REJECT-NO-DROP
 DOMAIN,appupdates.189.cn,REJECT-NO-DROP
 DOMAIN,ad.21cn.com,REJECT-NO-DROP
 DOMAIN,ad.k.21cn.com,REJECT-NO-DROP
 DOMAIN,admarket.21cn.com,REJECT-NO-DROP
 DOMAIN,adshows.21cn.com,REJECT-NO-DROP
+DOMAIN,analytics.21cn.com,REJECT-NO-DROP
+DOMAIN,market.21cn.com,REJECT-NO-DROP
+DOMAIN,shows.21cn.com,REJECT-NO-DROP
+DOMAIN,analytics.tv189.cn,REJECT-NO-DROP
+DOMAIN,analytics.tv189.com,REJECT-NO-DROP
 IP-CIDR,122.229.8.47/32,REJECT-NO-DROP,no-resolve
 IP-CIDR,122.229.29.89/32,REJECT-NO-DROP,no-resolve
 
@@ -561,10 +572,9 @@ DOMAIN,a.rdt.tfogc.com,REJECT-NO-DROP
 request if ${app_cmcc} == true && ${url} ~= /^https?:\/\/(?:client\.app\.coc|app)\.10086\.cn\/biz-orange\/DN\/(?:init\/startInit|explorePage\/getAdverList|emotionMarket)(?:\/|\?|$)/i then reject(404)
 request if ${app_cmcc} == true && ${url} ~= /^https?:\/\/(?:client\.app\.coc|app)\.10086\.cn\/biz-orange\/(?:DN\/(?:dropsAdverService\/getDropsAdverNew|homepagePopup\/getSortInfo|toast\/getToastRule)|DH\/toast\/august\/getToast|DA\/liveSuspension\/getPageCode)(?:\/|\?|$)/i then reject_dict(200)
 
-# > 中国电信（189）开屏与钱包推广
-request if ${app_189} == true && ${url} ~= /^https?:\/\/cloud\.189\.cn\/include\/splash\//i then reject_dict(200)
-request if ${app_189} == true && ${url} ~= /^https?:\/\/zt-app\.go189\.cn\/zt-app\/welcome\/.*?Animation/i then reject_img(200)
-request if ${app_189} == true && ${url} ~= /^https?:\/\/appkefu\.189\.cn(?::\d+)?\/query\/myWallet\//i then reject_dict(200)
+# > 中国电信（189）开屏与挂件图片/动画/视频素材原生 200 空素材替换（JSON 接口由下方 telecom-adblock.js 返回标准 0000 成功空包，防断连触发兜底开屏）
+request if ${app_189} == true && ${url} ~= /^https?:\/\/(?:appgoad[\w-]*\.189\.cn(?::\d+)?|zt-app\.go189\.cn(?::\d+)?\/zt-app\/welcome|cloud\.189\.cn(?::\d+)?\/include\/splash)\/.*\.(?:mp4|mov|m4v|webm|m3u8)(?:[?#]|$)/i then reject_video(200)
+request if ${app_189} == true && ${url} ~= /^https?:\/\/(?:appgoad[\w-]*\.189\.cn(?::\d+)?|zt-app\.go189\.cn(?::\d+)?\/zt-app\/welcome|cloud\.189\.cn(?::\d+)?\/include\/splash)\/(?:.*Animation|.*\.(?:gif|png|jpe?g|webp|bmp|svg|avif|zip)(?:[?#]|$))/i then reject_img(200)
 
 # > 自建漏网专项重写（网易云 xeapi / 汽水 v2 / 彩云 / 微信 / 头条 / 航旅 / 东财 / 美柚 / 菜鸟 / 京东 / 高德 / 12306）
 request if ${url} ~= /^https?:\/\/(?:\d+(?:\.\d+){3}|[^\/]*1rtb\.(?:net|com))(?::\d+)?\/sdk\/req_ad(?:\?|$)/i then reject_dict(200)
@@ -1009,8 +1019,12 @@ response if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.
 response if ${url} ~= /^https:\/\/(biz)?api\.alipan\.com\/apps\/v\d\/users?\/home\/(news|widgets)/i then script("https://kelee.one/Resource/JavaScript/AliYunDrive/AliYunDrive_remove_ads.js") with enable=${app_alipan}, tag="移除阿里云盘广告", requires_body=true
 response if ${url} ~= /^https:\/\/member\.alipan\.com\/v1\/users\/onboard_list/i then script("https://kelee.one/Resource/JavaScript/AliYunDrive/AliYunDrive_remove_ads.js") with enable=${app_alipan}, tag="移除阿里云盘广告", requires_body=true
 
-# > 中国移动云盘去广告（ad.mcloud.139.com 已由上方 jq 规则统一清空 .body=[]，避免冲突）
+# > 中国移动云盘去广告（ad.mcloud.139.com 已由上方 Rule 层统一拦截，避免 OPTIONS 重试风暴）
 response if ${url} ~= /^https:\/\/jzts\.cmpassport\.com\/personalized\/getPushContent/i then script("https://kelee.one/Resource/JavaScript/mobileClouds/mobileClouds_remove_ads.js") with enable=${app_mcloud}, tag="移除移动云盘开屏广告", requires_body=true
 
+# > 中国电信（189 / 天翼云盘）开屏与首页浮窗小挂件全量净化（请求阶段 0ms 返回标准 0000 成功空包消除断连兜底开屏与双集群重试；响应阶段净化 appkefu 区域网关浮窗/数字人/福袋挂件）
+request if ${url} ~= /^https?:\/\/(?:appgoad[\w-]*\.189\.cn(?::\d+)?\/(?!.*\.(?:mp4|mov|m4v|webm|m3u8|gif|png|jpe?g|webp|bmp|svg|avif|zip)(?:[?#]|$))|(?:zt-app\.go189\.cn(?::\d+)?\/zt-app\/welcome\/|cloud\.189\.cn(?::\d+)?\/include\/splash\/)(?!.*Animation|.*\.(?:mp4|mov|m4v|webm|m3u8|gif|png|jpe?g|webp|bmp|svg|avif|zip)(?:[?#]|$))|api\.cloud\.189\.cn(?::\d+)?\/guns\/getOpenscreenBanners|appkefu[\w-]*\.189\.cn(?::\d+)?\/query\/(?:myWallet|getWaresList|directSeeding\w*|(?:qry|get)?(?:Advert|Float|Pendant|Popup|Suspension|Bubble|Banner|Marketing|DigitalHuman|VirtualPerson|LuckyBag)\w*)(?:\/|\?|$))/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/telecom-adblock.js?v=20261228a") with enable=${app_189}, tag="中国电信开屏与挂件0ms秒空", timeout=8
+response if ${url} ~= /^https?:\/\/appkefu[\w-]*\.189\.cn(?::\d+)?\//i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/telecom-adblock.js?v=20261228a") with enable=${app_189}, tag="中国电信客服网关浮窗挂件净化", timeout=8, requires_body=true
+
 [MITM]
-hostname = api*-normal*.toutiaoapi.com, api.toutiaoapi.com, interface*.music.163.com, webcast-open.douyin.com, webcast*-open*.douyin.com, beta-luna.douyin.com, api.qishui.com, api*-*.qishui.com, lf-cdn-tos.bytescm.com, ad.12306.cn, mobile.12306.cn, m5-x.amap.com, awaken.amap.com, *-mtop.cainiao.com, cn-acs.m.cainiao.com, acs-m.conso.cainiao.com, page.cainiao.com, dorangesource.alicdn.com, guide-acs*miniapp-inner.m.taobao.com, m.360buyimg.com, biz.cyapi.cn, api.caiyunapp.com, cdn-w.caiyunapp.com, oss.umetrip.com, umehome.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, client.app.coc.10086.cn, app.10086.cn, mp.weixin.qq.com, touch.10086.cn, jzts.cmpassport.com, cloud.189.cn, zt-app.go189.cn, appkefu.189.cn, appconf.mail.163.com, cdn.wup.huya.com, msglb.91160.com, ucdc*-upaas.uc.cn, gw-cn.jiaoliuqu.com, grpc.biliapi.net, app.bilibili.com, api.bilibili.com, api.live.bilibili.com, line3-h5-mobile-api.biligame.com, api.weibo.cn, bootrealtime.uve.weibo.com, bootpreload.uve.weibo.com, sdkapp.uve.weibo.com, wbapp.uve.weibo.com, card.weibo.com, weibo.com, ci.xiaohongshu.com, edith.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, www.xiaohongshu.com, tnc*-*.zijieapi.com, spclient.wg.spotify.com, *spclient.spotify.com, *-spclient.wg.spotify.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs.m.goofish.com, g-acs.m.goofish.com, api.pinduoduo.com, api.yangkeduo.com, m.pinduoduo.net, api.m.jd.com, beta-api.m.jd.com, squnit-api.m.jd.com, api-ai.jd.com, color.jddj.com, pro.m.jd.com, storage.jd.com, storage.360buyimg.com, sh.jd.com, ccc-x.jd.com, acs-m.freshippo.com, m5.amap.com, ai.amap.com, m5-zb.amap.com, center.amap.com, sns.amap.com, info.amap.com, bike.meituan.com, cdb.meituan.com, apimobile.meituan.com, feedguess.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com, assistify.meituan.com, portal-portm.meituan.com, wmapi-mt.meituan.com, dd.meituan.com, mall.meituan.com, wmapi.meituan.com, rms.meituan.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, ccsp-egmas.sf-express.com, ucmp.sf-express.com, ucmp-static.sf-express.com, consumer.fcbox.com, dsp.fcbox.com, api.alipan.com, member.alipan.com, bizapi.alipan.com, apps.api.ke.com, jad-api.jin10.com, common-open-api.jin10.com, search-open-api.jin10.com, cdn.jin10.com, *.z3c.jin10.com, api-release.wuta-cam.com, v0-client-lz.rili.cn, client-lz.rili.cn
+hostname = api*-normal*.toutiaoapi.com, api.toutiaoapi.com, interface*.music.163.com, webcast-open.douyin.com, webcast*-open*.douyin.com, beta-luna.douyin.com, api.qishui.com, api*-*.qishui.com, lf-cdn-tos.bytescm.com, ad.12306.cn, mobile.12306.cn, m5-x.amap.com, awaken.amap.com, *-mtop.cainiao.com, cn-acs.m.cainiao.com, acs-m.conso.cainiao.com, page.cainiao.com, dorangesource.alicdn.com, guide-acs*miniapp-inner.m.taobao.com, m.360buyimg.com, biz.cyapi.cn, api.caiyunapp.com, cdn-w.caiyunapp.com, oss.umetrip.com, umehome.umetrip.com, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, client.app.coc.10086.cn, app.10086.cn, mp.weixin.qq.com, touch.10086.cn, jzts.cmpassport.com, cloud.189.cn, api.cloud.189.cn, zt-app.go189.cn, appgoad.189.cn, appgoadsz.189.cn, appgoadhd.189.cn, appgoad*.189.cn, appkefu.189.cn, appkefusz.189.cn, appkefuhd.189.cn, appkefu*.189.cn, appconf.mail.163.com, cdn.wup.huya.com, msglb.91160.com, ucdc*-upaas.uc.cn, gw-cn.jiaoliuqu.com, grpc.biliapi.net, app.bilibili.com, api.bilibili.com, api.live.bilibili.com, line3-h5-mobile-api.biligame.com, api.weibo.cn, bootrealtime.uve.weibo.com, bootpreload.uve.weibo.com, sdkapp.uve.weibo.com, wbapp.uve.weibo.com, card.weibo.com, weibo.com, ci.xiaohongshu.com, edith.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, www.xiaohongshu.com, tnc*-*.zijieapi.com, spclient.wg.spotify.com, *spclient.spotify.com, *-spclient.wg.spotify.com, acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs.m.goofish.com, g-acs.m.goofish.com, api.pinduoduo.com, api.yangkeduo.com, m.pinduoduo.net, api.m.jd.com, beta-api.m.jd.com, squnit-api.m.jd.com, api-ai.jd.com, color.jddj.com, pro.m.jd.com, storage.jd.com, storage.360buyimg.com, sh.jd.com, ccc-x.jd.com, acs-m.freshippo.com, m5.amap.com, ai.amap.com, m5-zb.amap.com, center.amap.com, sns.amap.com, info.amap.com, bike.meituan.com, cdb.meituan.com, apimobile.meituan.com, feedguess.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com, assistify.meituan.com, portal-portm.meituan.com, wmapi-mt.meituan.com, dd.meituan.com, mall.meituan.com, wmapi.meituan.com, rms.meituan.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net, ccsp-egmas.sf-express.com, ucmp.sf-express.com, ucmp-static.sf-express.com, consumer.fcbox.com, dsp.fcbox.com, api.alipan.com, member.alipan.com, bizapi.alipan.com, apps.api.ke.com, jad-api.jin10.com, common-open-api.jin10.com, search-open-api.jin10.com, cdn.jin10.com, *.z3c.jin10.com, api-release.wuta-cam.com, v0-client-lz.rili.cn, client-lz.rili.cn
