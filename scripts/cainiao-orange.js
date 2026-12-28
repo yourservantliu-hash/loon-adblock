@@ -14,9 +14,30 @@
 
   const CN_APP_KEY = "23050476";
   const META_STORE_KEY = "tianshu.cainiao.orange.v2";
+  const UID_STORE_KEY = "tianshu.cainiao.uids.v1";
+  const DEFAULT_BLOCK_UIDS = Object.freeze(["48686860"]);
   const FALLBACK_VERSION = "2120261228150000000";
   const MAX_INT64_STR = "9223372036854775807";
   const VERSION_BUMP_DELTA = 100000000;
+
+  function readLocalBlockedUids() {
+    const merged = [...DEFAULT_BLOCK_UIDS];
+    try {
+      if (typeof $persistentStore !== "undefined") {
+        const raw = $persistentStore.read(UID_STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            for (const u of parsed) {
+              const s = String(u || "").trim();
+              if (/^\d{5,22}$/.test(s) && !merged.includes(s)) merged.push(s);
+            }
+          }
+        }
+      }
+    } catch (_) {}
+    return merged;
+  }
 
   const NS_SPEC = Object.freeze({
     launch_splash: {
@@ -253,7 +274,7 @@
     return compareDigitStrings(numStr, MAX_INT64_STR) <= 0;
   }
 
-  function bumpMaxVersion(entry) {
+  function bumpMaxVersion(entry, extraBump = 0) {
     let maxVer = "";
     const pool = [entry.version];
     if (Array.isArray(entry.candidates)) {
@@ -269,15 +290,23 @@
         }
       }
     }
-    if (!maxVer) return FALLBACK_VERSION;
-    const bumped = addDigitString(maxVer, VERSION_BUMP_DELTA);
+    const safeExtra = Number.isFinite(extraBump) && extraBump > 0 ? Math.floor(extraBump) : 0;
+    if (!maxVer) return addDigitString(FALLBACK_VERSION, safeExtra);
+    const bumped = addDigitString(maxVer, VERSION_BUMP_DELTA + safeExtra);
     return isWithinInt64(bumped) ? bumped : maxVer;
   }
 
-  function buildConfigJson(nsName, fileName, version) {
-    const content = ORANGE_OVERRIDES[nsName];
+  function buildConfigJson(nsName, fileName, version, snapshotUids) {
+    const baseContent = ORANGE_OVERRIDES[nsName];
     const spec = NS_SPEC[nsName];
-    if (!content || !spec) return null;
+    if (!baseContent || !spec) return null;
+    let content = baseContent;
+    if (nsName === "launch_splash") {
+      const uids = Array.isArray(snapshotUids) && snapshotUids.length > 0 ? snapshotUids : readLocalBlockedUids();
+      content = Object.assign({}, baseContent, {
+        block_ads_user_ids: JSON.stringify(uids),
+      });
+    }
     return JSON.stringify({
       appKey: CN_APP_KEY,
       appVersion: "*",
@@ -318,7 +347,8 @@
       return;
     }
     const ver = (meta && meta.ver) || FALLBACK_VERSION;
-    const body = buildConfigJson(nsName, fileName, ver);
+    const snapshotUids = meta && Array.isArray(meta.uids) ? meta.uids : null;
+    const body = buildConfigJson(nsName, fileName, ver, snapshotUids);
     if (!body) {
       $done({});
       return;
@@ -354,6 +384,9 @@
     }
 
     const meta = readMetaMap();
+    const currentUids = readLocalBlockedUids();
+    // 每多捕获一个本机新账号 UID，版本号额外 +1，保证本机刚提取到朋友 UID 后下一次拉取索引立即触发客户端热更新白名单
+    const uidExtraBump = Math.max(0, currentUids.length - DEFAULT_BLOCK_UIDS.length);
     let changed = false;
 
     for (let i = 0; i < doc.mergedNamespaces.length; i += 1) {
@@ -363,8 +396,9 @@
       if (!spec) continue;
 
       const fileName = spec.file;
-      const ver = bumpMaxVersion(entry);
-      const payload = buildConfigJson(entry.name, fileName, ver);
+      const extra = entry.name === "launch_splash" ? uidExtraBump : 0;
+      const ver = bumpMaxVersion(entry, extra);
+      const payload = buildConfigJson(entry.name, fileName, ver, currentUids);
       if (!payload) continue;
 
       const digest = calcMd5Hex(payload);
@@ -376,11 +410,11 @@
       delete entry.contentMd5;
 
       if (typeof entry.changeVersion === "string" && /^\d+$/.test(entry.changeVersion)) {
-        const bumpedCv = addDigitString(entry.changeVersion, VERSION_BUMP_DELTA);
+        const bumpedCv = addDigitString(entry.changeVersion, VERSION_BUMP_DELTA + extra);
         if (isWithinInt64(bumpedCv)) entry.changeVersion = bumpedCv;
       }
 
-      meta[fileName] = { ns: entry.name, ver: ver };
+      meta[fileName] = { ns: entry.name, ver: ver, uids: currentUids };
 
       if (Array.isArray(entry.candidates)) {
         for (let j = 0; j < entry.candidates.length; j += 1) {
@@ -400,7 +434,7 @@
       return;
     }
     if (typeof doc.version === "string" && /^\d+$/.test(doc.version)) {
-      const bumpedDocVer = addDigitString(doc.version, VERSION_BUMP_DELTA);
+      const bumpedDocVer = addDigitString(doc.version, VERSION_BUMP_DELTA + uidExtraBump);
       if (isWithinInt64(bumpedDocVer)) doc.version = bumpedDocVer;
     }
     try {

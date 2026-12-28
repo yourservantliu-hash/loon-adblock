@@ -30,6 +30,46 @@
   // 严格白名单机制：nbnetflow.ads 体系中仅 1329（我的/设置页列表，materialId=39017）与 1287（设置页子项）为正常功能配置，
   // 其余所有坑位（除 553/555 开屏禁播指令与 1789/1802/2643 竞价关闭开关外）一律清空，彻底封死未知坑位（如 555 预加载开屏）写入磁盘缓存！
   const WHITELIST_FUNC_PITS = new Set(["1329", "1287"]);
+  const UID_STORE_KEY = "tianshu.cainiao.uids.v1";
+
+  function captureSelfUidLocally() {
+    try {
+      if (typeof $request === "undefined" || !$request || !$request.headers || typeof $persistentStore === "undefined") return;
+      const hdrs = $request.headers;
+      let uid = "";
+      let cookieStr = "";
+      for (const hk of Object.keys(hdrs)) {
+        const lk = hk.toLowerCase();
+        if (lk === "x-uid" && hdrs[hk]) {
+          uid = String(hdrs[hk]).trim();
+          break;
+        }
+        if (lk === "cookie" && hdrs[hk]) {
+          cookieStr = String(hdrs[hk]);
+        }
+      }
+      if (!uid && cookieStr) {
+        const m = cookieStr.match(/(?:^|;\s*)(?:munb|unb)=(\d{5,22})(?:;|$)/);
+        if (m && m[1]) uid = m[1];
+      }
+      if (!/^\d{5,22}$/.test(uid)) return;
+      let list = [];
+      const raw = $persistentStore.read(UID_STORE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) list = parsed.filter((x) => typeof x === "string" && /^\d{5,22}$/.test(x));
+        } catch (_) {}
+      }
+      if (!list.includes(uid)) {
+        list.push(uid);
+        if (list.length > 10) list = list.slice(-10);
+        $persistentStore.write(JSON.stringify(list), UID_STORE_KEY);
+      }
+    } catch (_) {}
+  }
+
+  captureSelfUidLocally();
 
   const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
 
