@@ -15,7 +15,7 @@
   const CN_APP_KEY = "23050476";
   const META_STORE_KEY = "tianshu.cainiao.orange.v3";
   const UID_STORE_KEY = "tianshu.cainiao.uids.v1";
-  const DEFAULT_BLOCK_UIDS = Object.freeze(["48686860"]);
+  const DEFAULT_BLOCK_UIDS = Object.freeze([]);
   const FALLBACK_VERSION = "2120261229090000000";
   const MAX_INT64_STR = "9223372036854775807";
   const VERSION_BUMP_DELTA = 100000000;
@@ -90,7 +90,7 @@
       RTB_timeout_in_millisecond: "0",
       ad_shake_range: "999",
       ad_slide_distance: "9999",
-      block_ads_user_ids: '["48686860"]',
+      block_ads_user_ids: "[]",
       block_splash_ads_by_call_app_values: '["74727565","7363616e","41645f616c"]',
       dismiss_button_position: "2",
       dual_side_trigger_angle_threshold_x: "999",
@@ -372,6 +372,15 @@
     });
   }
 
+  function computeUidSignatureBump(uids) {
+    if (!Array.isArray(uids) || uids.length === 0) return 0;
+    const sorted = [...uids].map((x) => String(x || "").trim()).filter(Boolean).sort();
+    if (sorted.length === 0) return 0;
+    const hex6 = calcMd5Hex(sorted.join(",")).slice(0, 6);
+    const sig = parseInt(hex6, 16);
+    return (Number.isFinite(sig) ? (sig % 900000) + 1 : 1) + sorted.length * 1000000;
+  }
+
   function handleIndexResponse(rawBody) {
     let doc;
     try {
@@ -392,8 +401,8 @@
 
     const meta = readMetaMap();
     const currentUids = readLocalBlockedUids();
-    // 每多捕获一个本机新账号 UID，版本号额外 +1，保证本机刚提取到朋友 UID 后下一次拉取索引立即触发客户端热更新白名单
-    const uidExtraBump = Math.max(0, currentUids.length - DEFAULT_BLOCK_UIDS.length);
+    // 根据本机已提取 UID 集合计算确定性签名偏移：无论新增账号还是切换账号，只要 UID 集合变化，下一次拉索引版本号必变，同时严格维持 meta 快照与 entry.md5 一致防校验失败
+    const uidExtraBump = computeUidSignatureBump(currentUids);
     let changed = false;
 
     for (let i = 0; i < doc.mergedNamespaces.length; i += 1) {

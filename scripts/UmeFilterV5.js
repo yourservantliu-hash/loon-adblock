@@ -109,9 +109,16 @@
     return -1;
   }
 
+  var B_ADVERT_LOWER = asciiBytes("advert");
+  var B_ADVERT_UPPER = asciiBytes("ADVERT");
+  var B_ADBLACK = asciiBytes("adBlackList");
+
   // Layer 1: Binary-safe equal-length startup config rewrite (umestartup & device config blobs).
   // Preserves 100% of surrounding binary Protobuf varint framing without UTF-8 corruption.
   function patchStartupConfigBytes(src) {
+    if (findBytes(src, B_ADVERT_LOWER, 0) === -1 && findBytes(src, B_ADBLACK, 0) === -1) {
+      return { bytes: src, changed: false };
+    }
     var working = src;
     var cloned = false;
     function ensureClone() {
@@ -611,6 +618,11 @@
       rpid === "1000029"
     ) {
       return true;
+    }
+    // Fast C-level Uint8Array pre-check: if request carries an explicit non-home/non-feed rpid
+    // and raw bytes contain neither "advert" nor "ADVERT", skip expensive pure-JS UTF-8 decoding
+    if (rpid && findBytes(bytes, B_ADVERT_LOWER, 0) === -1 && findBytes(bytes, B_ADVERT_UPPER, 0) === -1) {
+      return false;
     }
     var text = decodeUtf8(bytes).replace(/\\\//g, "/");
     if (text.indexOf("/fs/advert/polite/") >= 0) return true;

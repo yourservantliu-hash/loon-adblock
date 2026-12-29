@@ -582,9 +582,14 @@
       }
       return false;
     }
-    if (url.includes("mtop.cainiao.nbpresentation.protocol.homepage.get")) {
+    if (
+      url.includes("mtop.cainiao.nbpresentation.protocol.homepage.get") ||
+      url.includes("mtop.cainiao.nbpresentation.homepage.merge.get")
+    ) {
       const list = obj?.data?.result?.dataList;
       if (!Array.isArray(list)) return false;
+      const beforeLen = list.length;
+      let innerTouched = false;
       obj.data.result.dataList = list.filter((it) => {
         const t = String(it?.type || "");
         if (t.includes("banner_area") || t.includes("promotion") || t === "big_banner_area_v870" || t === "todo_list_v860") {
@@ -592,17 +597,19 @@
         }
         if (t.includes("kingkong") && Array.isArray(it?.bizData?.items)) {
           for (const k of it.bizData.items) {
-            if (k && typeof k === "object") {
+            if (k && typeof k === "object" && (k.rightIcon != null || k.bubbleText != null)) {
               k.rightIcon = null;
               k.bubbleText = null;
+              innerTouched = true;
             }
           }
-        } else if (t.includes("icons_scroll") && it?.bizData && Array.isArray(it.bizData.items)) {
+        } else if (t.includes("icons_scroll") && it?.bizData && Array.isArray(it.bizData.items) && it.bizData.items.length > 0) {
           it.bizData.items = [];
+          innerTouched = true;
         }
         return true;
       });
-      return true;
+      return innerTouched || obj.data.result.dataList.length !== beforeLen;
     }
     if (url.includes("mtop.nbfriend.message.conversation.list")) {
       if (Array.isArray(obj?.data?.data)) {
