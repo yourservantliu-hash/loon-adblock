@@ -1,0 +1,4 @@
+# 供主配置 [Rule] 豁免后穿透至插件层（Custom-WeatherKit / 御风12）的 Apple 子域台湾路由兜底（插件关闭时自动恢复原生台湾直通）
+DOMAIN,weatherkit.apple.com
+DOMAIN,weather-analytics-events.apple.com
+DOMAIN-SUFFIX,iadsdk.apple.com

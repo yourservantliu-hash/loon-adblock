@@ -1,0 +1,120 @@
+#!name = 御风 09 · 电商购物（淘宝/闲鱼/拼多多/盒马）
+#!desc = 【电商全栈开关】淘宝/闲鱼 MTOP 标准 SUCCESS 空包防解析重试、闲鱼首页/同城/圈子与我的页精简、拼多多开屏弹窗与底栏精简（无损保留订单状态角标与客服快捷栏）、盒马防崩门店选择与底栏净化。
+#!author = yourservantliu-hash
+#!homepage = https://github.com/yourservantliu-hash/loon-adblock
+#!tag = 电商购物
+#!version = 2026.12.29.7
+#!date = 2026-12-29 15:00
+
+[Argument]
+app_taobao = switch,true,tag=淘宝,desc=去除开屏广告、二楼弹窗及广告推广位
+app_goofish = switch,true,tag=闲鱼,desc=去除开屏、首页/搜索/同城/圈子信息流广告并精简我的页面
+app_pdd = switch,true,tag=拼多多,desc=去除首页横幅/热搜/推荐流/订单页推广及扫码取件弹窗
+app_hema = switch,true,tag=盒马,desc=去除首页/搜索/推荐流广告并精简底栏与我的页面
+
+[Rule]
+AND,((OR,((DOMAIN,guide-acs.m.taobao.com),(DOMAIN,acs.m.taobao.com),(DOMAIN,poplayer.template.alibaba.com),(DOMAIN,acs.m.goofish.com),(DOMAIN,g-acs.m.goofish.com),(DOMAIN,acs-m.freshippo.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((OR,((DOMAIN,api.pinduoduo.com),(DOMAIN,api.yangkeduo.com),(DOMAIN,m.pinduoduo.net))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+DOMAIN,acs4baichuan.m.taobao.com,REJECT-NO-DROP
+DOMAIN,baichuan-sdk.alicdn.com,REJECT-NO-DROP
+DOMAIN,h-adashx4bc.ut.taobao.com,REJECT-NO-DROP
+DOMAIN,adashx.ut.hzshudian.com,REJECT-NO-DROP
+DOMAIN,adashx.m.taobao.com,REJECT-NO-DROP
+DOMAIN,ossgw.alicdn.com,REJECT-NO-DROP
+DOMAIN,ems.youku.com,REJECT-NO-DROP
+DOMAIN,hudong.alicdn.com,REJECT-NO-DROP
+DOMAIN,h-adashx.ut.taobao.com,REJECT-NO-DROP
+DOMAIN,ut.taobao.com,REJECT-NO-DROP
+DOMAIN,titan.pinduoduo.com,REJECT-NO-DROP
+DOMAIN,xg.pinduoduo.com,REJECT-NO-DROP
+DOMAIN,cdl-1.pddpic.com,REJECT-NO-DROP
+DOMAIN,cdl-p2.pddpic.com,REJECT-NO-DROP
+DOMAIN,cd-1.pddpic.com,REJECT-NO-DROP
+DOMAIN,apm.pinduoduo.com,REJECT-NO-DROP
+DOMAIN,th-b.pinduoduo.com,REJECT-NO-DROP
+DOMAIN,ta.pinduoduo.com,REJECT-NO-DROP
+DOMAIN,th.pinduoduo.com,REJECT-NO-DROP
+DOMAIN,th-a.pinduoduo.com,REJECT-NO-DROP
+DOMAIN,ta-a.pinduoduo.com,REJECT-NO-DROP
+DOMAIN,meta.pinduoduo.com,REJECT-NO-DROP
+DOMAIN,apm-a.pinduoduo.com,REJECT-NO-DROP
+DOMAIN,h-adashx.ut.hzshudian.com,REJECT-NO-DROP
+
+[Rewrite]
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.fliggy\.crm\.screen\.(allresource|predict)/i then reject_dict(200)
+response if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alibaba\.advertisementservice\.getadv/i then response.body.mock("json", `{"data":{},"ret":["SUCCESS::调用成功"],"v":"1.0"}`, 200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alimama\.etao\.config\.query\/.+?etao_advertise/i then reject_dict(200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alimusic\.common\.mobileservice\.startinit/i then reject_dict(200)
+response if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.etao\.noah\.query\/.+tao_splash/i then response.body.mock("json", `{"data":{},"ret":["SUCCESS::调用成功"],"v":"1.0"}`, 200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.film\.mtopadvertiseapi\.queryadvertise/i then reject_dict(200)
+response if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.o2o\.ad\.gateway\.get/i then response.body.mock("json", `{"data":{},"ret":["SUCCESS::调用成功"],"v":"1.0"}`, 200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.taobao\.idle\.home\.welcome/i then reject_dict(200)
+request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.trip\.activity\.querytmsresources/i then reject_dict(200)
+response if ${app_taobao} == true && ${url} ~= /^https:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.(volvo\.secondfloor\.getconfig|wireless\.home\.newface\.awesome\.get)/i then response.body.mock("json", `{"data":{},"ret":["SUCCESS::调用成功"],"v":"1.0"}`, 200)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlecommerce\.splash\.ads\//i then response.body.mock("json", `{"data":{},"ret":["SUCCESS::调用成功"],"v":"1.0"}`, 200)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.nextfresh\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.homeTopList |= map(select(.sectionType == "kingkongDo")) | .data.sections |= map(select(.data.clickParam.args.cardType as $ct | $ct != "homeMultiBanner" and $ct != "mamaAD")) | .data.sections |= map(select((.template.name|type=="string")and(.template.name=="idlefish_home_new_commodity_card"or(.template.name|contains("fish_home_tags_item_card")))))) // $orig) catch $orig) end`)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.widget\.refresh\.get\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.homeTopList |= map(select(.sectionType == "kingkongDo"))) // $orig) catch $orig) end`)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.home\.whale\.modulet\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.container.sections |= map(select(.template.name == "fish_home_miniapp"))) // $orig) catch $orig) end`)
+request if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.user\.strategy\.list\//i then reject_dict(200)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.fun\.follow\.feed\.list\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.sections|=map(select(.cardType==2001))) // $orig) catch $orig) end`)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.community\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.feedsList |= map(select(.template.name == "idlefish_home_new_commodity_card" or .template.name == "idlefish_home_new_content_card"))) // $orig) catch $orig) end`)
+request if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.recommend\.list\//i then reject_dict(200)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.newitem\.page\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.sections |= map(select(.data.clickParam.args.cardType as $ct | $ct != "banner" and $ct != "mamaAD"))) // $orig) catch $orig) end`)
+request if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.near\.by\.corner\.info\//i then reject_dict(200)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.flow\.plat\.section\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.data.components |= map(select(.data and (.data|type=="object") and .data.template and (.data.template|type=="object") and .data.template.name and (.data.template.name|type=="string") and (.data.template.name|contains("fish_city_kingkong"))))) // $orig) catch $orig) end`)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\.top\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.data.components |= map(select(.key == "fish_home_second_stage_top_cardV3"))) // $orig) catch $orig) end`)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.local\.home\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.sections |= map(select((.template.cardEnum != "ads") and (.cardType == "common")))) // $orig) catch $orig) end`)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.idle\.user\.page\.my\.adapter\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.container.sections |= map(select((.template.name? // "") | test("^my_fy[0-9]+_(header|user_info|trade|appraise|tools)$"))) | .data.container.sections |= map(.item |= (if .level and .level.exContent and (.level.exContent | has("tips")) then del(.level) else . end)) | .data.container.sections |= map(if .sectionBizCode=="entry2025" then .item.tool.exContent.tools |= [[.[][] | select(.exContent.id as $id | $id==5 or $id==39 or $id==6 or $id==30 or $id==29 or $id==2 or $id==32 or $id==3 or $id==1)] | sort_by(. as $item | ([5,39,6,30,29,2,32,3,1] | index($item.exContent.id))) | [range(0;length;5) as $i | .[$i:$i+5]]][] else . end) | del(.data.ability)) // $orig) catch $orig) end`)
+request if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.item\.buy\.feeds\//i then reject_dict(200)
+request if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.shade\//i then reject_dict(200)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.circle\.list\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.circleList[]?.showInfo |= del(.titleImage, .atmosphereImageUrl) | .data.next.headList |= map(select(.bizCode == "main" or .bizCode == "market" or .bizCode == "IDLE_CIRCLE")) | del(.data.next.headList[]?.showInfo.rightTagImage)) // $orig) catch $orig) end`)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.magic\.home\.page\.list\//i && ${response.status} == 200 then response.json.delete("data.topList")
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.resultList |= map(if .data.item.main.exContent.dislikeFeedback.clickParam.args.bizType == "ad" then empty else . end)) // $orig) catch $orig) end`)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\//i && ${response.status} == 200 then response.json.delete("data.resultPrefixBar")
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.discover\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.resultList |= map(select(.type != "MarketHotSpot"))) // $orig) catch $orig) end`)
+response if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.cardList |= map(if has("cardData") and (.cardData | has("hotwords")) then .cardData |= del(.hotwords) else . end)) // $orig) catch $orig) end`)
+request if ${app_goofish} == true && ${url} ~= /^https:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idle\.playboy\.recommend\//i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https?:\/\/api\.(?:pinduoduo|yangkeduo)\.com\/api\/(?:cappuccino\/splash|engels\/integration\/render\/popup|aquarius\/app\/vlayer_tab_popup)(?:[\/?]|$)/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aristotle\/unrated_order_for_unreceived_tab\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aquarius\/hungary\/global\/homepage\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/order_express_group\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/search_hotquery\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/new_chat_group\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/alexa\/goods\/back_up\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/personal\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/brand-olay\/goods_detail\/bybt_guide\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/engels\/reviews\/require\/append\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/my_order_group\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/likes\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/phantom\/gbdbpdv\/extra\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/manufacturer\/cross\/shortcut\/list\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/dunkirk\/liveactivity\/push\/create\/url\/report\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/growth\/nagato\/app\/index\/gather\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/engels\/wait\/receive\/review\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/buffon\/nasus\/recommend\?/i then reject_dict(200)
+request if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v2\/query\/goods_detail_with_tags\?/i then reject_dict(200)
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/alexa\/homepage\/hub\?/i && ${response.status} == 200 then response.json.delete(["result.dy_module.irregular_banner_dy", "result.icon_set", "result.search_bar_hot_query"])
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/alexa\/homepage\/hub\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.result.bottom_tabs? |= map(select(.link | IN("index.html", "chat_list.html", "personal.html"))) | .result.buffer_bottom_tabs? |= map(select(.link | IN("index.html", "chat_list.html", "personal.html"))) | .result.all_top_opts |= map(del(.selected_image, .image, .height, .width))) // $orig) catch $orig) end`)
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/search\?/i && ${response.status} == 200 then response.json.delete("expansion")
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/philo\/personal\/hub\?/i && ${response.status} == 200 then response.json.delete(["monthly_card_entrance", "personal_center_style_v2_vo", "icon_set.icons", "icon_set.top_personal_icons", "personal_banner"])
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/oak\/integration\/render\?/i && ${response.status} == 200 then response.json.delete(["bottom_section_list", "ui.bottom_section", "ui.live_section.float_info"])
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/order_detail_group\?/i && ${response.status} == 200 then response.json.delete("data.goods_list")
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/order\//i && ${response.status} == 200 then response.json.delete(["marketing_banner_vo", "shipping.banner_above_recommend"])
+response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aristotle\/order_list_v4\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.orders |= map(.order_buttons |= map(del(.order_growth_tip)))) // $orig) catch $orig) end`)
+request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.sg\.queryinnerpage\//i then reject_dict(200)
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.queryindexpage\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if .data.pageType == "1" then .data.scenes |= map(select(.bizCode == "three_row_circle")) else . end) // $orig) catch $orig) end`)
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querytabfeedstream\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if .data.pageType == "5" then .data.scenes |= map(select(.sceneType == "100028")) else . end) // $orig) catch $orig) end`)
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/(mtop\.wdk\.render\.querychannelpage|mtop\.wdk\.render\.querysinglepage)\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if .data.pageType == "216" then .data.scenes |= map(select(.bizCode == "shop_walk_top_picture" or .bizCode == "shop_walk_shop_util" or .bizCode == "shop_walk_bistro")) else . end) // $orig) catch $orig) end`)
+request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.sg\.querysinglescene\//i then reject_dict(200)
+request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.melon\.collocation\//i then reject_dict(200)
+request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.fc\.recommend\.feedscommondservice\//i then reject_dict(200)
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querymypage\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.scenes |= map(select(.sceneType | IN("400029", "400005", "400010", "400002", "400004", "400015")))) // $orig) catch $orig) end`)
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/(mtop\.wdk\.lbs\.location\.shopdecideapi\.decideformain|mtop\.wdk\.lbs\.location\.shopdecideapi\.decidebygeocode)\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.groupList |= map(.ext.tabConfig |= (.normalTabList = (.normalTabList | map(select(.code as $c | ["HOME", "CLASSIFY", "CART", "MY"] | any(. == $c)))) | .normalTabListB = (.normalTabListB | map(select(.code as $c | ["HOME", "CLASSIFY", "CART", "MY"] | any(. == $c))))))) // $orig) catch $orig) end`)
+
+[Script]
+response if ${url} ~= /^https:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.(cloudvideo\.video\.query|wireless\.home\.splash\.awesome\.get)/i then script("https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js") with enable=${app_taobao}, tag="移除淘宝开屏广告", requires_body=true
+response if ${url} ~= /^https:\/\/poplayer\.template\.alibaba\.com\/\w+\.json/i then script("https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js") with enable=${app_taobao}, tag="移除淘宝开屏广告", requires_body=true
+response if ${url} ~= /^https:\/\/m\.pinduoduo\.net\/mdkd\/package\?from_app_scan/i then script("https://kelee.one/Resource/JavaScript/PinDuoDuo/PinDuoDuo_remove_ads.js") with enable=${app_pdd}, tag="移除扫码取件页面商品推荐及弹窗", requires_body=true
+
+[MITM]
+hostname = acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs.m.goofish.com, g-acs.m.goofish.com, api.pinduoduo.com, api.yangkeduo.com, m.pinduoduo.net, acs-m.freshippo.com

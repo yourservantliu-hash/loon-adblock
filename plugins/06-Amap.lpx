@@ -1,0 +1,56 @@
+#!name = 御风 06 · 高德地图专项
+#!desc = 【独立全栈开关】驱逐高德 HTTPDNS 裸 IPv6 缓存防止绕过解密，全场景净化开屏（2040过期时间戳）、导航页、打车/顺风车、搜索热词与我的页面。
+#!author = yourservantliu-hash
+#!homepage = https://github.com/yourservantliu-hash/loon-adblock
+#!tag = 差旅出行
+#!version = 2026.12.29.7
+#!date = 2026-12-29 15:00
+
+[Host]
+dispatcher.is.autonavi.com = 127.0.0.1
+amdc.amap.com = 127.0.0.1
+optimus-ads.amap.com = 127.0.0.1
+*.optimus-ads.amap.com = 127.0.0.1
+
+[Rule]
+AND,((OR,((DOMAIN,m5.amap.com),(DOMAIN,dualstack-m5.amap.com),(DOMAIN,m5-zb.amap.com),(DOMAIN,amap-aos-info-nogw.amap.com),(DOMAIN,info.amap.com),(DOMAIN,sns.amap.com),(DOMAIN,center.amap.com),(DOMAIN,ai.amap.com),(DOMAIN,awaken.amap.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+DOMAIN,amdc.amap.com,REJECT-NO-DROP
+DOMAIN,dispatcher.is.autonavi.com,REJECT-NO-DROP
+IP-CIDR6,2401:b180:6001::/48,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2401:b180:7003::/48,REJECT-NO-DROP,no-resolve
+DOMAIN,adashx.ut.amap.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,optimus-ads.amap.com,REJECT-NO-DROP
+DOMAIN,optimus-ads.amap.com.w.alikunlun.com,REJECT-NO-DROP
+DOMAIN,dualstack-logs.amap.com,REJECT-NO-DROP
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/awaken\.amap\.com\/ws\/h5_log/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/(?:shield\/dsp\/app\/home\/splash|faas\/amap-navigation\/main-page-splash|aos\/alimama\/splash_screen)/i then reject_dict(200)
+response if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/valueadded\/alimama\/splash_screen/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data.ad?|type)=="array" then .data.ad |= map(if type=="object" then (if (.set.setting?|type)=="object" then .set.setting.display_time=0 else . end) | (if (.creative?|type)=="array" then .creative |= map(if type=="object" then .start_time=2240150400 | .end_time=2240150400 else . end) else . end) else . end) else . end) // $orig) catch $orig) end`)
+response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw|info|sns|center|ai)\.amap\.com\//i then response.header.del("Alt-Svc")
+response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/shield\/frogserver\/aocs\/updatable\/1(?:\?|$)/i && ${response.status} == 200 then response.json.delete(["data.adStatementConfig", "data.adCustomerRetainArchitecture", "data.adImEntryConfig", "data.adVenueConfig", "data.adPerfSwitch", "data.EndNaviC3AdCard", "data.infoCpcReport", "data.hotsaleConfig", "data.marketing_resource_config", "data.coupon_risk_asac", "data.commonCouponSceneLog", "data.sug_coupon_opt", "data.giftEntryConfig", "data.splashscreen", "data.SplashScreenControl", "data.splashview_config", "data.feedback_banner", "data.TrainOrderBanner", "data.nearby_business_popup", "data.shortcut_popup_frequency", "data.tel_retention_popup", "data.hotel_activity", "data.taxi_activity", "data.hotel_privilege", "data.sportsActivityConfig", "data.activity_qingke_contry_control", "data.920bestwishes", "data.custom_consultdata.widget_guide", "data.free_ride", "data.homepage_resource_config", "data.home_message_guide", "data.hotel_tipsicon", "data.sur_bar", "data.nearby_map_entry_guide", "data.comment_info", "data.small_biz_index", "data.small_biz_fun", "data.setpagesearch", "data.wallet"])
+response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/shield\/frogserver\/aocs\/updatable\/1(?:\?|$)/i && ${response.status} == 200 then response.json.jq_file("https://kelee.one/Resource/JQLang/Amap/updatable.jq")
+response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/shield\/dsp\/profile\/index\/nodefaasv3(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((del(.data.tipData, .data.wallet) | .data.cardList |= map(select(.dataKey == "MineNewFootprintCard" or .dataKey == "MineNewBEntranceCardV4")) | (.data.cardList[] | select(.dataKey == "MineNewBEntranceCardV4") | .content.entranceList_1) |= map(select(.id == 7 or .id == 8 or .id == 10 or .id == 17)) | (.data.cardList[] | select(.dataKey == "MineNewBEntranceCardV4") | .content.entranceList_2) |= map(select(.id == 32 or .id == 4 or .id == 9 or .id == 16 or .id == 14))) // $orig) catch $orig) end`)
+response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/shield\/scene\/recommend(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try (((.data.toolsRecommend.data.default |= map(select(.id == 102 or .id == 103 or .id == 106 or .id == 151))) | (if (try (.data.shadingWords.data.regions.content | type == "array") catch false) then .data.shadingWords.data.regions.content |= map(select(IN("quickLink","history","searchFind"))) else . end) | (if (try (.data.shadingWords.data.modules | type == "object") catch false) then .data.shadingWords.data.modules |= with_entries(select(.key == "searchFind")) else . end)) // $orig) catch $orig) end`)
+response if ${url} ~= /^https?:\/\/sns\.amap\.com\/ws\/opc\/tools\/list(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try (((if (type == "object") and ((.data | type) == "object") and ((.data.category | type) == "array") then (.data.category[] | select(type == "object") | .tools | select(type == "array") | .[] | select(type == "object")) |= del(.tips) else . end) | (if (type == "object") and ((.data | type) == "object") and ((.data.category | type) == "array") then (.data.category[] | select(type == "object") | .tools | select(type == "array")) |= map(select(if type == "object" then (((.id | type) == "string" and .id == "547") or ((.id | type) == "number" and .id == 547)) | not else true end)) else . end)) // $orig) catch $orig) end`)
+request if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/faas\/amap-navigation\/main-page-assets(?:\?|$)/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/faas\/amap-navigation\/main-page-aiqs(?:\?|$)/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/faas\/amap-navigation\/card-service-route-plan(?:\?|$)/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/ai\.amap\.com\/v\d+\/ai_rec\//i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/asa\/ads_attribution(?:\?|$)/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/uploadimg\/\w+\.gif(?:\?|$)/i then reject_img(200)
+response if ${url} ~= /^https?:\/\/info\.amap\.com\/ws\/c3frontend\/af-search\/search(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (try (.data.modules.quickLink.data.list | type) catch null) == "array" then .data.modules.quickLink.data.list |= map(if type == "object" and (.badge | type) == "object" and (.badge | has("text")) then .badge.text = "" else . end) else . end) // $orig) catch $orig) end`)
+request if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/promotion-web\/resource(\/home)?(?:\?|$)/i then reject_dict(200)
+response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/boss\/car\/order\/content_info(?:\?|$)/i && ${response.status} == 200 then response.json.delete(["data.lubanData.skin", "data.lubanData.kingToolBoxBubble", "data.lubanData.popup"])
+response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/boss\/car\/order\/content_info(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((def on_path($p; $t; f): if (try (getpath($p) | type == $t) catch false) then getpath($p) |= f else . end; (on_path(["data","lubanData","kingToolSort","dataList"]; "array"; map(if type == "object" then (if ((try (.biz | type) catch null) == "object" and (.biz | has("kingToolIdList"))) then (.biz.kingToolIdList |= (if type == "array" then map(select(IN("dache_toolbox_GDIntercity","dache_toolbox_hitch","dache_toolbox_chauffeur","dache_toolbox_quality","dache_toolbox_charterCar"))) else . end)) else . end) else . end))) | on_path(["data","lubanData","kingToolBox","dataList"]; "array"; map(select(if type == "object" then ((try (.biz | type) catch null) == "object" and (try (.biz.id | IN("dache_toolbox_GDIntercity","dache_toolbox_hitch","dache_toolbox_chauffeur","dache_toolbox_quality","dache_toolbox_charterCar")) catch false)) else false end)))) // $orig) catch $orig) end`)
+response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/amap\/hitch\/passenger\/content_info(?:\?|$)/i && ${response.status} == 200 then response.json.delete("data.lubanData.banner")
+request if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/info_bff\/rankingCard(?:\?|$)/i then reject_dict(200)
+response if ${url} ~= /^https?:\/\/center\.amap\.com\/ws\/amc\/server\/conv\/raise_list(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((def on_path($p; $t; f): if (try (getpath($p) | type == $t) catch false) then getpath($p) |= f else . end; on_path(["data","dataList"]; "array"; map(select(if type == "object" then (has("categoryId") or ((.data | type) == "object" and .data.id == "M_100007")) else false end)))) // $orig) catch $orig) end`)
+response if ${url} ~= /^https?:\/\/info\.amap\.com\/ws\/shield\/search_business\/process\/middleLayer\/sug(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.tip_list |= map(select(.tip.task_tag == "common_content_general" or .tip.task_tag == "sp"))) // $orig) catch $orig) end`)
+response if ${url} ~= /^https?:\/\/info\.amap\.com\/ws\/shield\/search\/poi\/detail(?:\?|$)/i && ${response.status} == 200 then response.json.delete(["data.modules.combineReviews.data.write_comment.btnRightTag", "data.modules.combineReviews.data.write_comment.title"])
+response if ${url} ~= /^https?:\/\/info\.amap\.com\/ws\/shield\/search\/poi\/detail(?:\?|$)/i && ${response.status} == 200 then response.json.jq_file("https://kelee.one/Resource/JQLang/Amap/search_poi_detail.jq")
+response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/smartui\/near_recommend(?:\?|$)/i && ${response.status} == 200 then response.json.delete("data.operation_activity")
+request if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/shield\/search_business\/process\/marketingOperationStructured(?:\?|$)/i then reject_dict(200)
+
+[MITM]
+hostname = awaken.amap.com, m5.amap.com, dualstack-m5.amap.com, amap-aos-info-nogw.amap.com, ai.amap.com, m5-zb.amap.com, center.amap.com, sns.amap.com, info.amap.com

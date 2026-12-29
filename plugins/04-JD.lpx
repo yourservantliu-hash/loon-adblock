@@ -1,0 +1,63 @@
+#!name = 御风 04 · 京东 16.2+ 专项
+#!desc = 【独立全栈开关】仅对3个核心网关降级 JDCronet 非TLS私有连接并剥离 j-e-c/j-e-h 加密协商头（释放商品大图满速 HTTP/3 QUIC），0ms 秒空首页 XView2 大弹窗/红包挂件并写入 2099 过期开屏缓存。
+#!author = yourservantliu-hash
+#!homepage = https://github.com/yourservantliu-hash/loon-adblock
+#!tag = 核心专项
+#!version = 2026.12.29.7
+#!date = 2026-12-29 15:00
+
+[Host]
+*.jddebug.com = 127.0.0.1
+
+[Rule]
+AND,((OR,((DOMAIN,api.m.jd.com),(DOMAIN,beta-api.m.jd.com),(DOMAIN,squnit-api.m.jd.com),(DOMAIN,api-ai.jd.com),(DOMAIN,color.jddj.com),(DOMAIN,pro.m.jd.com),(DOMAIN,storage.jd.com),(DOMAIN,sh.jd.com),(DOMAIN,ccc-x.jd.com),(DOMAIN,m.360buyimg.com),(DOMAIN,storage.360buyimg.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+DOMAIN,dns.jd.com,REJECT-NO-DROP
+IP-CIDR,101.124.19.122/32,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
+DOMAIN,dg.k.jd.com,REJECT-NO-DROP
+DOMAIN,knicks.jd.com,REJECT-NO-DROP
+DOMAIN,xlog.jd.com,REJECT-NO-DROP
+AND,((DOMAIN,api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN,beta-api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+AND,((DOMAIN,squnit-api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+DOMAIN,nakedeye.360buyimg.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,jddebug.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,jzt.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,img-x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,c-nfa.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,cm.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,ad.3.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,bdsp.x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,bdsp-x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,dsp-x.jd.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,jd.c-ptsp.com.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,janapi.jd.com,REJECT-NO-DROP
+DOMAIN,mars.jd.com,REJECT-NO-DROP
+DOMAIN,h5speed.m.jd.com,REJECT-NO-DROP
+DOMAIN,mllog.jd.com,REJECT-NO-DROP
+DOMAIN,perf.m.jd.com,REJECT-NO-DROP
+DOMAIN,perf-lite.m.jd.com,REJECT-NO-DROP
+DOMAIN,blackhole.m.jd.com,REJECT-NO-DROP
+DOMAIN,anti-sdk-report.m.jd.com,REJECT-NO-DROP
+DOMAIN,minilog.m.jd.com,REJECT-NO-DROP
+DOMAIN,jpushsc.m.jd.com,REJECT-NO-DROP
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/m\.360buyimg\.com\/mobilecms\/s(1125x2436|1170x2532|1179x2556|1206x2622|1242x2688|1284x2778|1290x2796|1320x2868)_jfs\//i then reject_img(200)
+request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del("j-e-c")
+request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del("J-E-C")
+request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del("j-e-h")
+request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del("J-E-H")
+request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del("available-dictionary")
+request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del("Available-Dictionary")
+request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/mall\/active\/3LdUeBmbQLYm1FK7rnv7E2tLuNLS\//i then reject(200)
+request if ${url} ~= /^https?:\/\/storage\.jd\.com\/appcms\/\d+homeLabel\w*\.json/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/storage\.360buyimg\.com\/appcartsoa\/(?:client\/cart_egg_entry|datataro)\.json/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/(?:sh\.jd\.com\/j\/|ccc-x\.jd\.com\/dsp\/)/i then reject_dict(200)
+
+[Script]
+request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/client\.action\?(?:.*&)?functionId=(?:queryPagePopWindow|babelGetGuideTips|getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*|cornerCarousel|getBubbleInfo|searchBoxWord|search_recommendRanking|cfc_traces|obtainBffGrowingInfo)(?:&|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/jd-adblock.js?v=20261228b") with tag="京东弹窗与挂件0ms秒空", timeout=8
+response if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?(?:\?$|(?:\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|uniformRecommend\w*|payFinish\w*|getPayFinish\w*|queryMessages\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf|queryListAsyncInfo)(?:&|$)))/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/jd-adblock.js?v=20261228b") with tag="京东开屏与首页弹窗净化", timeout=10, requires_body=true
+
+[MITM]
+hostname = m.360buyimg.com, api.m.jd.com, beta-api.m.jd.com, squnit-api.m.jd.com, api-ai.jd.com, color.jddj.com, pro.m.jd.com, storage.jd.com, storage.360buyimg.com, sh.jd.com, ccc-x.jd.com
