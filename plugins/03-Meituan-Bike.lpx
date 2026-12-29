@@ -3,8 +3,8 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 核心专项
-#!version = 2026.12.29.7
-#!date = 2026-12-29 15:00
+#!version = 2026.12.29.8
+#!date = 2026-12-29 15:18
 
 [Host]
 mquic-mt.meituan.com = 127.0.0.1
@@ -19,7 +19,7 @@ metrics-picture.d.meituan.net = 127.0.0.1
 data-sdk-uuid-log.d.meituan.net = 127.0.0.1
 
 [Rule]
-AND,((PROTOCOL,QUIC),(OR,((DOMAIN-SUFFIX,meituan.com),(DOMAIN-SUFFIX,meituan.net),(DOMAIN-SUFFIX,dianping.com),(DOMAIN-SUFFIX,sankuai.com)))),REJECT-NO-DROP
+AND,((PROTOCOL,QUIC),(OR,((DOMAIN-SUFFIX,meituan.com),(DOMAIN-SUFFIX,meituan.net),(DOMAIN-SUFFIX,dianping.com),(DOMAIN-SUFFIX,sankuai.com),(DOMAIN-SUFFIX,mobike.com)))),REJECT-NO-DROP
 AND,((OR,((PROTOCOL,QUIC),(PROTOCOL,UDP))),(OR,((IP-CIDR,202.90.108.0/22,no-resolve),(IP-CIDR,203.76.217.0/24,no-resolve),(IP-CIDR,103.202.146.0/24,no-resolve),(IP-CIDR,101.50.8.0/24,no-resolve),(IP-CIDR,103.63.160.0/24,no-resolve),(IP-CIDR,111.230.127.219/32,no-resolve),(IP-CIDR,111.230.0.200/32,no-resolve),(IP-CIDR,121.37.4.167/32,no-resolve),(IP-CIDR,139.9.47.231/32,no-resolve),(IP-CIDR,119.29.126.219/32,no-resolve),(IP-CIDR,106.53.131.20/32,no-resolve),(IP-CIDR,106.55.74.220/32,no-resolve),(IP-CIDR,113.46.193.249/32,no-resolve),(IP-CIDR,113.45.18.29/32,no-resolve),(IP-CIDR,113.46.198.30/32,no-resolve),(IP-CIDR,42.193.128.37/32,no-resolve),(IP-CIDR,42.193.128.87/32,no-resolve),(IP-CIDR,42.193.128.160/32,no-resolve),(IP-CIDR,139.9.76.176/32,no-resolve)))),REJECT-NO-DROP
 AND,((OR,((PROTOCOL,QUIC),(PROTOCOL,UDP))),(IP-CIDR6,2405:1480::/32,no-resolve)),REJECT-NO-DROP
 DOMAIN,mquic-mt.meituan.com,REJECT-NO-DROP
@@ -83,7 +83,7 @@ response if ${url} ~= /^https:\/\/portal-portm\.meituan\.com\/horn\/v1\/modules\
 response if ${url} ~= /^https:\/\/(?:dd\.meituan\.com|ddplus\.meituan\.net)\/config\/msc\/checkList/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.mscApps?|type)=="array" then .mscApps |= map(if (try (.basicInfo.extraConfig.targetPathPrefetch|type) catch null)=="object" then .basicInfo.extraConfig.targetPathPrefetch |= map_values(if (type=="object") and (.enableShark?|type)=="boolean" then .enableShark=false else . end) else . end) else . end) // $orig) catch $orig) end`)
 
 [Script]
-response if ${url} ~= /^https?:\/\/(?:bike-exp\.meituan\.net\/appconfig\/(?:h5\/)?experimentConfigs_(?:wx|ios|h5)\.json|bike\.meituan\.com\/mtbike\/order(?:_new)?\/|(?:bike\.meituan\.com|bike-exp\.meituan\.net|mwx\.mobike\.com)\/api\/(?:ads-hermes\/(?!dataflow\/ack)|v\d+\/recommend\/(?:home|settle)(?:[\/?]|$)|ride\/core\/std\/querySett?l?ePage|bikemarketing\/sale\/(?:recommend\/popup|retainRec)|(?:v\d+\/)?(?:marketing|ad|advert|popup|slot|coupon\/popup|activity\/popup)\/)|portal-portm\.meituan\.com\/(?:horn_ios\/mergeRequest|horn\?(?:.*&)?from=(?:bike_mp_config|mtbike_switch)|horn\/v1\/modules\/mall_wxapp_init_config)|(?:dd\.meituan\.com|ddplus\.meituan\.net)\/config\/msc\/)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/meituan-bike-clean.js?v=20261229c") with tag="美团单车还车弹窗与横幅净化", timeout=10, requires_body=true
+response if ${url} ~= /^https?:\/\/(?:bike-exp\.meituan\.net\/appconfig\/(?:h5\/)?experimentConfigs_(?:wx|ios|h5)\.json|bike\.meituan\.com\/mtbike\/order(?:_new)?\/|(?:bike\.meituan\.com|bike-exp\.meituan\.net|mwx\.mobike\.com)\/api\/(?:ads-hermes\/(?!dataflow\/ack)|v\d+\/recommend\/(?:home|settle)(?:[\/?]|$)|ride\/core\/std\/querySett?l?ePage|bikemarketing\/sale\/(?:recommend\/popup|retainRec)|(?:v\d+\/)?(?:marketing|ad|advert|popup|slot|coupon\/popup|activity\/popup)\/)|portal-portm\.meituan\.com\/(?:horn_ios\/mergeRequest|horn\?(?:.*&)?from=(?:bike_mp_config|mtbike_switch)|horn\/v1\/modules\/mall_wxapp_init_config)|(?:dd\.meituan\.com|ddplus\.meituan\.net)\/config\/msc\/)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/meituan-bike-clean.js?v=20261229c") with tag="美团单车还车弹窗与横幅净化", timeout=10, requires_body=true
 
 [MITM]
 hostname = bike.meituan.com, bike-exp.meituan.net, mwx.mobike.com, cdb.meituan.com, apimobile.meituan.com, feedguess.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com, assistify.meituan.com, portal-portm.meituan.com, dd.meituan.com, ddplus.meituan.net, mall.meituan.com, wmapi.meituan.com, rms.meituan.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net

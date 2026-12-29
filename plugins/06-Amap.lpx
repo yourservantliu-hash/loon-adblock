@@ -3,8 +3,8 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 差旅出行
-#!version = 2026.12.29.7
-#!date = 2026-12-29 15:00
+#!version = 2026.12.29.8
+#!date = 2026-12-29 15:18
 
 [Host]
 dispatcher.is.autonavi.com = 127.0.0.1

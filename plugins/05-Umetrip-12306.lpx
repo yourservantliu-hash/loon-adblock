@@ -3,8 +3,8 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 差旅出行
-#!version = 2026.12.29.7
-#!date = 2026-12-29 15:00
+#!version = 2026.12.29.8
+#!date = 2026-12-29 15:18
 
 [Argument]
 app_umetrip = switch,true,tag=航旅纵横,desc=去除开屏广告、活动推广并净化首页信息流
@@ -34,7 +34,7 @@ request if ${app_12306} == true && ${url} ~= /^https?:\/\/mobile\.12306\.cn\/ots
 [Script]
 request if ${url} ~= /^https?:\/\/ad\.12306\.cn\/ad\/ser\/getAdList$/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/12306-adblock.js?v=20261229a") with enable=${app_12306}, tag="12306开屏秒跳", timeout=5, requires_body=true
 request if ${url} ~= /^https?:\/\/mobile\.12306\.cn\/otsmobile\/app\/mgs\/mgw\.htm$/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/12306-adblock.js?v=20261229a") with enable=${app_12306}, tag="12306应用内净化", timeout=5
-response if ${url} ~= /^https?:\/\/(?:umestartup|bkclient|umerp|home|umehome|opactivity|sns)\.umetrip\.com(?:\.cn)?(?::(?:80|443))?\/gateway\/api\/umetrip\/native(?:\?.*)?$/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/UmeFilterV5.js?v=20261229d") with enable=${app_umetrip}, tag="航旅纵横全链路开屏与Protobuf净化", timeout=10, requires_body=true, binary_body_mode=true
+response if ${url} ~= /^https?:\/\/(?:umestartup|bkclient|umerp|home|umehome|opactivity|sns)\.umetrip\.com(?:\.cn)?(?::(?:80|443))?\/gateway\/api\/umetrip\/native(?:\?.*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/UmeFilterV5.js?v=20261229d") with enable=${app_umetrip}, tag="航旅纵横全链路开屏与Protobuf净化", timeout=10, requires_body=true, binary_body_mode=true
 
 [MITM]
 hostname = ad.12306.cn, mobile.12306.cn, oss.umetrip.com, umerp.umetrip.com, umerp.umetrip.com.cn, umehome.umetrip.com, home.umetrip.com, bkclient.umetrip.com.cn, discardrp.umetrip.com, startup.umetrip.com, umestartup.umetrip.com, opactivity.umetrip.com, sns.umetrip.com, activity.umetrip.com, sensors.umetrip.com.cn

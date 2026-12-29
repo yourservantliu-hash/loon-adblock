@@ -3,8 +3,8 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 生活工具
-#!version = 2026.12.29.7
-#!date = 2026-12-29 15:00
+#!version = 2026.12.29.8
+#!date = 2026-12-29 15:18
 
 [Argument]
 app_caiyun = switch,true,tag=彩云天气（含 SVIP）,desc=解锁 SVIP 会员权益并去除活动页与活动图
@@ -99,8 +99,8 @@ request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/liz
 
 [Script]
 response if ${url} ~= /^https?:\/\/(?:biz\.cyapi\.cn\/(?:api\/v\d+\/user_detail|v2\/user|operation\/(?:homefeatures|banners|cards|feeds|features)|campaigns)|starplucker\.cyapi\.cn\/v\d+\/(?:operation\/(?:homefeatures|banners|cards|feeds|features)|campaigns|config\/cypage|notification\/message_center)|(?:wrapper\.cyapi\.cn|api\.caiyunapp\.com|cdn-w\.caiyunapp\.com)\/v1\/activity)(?:[\/?]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/caiyun-adblock.js?v=20261229a") with enable=${app_caiyun}, tag="彩云天气SVIP与横幅净化", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/(biz)?api\.alipan\.com\/apps\/v\d\/users?\/home\/(news|widgets)/i then script("https://kelee.one/Resource/JavaScript/AliYunDrive/AliYunDrive_remove_ads.js") with enable=${app_alipan}, tag="移除阿里云盘广告", requires_body=true
-response if ${url} ~= /^https:\/\/member\.alipan\.com\/v1\/users\/onboard_list/i then script("https://kelee.one/Resource/JavaScript/AliYunDrive/AliYunDrive_remove_ads.js") with enable=${app_alipan}, tag="移除阿里云盘广告", requires_body=true
+response if ${url} ~= /^https:\/\/(biz)?api\.alipan\.com\/apps\/v\d\/users?\/home\/(news|widgets)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/AliYunDrive/AliYunDrive_remove_ads.js") with enable=${app_alipan}, tag="移除阿里云盘广告", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/member\.alipan\.com\/v1\/users\/onboard_list/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/AliYunDrive/AliYunDrive_remove_ads.js") with enable=${app_alipan}, tag="移除阿里云盘广告", timeout=10, requires_body=true
 
 [MITM]
 hostname = biz.cyapi.cn, starplucker.cyapi.cn, wrapper.cyapi.cn, api.caiyunapp.com, cdn-w.caiyunapp.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, probe.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, ccsp-egmas.sf-express.com, ucmp.sf-express.com, ucmp-static.sf-express.com, consumer.fcbox.com, dsp.fcbox.com, api.alipan.com, member.alipan.com, bizapi.alipan.com, apps.api.ke.com, jad-api.jin10.com, common-open-api.jin10.com, search-open-api.jin10.com, cdn.jin10.com, *.z3c.jin10.com, api-release.wuta-cam.com, v0-client-lz.rili.cn, client-lz.rili.cn

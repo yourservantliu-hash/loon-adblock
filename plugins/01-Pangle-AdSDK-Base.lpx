@@ -3,8 +3,8 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 去广告底座
-#!version = 2026.12.29.7
-#!date = 2026-12-29 15:00
+#!version = 2026.12.29.8
+#!date = 2026-12-29 15:18
 
 [Host]
 1rtb.net = 127.0.0.1
@@ -57,6 +57,7 @@ tianwenca.com = 127.0.0.1
 
 [Rule]
 AND,((OR,((DOMAIN,ad.zijieapi.com),(DOMAIN,pangolin.snssdk.com),(DOMAIN-KEYWORD,pangolin-sdk-toutiao),(DOMAIN-SUFFIX,ctobsnssdk.com),(DOMAIN-SUFFIX,ugsdk.cn),(DOMAIN-SUFFIX,miaozhen.com),(DOMAIN-SUFFIX,ctrmi.cn),(DOMAIN-SUFFIX,ctrmi.com),(DOMAIN-SUFFIX,1rtb.net),(DOMAIN-SUFFIX,1rtb.com),(DOMAIN,app-alpha.bytedance.net),(DOMAIN-SUFFIX,wmzfylgdsz.com),(DOMAIN-SUFFIX,kuiniuca.com),(DOMAIN-SUFFIX,xinqiucc.com),(DOMAIN-SUFFIX,tianwenca.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((OR,((DOMAIN-KEYWORD,ads),(DOMAIN-KEYWORD,minigame))),(DOMAIN-KEYWORD,-normal),(DOMAIN-SUFFIX,zijieapi.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((DOMAIN-KEYWORD,webcast),(DOMAIN-KEYWORD,-open),(NOT,((DOMAIN-KEYWORD,-ws-open))),(DOMAIN-SUFFIX,douyin.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((DOMAIN,lf-cdn-tos.bytescm.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 DOMAIN,ad.zijieapi.com,DIRECT

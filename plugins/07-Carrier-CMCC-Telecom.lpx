@@ -3,8 +3,8 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 运营商专项
-#!version = 2026.12.29.7
-#!date = 2026-12-29 15:00
+#!version = 2026.12.29.8
+#!date = 2026-12-29 15:18
 
 [Argument]
 app_cmcc = switch,true,tag=中国移动（10086）,desc=去除开屏广告、掉落广告、弹窗悬浮球、首页底栏推广及 139 广告接口
@@ -80,9 +80,9 @@ response if ${url} ~= /^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/s
 response if ${url} ~= /^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/call\/cson\/nativeCallAct\/queryPrompt(?:\?.*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cmcc-adblock.js?v=20261229a") with enable=${app_cmcc}, tag="中国移动通信净化", timeout=10, requires_body=true
 response if ${url} ~= /^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/(?:DN\/myPageNew\/getMyPageNew|DA\/baseServiceFunction\/getAdverList)(?:\?.*)?$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cmcc-adblock.js?v=20261229a") with enable=${app_cmcc}, tag="中国移动我的页净化", timeout=10, requires_body=true
 response if ${url} ~= /^https:\/\/(?:app\.10086\.cn\/biz-orange\/DA\/commonBoard\/getCommonBoard(?:\?.*)?|touch\.10086\.cn\/i\/v1\/cust\/(?:aiMainQry|iopBatchQry)\/[^?]+(?:\?.*)?)$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cmcc-adblock.js?v=20261229a") with enable=${app_cmcc}, tag="中国移动横幅充值净化", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/jzts\.cmpassport\.com\/personalized\/getPushContent/i then script("https://kelee.one/Resource/JavaScript/mobileClouds/mobileClouds_remove_ads.js") with enable=${app_mcloud}, tag="移除移动云盘开屏广告", requires_body=true
+response if ${url} ~= /^https:\/\/jzts\.cmpassport\.com\/personalized\/getPushContent/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/mobileClouds/mobileClouds_remove_ads.js") with enable=${app_mcloud}, tag="移除移动云盘开屏广告", timeout=10, requires_body=true
 request if ${url} ~= /^https?:\/\/(?:appgoad[\w-]*\.189\.cn(?::\d+)?\/(?!.*\.(?:mp4|mov|m4v|webm|m3u8|gif|png|jpe?g|webp|bmp|svg|avif|zip)(?:[?#]|$))|(?:zt-app\.go189\.cn(?::\d+)?\/zt-app\/welcome\/|cloud\.189\.cn(?::\d+)?\/include\/splash\/)(?!.*Animation|.*\.(?:mp4|mov|m4v|webm|m3u8|gif|png|jpe?g|webp|bmp|svg|avif|zip)(?:[?#]|$))|api\.cloud\.189\.cn(?::\d+)?\/guns\/getOpenscreenBanners|appkefu[\w-]*\.189\.cn(?::\d+)?\/query\/(?:myWallet|getWaresList|directSeeding\w*|(?:qry|get)?(?:Advert|Float|Pendant|Popup|Suspension|Bubble|Banner|Marketing|DigitalHuman|VirtualPerson|LuckyBag)\w*)(?:\/|\?|$))/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/telecom-adblock.js?v=20261228b") with enable=${app_189}, tag="中国电信开屏与挂件0ms秒空", timeout=8
-response if ${url} ~= /^https?:\/\/appkefu[\w-]*\.189\.cn(?::\d+)?\//i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/telecom-adblock.js?v=20261228b") with enable=${app_189}, tag="中国电信客服网关浮窗挂件净化", timeout=8, requires_body=true
+response if ${url} ~= /^https?:\/\/appkefu[\w-]*\.189\.cn(?::\d+)?\//i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/telecom-adblock.js?v=20261228b") with enable=${app_189}, tag="中国电信客服网关浮窗挂件净化", timeout=8, requires_body=true
 
 [MITM]
 hostname = client.app.coc.10086.cn, app.10086.cn, touch.10086.cn, jzts.cmpassport.com, cloud.189.cn, api.cloud.189.cn, zt-app.go189.cn, appgoad*.189.cn, appkefu*.189.cn

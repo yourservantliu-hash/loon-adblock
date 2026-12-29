@@ -3,8 +3,8 @@
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!tag = 电商购物
-#!version = 2026.12.29.7
-#!date = 2026-12-29 15:00
+#!version = 2026.12.29.8
+#!date = 2026-12-29 15:18
 
 [Argument]
 app_taobao = switch,true,tag=淘宝,desc=去除开屏广告、二楼弹窗及广告推广位
@@ -17,6 +17,9 @@ AND,((OR,((DOMAIN,guide-acs.m.taobao.com),(DOMAIN,acs.m.taobao.com),(DOMAIN,popl
 AND,((OR,((DOMAIN,api.pinduoduo.com),(DOMAIN,api.yangkeduo.com),(DOMAIN,m.pinduoduo.net))),(PROTOCOL,QUIC)),REJECT-NO-DROP
 DOMAIN,acs4baichuan.m.taobao.com,REJECT-NO-DROP
 DOMAIN,baichuan-sdk.alicdn.com,REJECT-NO-DROP
+DOMAIN,nbsdk-baichuan.alicdn.com,REJECT-NO-DROP
+AND,((URL-REGEX,"^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?::\d+)?\/d(\d)?"),(USER-AGENT,"*com.xunmeng.pinduoduo*")),REJECT-NO-DROP
+AND,((URL-REGEX,"^http:\/\/\[[0-9a-fA-F:]+\](?::\d+)?\/d(\d)?\?"),(USER-AGENT,"*com.xunmeng.pinduoduo*")),REJECT-NO-DROP
 DOMAIN,h-adashx4bc.ut.taobao.com,REJECT-NO-DROP
 DOMAIN,adashx.ut.hzshudian.com,REJECT-NO-DROP
 DOMAIN,adashx.m.taobao.com,REJECT-NO-DROP
@@ -112,9 +115,9 @@ response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/
 response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/(mtop\.wdk\.lbs\.location\.shopdecideapi\.decideformain|mtop\.wdk\.lbs\.location\.shopdecideapi\.decidebygeocode)\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.groupList |= map(.ext.tabConfig |= (.normalTabList = (.normalTabList | map(select(.code as $c | ["HOME", "CLASSIFY", "CART", "MY"] | any(. == $c)))) | .normalTabListB = (.normalTabListB | map(select(.code as $c | ["HOME", "CLASSIFY", "CART", "MY"] | any(. == $c))))))) // $orig) catch $orig) end`)
 
 [Script]
-response if ${url} ~= /^https:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.(cloudvideo\.video\.query|wireless\.home\.splash\.awesome\.get)/i then script("https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js") with enable=${app_taobao}, tag="移除淘宝开屏广告", requires_body=true
-response if ${url} ~= /^https:\/\/poplayer\.template\.alibaba\.com\/\w+\.json/i then script("https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js") with enable=${app_taobao}, tag="移除淘宝开屏广告", requires_body=true
-response if ${url} ~= /^https:\/\/m\.pinduoduo\.net\/mdkd\/package\?from_app_scan/i then script("https://kelee.one/Resource/JavaScript/PinDuoDuo/PinDuoDuo_remove_ads.js") with enable=${app_pdd}, tag="移除扫码取件页面商品推荐及弹窗", requires_body=true
+response if ${url} ~= /^https:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.(cloudvideo\.video\.query|wireless\.home\.splash\.awesome\.get)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js") with enable=${app_taobao}, tag="移除淘宝开屏广告", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/poplayer\.template\.alibaba\.com\/\w+\.json/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js") with enable=${app_taobao}, tag="移除淘宝开屏广告", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/m\.pinduoduo\.net\/mdkd\/package\?from_app_scan/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/PinDuoDuo/PinDuoDuo_remove_ads.js") with enable=${app_pdd}, tag="移除扫码取件页面商品推荐及弹窗", timeout=10, requires_body=true
 
 [MITM]
 hostname = acs.m.taobao.com, guide-acs.m.taobao.com, poplayer.template.alibaba.com, acs.m.goofish.com, g-acs.m.goofish.com, api.pinduoduo.com, api.yangkeduo.com, m.pinduoduo.net, acs-m.freshippo.com
