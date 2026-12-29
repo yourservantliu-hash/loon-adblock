@@ -1,11 +1,11 @@
-#!name = 御风 04 · 京东 16.2+ 专项
+#!name = 御风 05 · 京东 16.2+ 专项
 #!desc = 【独立全栈开关】仅对3个核心网关降级 JDCronet 非TLS私有连接并剥离 j-e-c/j-e-h 加密协商头（释放商品大图满速 HTTP/3 QUIC），0ms 秒空首页 XView2 大弹窗/红包挂件并写入 2099 过期开屏缓存。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c8/bd/b9/c8bdb98a-7a65-0296-8359-5bc479668328/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.9
-#!date = 2026-12-29 16:10
+#!version = 2026.12.29.10
+#!date = 2026-12-29 16:50
 
 [Host]
 *.jddebug.com = 127.0.0.1

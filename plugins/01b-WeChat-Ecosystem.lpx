@@ -1,0 +1,99 @@
+#!name = 御风 02 · 微信生态专项（公众号/小程序/广点通）
+#!desc = 【首屏独立全栈开关】一站式净化微信公众号（文中/底部互选广告0留白折叠、getappmsgext软广剥离保阅读量、CPS带货卡、可选去蓝字搜一搜）、微信小程序流量主/腾讯优量汇GDT及深圳乘车码/手机充值/扫码点餐/共享充电宝/捷停车/收钱吧高频小程序弹窗（严保聊天图片wxs与朋友圈正常视频vweixinf/wxsnsdy及微信支付paydns；需看小程序15秒激励视频领券时一键关停本插件即可）。
+#!openUrl = https://apps.apple.com/cn/app/id414478124
+#!author = yourservantliu-hash
+#!homepage = https://github.com/yourservantliu-hash/loon-adblock
+#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f3/40/1f/f3401fb5-9ad1-23f8-4494-ab4cdf7931dc/AppIcon-0-0-1x_U007epad-0-1-0-0-sRGB-0-0-85-220.png/512x512bb.png
+#!tag = 去广告
+#!version = 2026.12.29.10
+#!date = 2026-12-29 16:50
+
+[Argument]
+app_wx_mp = switch,true,tag=微信公众号去广告,desc=0留白折叠公众号文中与底部流量主广告、剥离getappmsgext内嵌软广与CPS返佣商品卡（100%保留阅读量、点赞在看、朗读与精选留言）
+app_wx_searchword = switch,true,tag=去除公众号正文蓝字搜一搜,desc=屏蔽公众号正文段落内自动高亮的蓝色放大镜“搜一搜”推广跳链词（需保留蓝字搜索时可单独关闭）
+app_wx_miniprogram = switch,true,tag=高频生活小程序去弹窗横幅,desc=净化深圳乘车码、羊城通/广州地铁、微信手机充值、美团扫码点餐、企迈茶饮咖啡点单、怪兽/小电/街电/搜电充电宝、麦当劳/星巴克/奈雪/蜜雪/茶百道及青桔/哈啰单车小程序弹窗横幅
+
+[Host]
+dns.weixin.qq.com = 127.0.0.1
+dns.weixin.qq.com.cn = 127.0.0.1
+aedns.weixin.qq.com = 127.0.0.1
+*.mdt.qq.com = 127.0.0.1
+
+[Rule]
+# 1. 1:1 阻断本模块所有 MITM 域名的 QUIC/HTTP3，确保 100% 走 HTTPS 解密清洗
+AND,((DOMAIN,mp.weixin.qq.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((OR,((DOMAIN,ccmsupport-sz.tenpay.com),(DOMAIN,apis.alenable.com),(DOMAIN,r2.gzyct.com),(DOMAIN,chong.qq.com),(DOMAIN,wx.online-cmcc.cn),(DOMAIN,wx.10086.cn),(DOMAIN,saas-ad.cloudpnr.com),(DOMAIN,rms.meituan.com),(DOMAIN,webapi.qmai.cn),(DOMAIN,api.mcd.cn),(DOMAIN,3pp.starbucks.com.cn),(DOMAIN,tm-api.pin-dao.cn),(DOMAIN,mxsa.mxbc.net),(DOMAIN,cbd-gateway-service-applets.hualala.com),(DOMAIN,aag.enmonster.com),(DOMAIN,s.jiediankeji.com),(DOMAIN,wxs-weixin.sd.zhumanggroup.com),(DOMAIN,smarket.dian.so),(DOMAIN,api.hellobike.com),(DOMAIN,htwkop.xiaojukeji.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+
+# 2. 封堵微信内置浏览器 HTTPDNS 裸 IP 绕过（严禁触碰 paydns.weixin.qq.com 保微信支付秒付！）
+DOMAIN,dns.weixin.qq.com,REJECT-NO-DROP
+DOMAIN,dns.weixin.qq.com.cn,REJECT-NO-DROP
+DOMAIN,aedns.weixin.qq.com,REJECT-NO-DROP
+
+# 3. 微信朋友圈外投 / 小程序流量主 / 腾讯优量汇(GDT/AMS) 精准拦截（严禁封 wxs.qq.com / wxsnsdy* / vweixinf* 保聊天图与朋友圈小视频！）
+DOMAIN,ad.weixin.qq.com,REJECT-NO-DROP
+DOMAIN,wxsnsad.wxs.qq.com,REJECT-NO-DROP
+DOMAIN,wxsnsad.tc.qq.com,REJECT-NO-DROP
+DOMAIN,wxsmsdy.video.qq.com,REJECT-NO-DROP
+DOMAIN,pgdt.gtimg.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,gdt.qq.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,e.qq.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,ugdtimg.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,gdtimg.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,l.qq.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,mdt.qq.com,REJECT-NO-DROP
+DOMAIN,amsweb-cdn-gz-1258344696.file.myqcloud.com,REJECT-NO-DROP
+DOMAIN,wallpaper-1258344696.file.myqcloud.com,REJECT-NO-DROP
+
+# 4. 线下扫码支付后广告、停车场小程序广告与微信/腾讯系隐私追踪遥测
+DOMAIN,ads-shopping.shouqianba.com,REJECT-NO-DROP
+DOMAIN,e.jparking.cn,REJECT-NO-DROP
+DOMAIN,wetelemetry.weixin.qq.com,REJECT-NO-DROP
+DOMAIN,hkreport.weixin.qq.com,REJECT-NO-DROP
+DOMAIN,report.trade.weixin.qq.com,REJECT-NO-DROP
+DOMAIN,badjs.weixinbridge.com,REJECT-NO-DROP
+DOMAIN,report-online.sh.wxgateway.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,beacon.qq.com,REJECT-NO-DROP
+DOMAIN,btrace.qq.com,REJECT-NO-DROP
+DOMAIN,h.trace.qq.com,REJECT-NO-DROP
+DOMAIN,snowflake.qq.com,REJECT-NO-DROP
+DOMAIN,szmg.qq.com,REJECT-NO-DROP
+DOMAIN,api.datanexus.qq.com,REJECT-NO-DROP
+DOMAIN,tdid.m.qq.com,REJECT-NO-DROP
+DOMAIN,dlied5sdk.myapp.com,REJECT-NO-DROP
+DOMAIN,galileotelemetry.tencent.com,REJECT-NO-DROP
+DOMAIN,ios.bugly.qq.com,REJECT-NO-DROP
+
+[Rewrite]
+# 1. 微信公众号：CPS带货商品卡、互选广告主名片、评论区夹带广告及阅读监控遥测（严保 appmsg_comment 精选留言与 relatedarticle 延伸阅读）
+request if ${app_wx_mp} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/(?:cps_product_info|ad_biz_info|ad_comment|waad|appmsg_weapp_promotion|sponsor|getbizbanner|jsmonitor|masonryfeed_report)(?:\/|\?|$)/i then reject_dict(200)
+request if ${app_wx_mp} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/tp\/datareport\/report(?:\/|\?|$)/i then reject_dict(200)
+response if ${app_wx_mp} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad(?:\/|\?|$)/i then response.body.mock("json", `{"base_resp":{"ret":0,"err_msg":"ok"},"advertisement_num":0,"advertisement_info":[],"ad_slot_list":[]}`, 200)
+
+# 2. 微信公众号正文蓝字“搜一搜”跳链词（独立子开关控制）
+request if ${app_wx_searchword} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/(?:relatedsearchword|searchkeywordreport)(?:\/|\?|$)/i then reject_dict(200)
+
+# 3. 高频生活微信小程序：深圳乘车码 / 羊城通 / 广州地铁 / 共享单车
+request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/ccmsupport-sz\.tenpay\.com\/cgi-bin\/common\/ccm_page_element\.cgi/i then reject_dict(200)
+request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/apis\.alenable\.com\/(?:mall\/v1\/api\/mall\/skin\/user\/get|ycx\/v1\/api\/adPut)/i then reject_dict(200)
+request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/r2\.gzyct\.com\/qrcode\/advert/i then reject_dict(200)
+request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/api\.hellobike\.com\/api\?adx/i then reject_dict(200)
+request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/htwkop\.xiaojukeji\.com\/gateway\?api=(?:cms\.htw\.delivery|hm\.fa\.mallRecommend)/i then reject_dict(200)
+
+# 4. 高频生活微信小程序：微信九宫格「手机充值」与扫码支付完成页（保留“充流量”正常入口，仅剥离领券与运营位）
+response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/chong\.qq\.com\/tws\/wxmobile\/GetProduct4App\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((del(.respInfo.reserveProductList) | if (.respInfo.shortcut? | type) == "array" then .respInfo.shortcut |= map(select(.name != "领话费券")) else . end) // $orig) catch $orig) end`)
+response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/chong\.qq\.com\/tws\/wxmobile4app\/GetSecondProduct\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((del(.respInfo.productList) | if (.respInfo.shortcut? | type) == "array" then .respInfo.shortcut |= map(select(.name != "领话费券")) else . end) // $orig) catch $orig) end`)
+response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/chong\.qq\.com\/tws\/usernumberinfo\/GetUserInfo\?/i && ${response.status} == 200 then response.json.delete(["data.request.number.markSeat.servicehallOperList", "data.request.number.servicehallOperList"])
+request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:wx\.online-cmcc\.cn\/contactpoint\/customer\/api\/list\?|wx\.10086\.cn\/qwhdhub\/activity\/info|saas-ad\.cloudpnr\.com\/huifuad-base-api\/api\/tactics\/ad(?:$|\?))/i then reject_dict(200)
+
+# 5. 高频生活微信小程序：美团扫码点餐 / 企迈茶饮点单系统 / 麦当劳 / 星巴克 / 奈雪 / 蜜雪冰城 / 茶百道 / 四大共享充电宝
+response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/rms\.meituan\.com\/api\/v1\/rmsmina\/c\/queryShopPortalInfo\?/i && ${response.status} == 200 then response.json.delete("data.popUpWindows")
+request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/webapi\.qmai\.cn\/web\/(?:catering\/advertising\/|cmk-center\/marketing\/canvas\/advert-reach)/i then reject_dict(200)
+request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:api\.mcd\.cn\/bff\/portal\/home\/hotActivity|3pp\.starbucks\.com\.cn\/wxmem\/(?:popup|index\/banner|index\/global)|tm-api\.pin-dao\.cn\/home\/api\/(?:index\/activeConfig\/v2|resource\/config\/homeBannerNodes)|mxsa\.mxbc\.net\/api\/v1\/adinfo\/adplace\/query|cbd-gateway-service-applets\.hualala\.com\/arch\/api\/banner\/QueryBannerImgList)/i then reject_dict(200)
+request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:aag\.enmonster\.com\/apa\/index\/advert\/skin|s\.jiediankeji\.com\/adv|wxs-weixin\.sd\.zhumanggroup\.com\/api\/v2\/ad|smarket\.dian\.so\/)/i then reject_dict(200)
+
+[Script]
+request if ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad(?:\/|\?|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/wechat-adblock.js?v=20261229a") with enable=${app_wx_mp}, tag="公众号广告0ms无留白折叠", timeout=5
+response if ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgext(?:\/|\?|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/wechat-adblock.js?v=20261229a") with enable=${app_wx_mp}, tag="公众号getappmsgext软广剥离保阅读量", timeout=5, requires_body=true
+
+[MITM]
+hostname = mp.weixin.qq.com, ccmsupport-sz.tenpay.com, apis.alenable.com, r2.gzyct.com, chong.qq.com, wx.online-cmcc.cn, wx.10086.cn, saas-ad.cloudpnr.com, rms.meituan.com, webapi.qmai.cn, api.mcd.cn, 3pp.starbucks.com.cn, tm-api.pin-dao.cn, mxsa.mxbc.net, cbd-gateway-service-applets.hualala.com, aag.enmonster.com, s.jiediankeji.com, wxs-weixin.sd.zhumanggroup.com, smarket.dian.so, api.hellobike.com, htwkop.xiaojukeji.com

@@ -1,11 +1,11 @@
-#!name = 御风 02 · 菜鸟裹裹专项
+#!name = 御风 03 · 菜鸟裹裹专项
 #!desc = 【独立全栈开关】一键连同 Host/Rule/QUIC/MITM/Script 完整启停：破除 Zstd 字典压缩、0ms 本地秒回 553/555 开屏禁播与 1789/1802/2643 竞价关闭 + C引擎请求头双保险、Orange 云控无硬编码 UID 动态禁播及首页/底栏精简（排除3个包裹与会话网关）。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/17/1c/86/171c8646-3cec-c100-f6f8-adfa0290a742/AppIcon-0-1x_U007epad-0-1-0-85-220-0.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.9
-#!date = 2026-12-29 16:10
+#!version = 2026.12.29.10
+#!date = 2026-12-29 16:50
 
 [Rule]
 AND,((DOMAIN-SUFFIX,cainiao.com),(NOT,((OR,((DOMAIN,caps-mtop.cainiao.com),(DOMAIN,gguser-mtop.cainiao.com),(DOMAIN,cnt-app-uic-mtop.cainiao.com))))),(PROTOCOL,QUIC)),REJECT-NO-DROP
