@@ -1,11 +1,11 @@
-#!name = 御风 07 · 高德地图专项
+#!name = 高德地图专项
 #!desc = 【独立全栈开关】驱逐高德 HTTPDNS 裸 IPv6 缓存防止绕过解密，全场景净化开屏（2040过期时间戳）、导航页、打车/顺风车、搜索热词与我的页面。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6b/ff/13/6bff139a-46ce-b6ef-4fd2-fce0adb49e58/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.10
-#!date = 2026-12-29 16:50
+#!version = 2026.12.29.11
+#!date = 2026-12-29 17:10
 
 [Host]
 dispatcher.is.autonavi.com = 127.0.0.1

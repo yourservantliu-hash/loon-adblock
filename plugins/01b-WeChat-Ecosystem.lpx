@@ -1,12 +1,12 @@
-#!name = 御风 02 · 微信生态专项（公众号/小程序/广点通）
+#!name = 微信生态专项（公众号/小程序/广点通）
 #!desc = 【首屏独立全栈开关】一站式净化微信公众号（文中/底部互选广告0留白折叠、getappmsgext软广剥离保阅读量、CPS带货卡、可选去蓝字搜一搜）、微信小程序流量主/腾讯优量汇GDT及深圳乘车码/手机充值/扫码点餐/共享充电宝/捷停车/收钱吧高频小程序弹窗（严保聊天图片wxs与朋友圈正常视频vweixinf/wxsnsdy及微信支付paydns；需看小程序15秒激励视频领券时一键关停本插件即可）。
 #!openUrl = https://apps.apple.com/cn/app/id414478124
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f3/40/1f/f3401fb5-9ad1-23f8-4494-ab4cdf7931dc/AppIcon-0-0-1x_U007epad-0-1-0-0-sRGB-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.10
-#!date = 2026-12-29 16:50
+#!version = 2026.12.29.11
+#!date = 2026-12-29 17:10
 
 [Argument]
 app_wx_mp = switch,true,tag=微信公众号去广告,desc=0留白折叠公众号文中与底部流量主广告、剥离getappmsgext内嵌软广与CPS返佣商品卡（100%保留阅读量、点赞在看、朗读与精选留言）

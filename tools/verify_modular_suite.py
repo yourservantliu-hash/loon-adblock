@@ -103,6 +103,8 @@ def main():
 
         icon_m = re.search(r"^#!icon\s*=\s*(.+)$", txt, re.M)
         assert icon_m and "mzstatic.com/" in icon_m.group(1), f"Missing official App Store mzstatic icon in {b}"
+        name_m = re.search(r"^#!name\s*=\s*(.+)$", txt, re.M)
+        assert name_m and "御风" not in name_m.group(1) and not re.match(r"^\d", name_m.group(1).strip()), f"Prefix/number forbidden in #!name of {b}: {name_m.group(1) if name_m else None}"
 
         args = {l.split("=")[0].strip() for l in extract_sec(txt, "[Argument]")}
         used = set(re.findall(r"\$\{(app_[a-z0-9_]+)\}", txt))

@@ -1,11 +1,11 @@
 #!name = 自建去广告 · 全能总控（兼容单文件版）
-#!desc = 【向下兼容单文件总控】与御风 01..12 模块化插件矩阵实时同步编译：涵盖穿山甲/全联盟底座、微信生态全场景（公众号无留白/getappmsgext保阅读量剥离软广/小程序流量主GDT/深圳乘车码/手机充值/扫码点餐/充电宝）、菜鸟、美团单车、京东、航旅12306、高德、移动电信、字节系、淘宝闲鱼拼多多盒马、B站微博小红书音乐、彩云顺丰东财等。
+#!desc = 【向下兼容单文件总控】与模块化插件矩阵实时同步编译：涵盖穿山甲/全联盟底座、微信生态全场景（公众号无留白/getappmsgext保阅读量剥离软广/小程序流量主GDT/深圳乘车码/手机充值/扫码点餐/充电宝）、菜鸟、美团单车、京东、航旅12306、高德、移动电信、字节系、淘宝闲鱼拼多多盒马、B站微博小红书音乐、彩云顺丰东财等。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/13/b6/64/13b664fa-1df4-1a5c-c137-5cfdabd647dc/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.10
-#!date = 2026-12-29 16:50
+#!version = 2026.12.29.11
+#!date = 2026-12-29 17:10
 
 [Argument]
 app_wx_mp = switch,true,tag=微信公众号去广告,desc=0留白折叠公众号文中与底部流量主广告、剥离getappmsgext内嵌软广与CPS返佣商品卡（100%保留阅读量、点赞在看、朗读与精选留言）

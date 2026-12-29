@@ -1,11 +1,11 @@
-#!name = 御风 10 · 电商购物（淘宝/闲鱼/拼多多/盒马）
+#!name = 电商购物（淘宝/闲鱼/拼多多/盒马）
 #!desc = 【电商全栈开关】淘宝/闲鱼 MTOP 标准 SUCCESS 空包防解析重试、闲鱼首页/同城/圈子与我的页精简、拼多多开屏弹窗与底栏精简（无损保留订单状态角标与客服快捷栏）、盒马防崩门店选择与底栏净化。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ad/3a/7e/ad3a7ee2-b3c3-b25a-d3fa-4e7a38bfacea/AppIcon-0-0-1x_U007emarketing-0-10-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.10
-#!date = 2026-12-29 16:50
+#!version = 2026.12.29.11
+#!date = 2026-12-29 17:10
 
 [Argument]
 app_taobao = switch,true,tag=淘宝,desc=去除开屏广告、二楼弹窗及广告推广位

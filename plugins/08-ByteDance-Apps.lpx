@@ -1,11 +1,11 @@
-#!name = 御风 09 · 字节系应用（头条/红果/懂车帝/汽水）
+#!name = 字节系应用（头条/红果/懂车帝/汽水）
 #!desc = 【字节应用全栈开关】精准仅对 tnc*-alisc1 与 toutiaoapi/qishui 解密（严保红果/懂车帝/抖音 SPKI 证书钉扎主站零 MITM 零报错），过滤头条信息流/评论软广、红果直播穿插卡、懂车帝巨量投放与汽水音乐激励弹窗。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/b9/88/54/b98854d0-5cfb-2220-77a1-fb5dc9335f61/AppIcon-News-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.10
-#!date = 2026-12-29 16:50
+#!version = 2026.12.29.11
+#!date = 2026-12-29 17:10
 
 [Argument]
 app_toutiao = switch,true,tag=今日头条,desc=过滤推荐流硬广/商城带货软广、文章评论区贴片广告、开屏接口、右下角大促挂件(Taman)、顶栏补贴及弹窗气泡

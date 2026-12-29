@@ -1,11 +1,11 @@
-#!name = 御风 01 · 全能广告联盟与SDK底座
-#!desc = 【第1顺位·零重试与全联盟底座】接管穿山甲/字节联盟(ads-normal/pangolin/ctobsnssdk/ugsdk)、美数1RTB、秒针/CTR监测及UDP P2P环回(ndcpp)本地 127.0.0.1 + MITM 0ms 返回 HTTP 200 无广告包，同时整合阿里 AMDC 防裸 IP 绕过及快手/百青藤/阿里妈妈Tanx/Sigmob/TopOn/极光统计等跨App第三方广告联盟（彻底裁撤原冗余 DNS 插件）。
+#!name = 全能广告联盟与SDK底座
+#!desc = 【零重试与全联盟底座】接管穿山甲/字节联盟(ads-normal/pangolin/ctobsnssdk/ugsdk)、美数1RTB、秒针/CTR监测及UDP P2P环回(ndcpp)本地 127.0.0.1 + MITM 0ms 返回 HTTP 200 无广告包，同时整合阿里 AMDC 防裸 IP 绕过及快手/百青藤/阿里妈妈Tanx/Sigmob/TopOn/极光统计等跨App第三方广告联盟。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/13/b6/64/13b664fa-1df4-1a5c-c137-5cfdabd647dc/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.10
-#!date = 2026-12-29 16:50
+#!version = 2026.12.29.11
+#!date = 2026-12-29 17:10
 
 [Host]
 1rtb.net = 127.0.0.1

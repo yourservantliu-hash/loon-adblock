@@ -1,11 +1,11 @@
-#!name = 御风 12 · 气象物流与生活工具（彩云/顺丰/东财等）
+#!name = 气象物流与生活工具（彩云/顺丰/东财等）
 #!desc = 【生活工具全栈开关】彩云天气 SVIP 与横幅净化、顺丰速运（含小程序）/丰巢（含微信小程序）弹窗、东方财富开屏与 probe 本地 200 闭环、阿里云盘、贝壳找房、金十数据、无他相机、中华万年历、美柚。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/0a/f4/72/0af4720f-38c5-b67d-568e-f270b31227da/AppIcon-pro-0-0-1x_U007epad-0-1-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.10
-#!date = 2026-12-29 16:50
+#!version = 2026.12.29.11
+#!date = 2026-12-29 17:10
 
 [Argument]
 app_caiyun = switch,true,tag=彩云天气（含 SVIP）,desc=解锁 SVIP 会员权益并去除活动页与活动图

@@ -1,11 +1,11 @@
-#!name = 御风 11 · 社交与影音（微博/小红书/B站/音乐）
-#!desc = 【社交影音全栈开关】微博开屏与全时间线净化、小红书开屏/流广告与无水印保存、B站开屏/流/空降助手（全防御性JQ）、网易云无损音流QUIC放行与去广告、Spotify Premium增强（微信生态已独立升格为御风 02 专项）。
+#!name = 社交与影音（微博/小红书/B站/音乐）
+#!desc = 【社交影音全栈开关】微博开屏与全时间线净化、小红书开屏/流广告与无水印保存、B站开屏/流/空降助手（全防御性JQ）、网易云无损音流QUIC放行与去广告、Spotify Premium增强（微信生态已拆分为独立插件）。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/3c/8f/8b/3c8f8b3c-0491-0c9d-33a4-fb476f08668b/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.10
-#!date = 2026-12-29 16:50
+#!version = 2026.12.29.11
+#!date = 2026-12-29 17:10
 
 [Argument]
 app_weibo = switch,true,tag=微博,desc=去除开屏、信息流、评论区、详情页、超话及发现页广告
