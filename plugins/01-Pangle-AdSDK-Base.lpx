@@ -1,11 +1,11 @@
 #!name = 全能广告联盟与SDK底座
-#!desc = 【零重试与全联盟底座】接管穿山甲/字节联盟(ads-normal/pangolin/ctobsnssdk/ugsdk)、美数1RTB、秒针/CTR监测及UDP P2P环回(ndcpp)本地 127.0.0.1 + MITM 0ms 返回 HTTP 200 无广告包，同时整合阿里 AMDC 防裸 IP 绕过及快手/百青藤/阿里妈妈Tanx/Sigmob/TopOn/极光统计等跨App第三方广告联盟。
+#!desc = 【底层托底守门员】置于全部专款 App 插件之后、远程大陆直连规则之前（先专后通，零遮蔽且免除高频请求陪跑百条通用规则）：接管穿山甲/字节联盟(ads-normal/pangolin/ctobsnssdk/ugsdk)、美数1RTB、秒针/CTR及ndcpp本地 127.0.0.1 + MITM 0ms 返回 HTTP 200 无广告包，同时兜底封堵阿里 AMDC（含裸 IP 回退节点）与快手/百青藤/Tanx/Sigmob/TopOn/极光统计等跨App通用广告联盟。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/13/b6/64/13b664fa-1df4-1a5c-c137-5cfdabd647dc/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.11
-#!date = 2026-12-29 17:10
+#!version = 2026.12.29.12
+#!date = 2026-12-29 17:22
 
 [Host]
 1rtb.net = 127.0.0.1
@@ -92,6 +92,10 @@ IP-CIDR,106.75.39.16/30,REJECT-NO-DROP,no-resolve
 URL-REGEX,"^https?:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?::\d+)?\/sdk\/req_ad\?",REJECT-NO-DROP
 AND,((DOMAIN-KEYWORD,webcast),(DOMAIN-KEYWORD,-ws-open),(DOMAIN-SUFFIX,douyin.com)),REJECT-NO-DROP
 IP-CIDR,203.107.1.0/24,REJECT-NO-DROP,no-resolve
+IP-CIDR,47.246.103.9/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,47.246.103.10/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,59.82.113.10/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,59.82.113.219/32,REJECT-NO-DROP,no-resolve
 DOMAIN,amdc.alipay.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,amdc.alipay.com.cn,REJECT-NO-DROP
 DOMAIN,amdc-sibling.alipay.com.cn,REJECT-NO-DROP

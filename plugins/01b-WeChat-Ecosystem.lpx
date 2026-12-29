@@ -5,8 +5,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f3/40/1f/f3401fb5-9ad1-23f8-4494-ab4cdf7931dc/AppIcon-0-0-1x_U007epad-0-1-0-0-sRGB-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.11
-#!date = 2026-12-29 17:10
+#!version = 2026.12.29.12
+#!date = 2026-12-29 17:22
 
 [Argument]
 app_wx_mp = switch,true,tag=微信公众号去广告,desc=0留白折叠公众号文中与底部流量主广告、剥离getappmsgext内嵌软广与CPS返佣商品卡（100%保留阅读量、点赞在看、朗读与精选留言）
@@ -22,7 +22,7 @@ aedns.weixin.qq.com = 127.0.0.1
 [Rule]
 # 1. 1:1 阻断本模块所有 MITM 域名的 QUIC/HTTP3，确保 100% 走 HTTPS 解密清洗
 AND,((DOMAIN,mp.weixin.qq.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
-AND,((OR,((DOMAIN,ccmsupport-sz.tenpay.com),(DOMAIN,apis.alenable.com),(DOMAIN,r2.gzyct.com),(DOMAIN,chong.qq.com),(DOMAIN,wx.online-cmcc.cn),(DOMAIN,wx.10086.cn),(DOMAIN,saas-ad.cloudpnr.com),(DOMAIN,rms.meituan.com),(DOMAIN,webapi.qmai.cn),(DOMAIN,api.mcd.cn),(DOMAIN,3pp.starbucks.com.cn),(DOMAIN,tm-api.pin-dao.cn),(DOMAIN,mxsa.mxbc.net),(DOMAIN,cbd-gateway-service-applets.hualala.com),(DOMAIN,aag.enmonster.com),(DOMAIN,s.jiediankeji.com),(DOMAIN,wxs-weixin.sd.zhumanggroup.com),(DOMAIN,smarket.dian.so),(DOMAIN,api.hellobike.com),(DOMAIN,htwkop.xiaojukeji.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((OR,((DOMAIN,ccmsupport-sz.tenpay.com),(DOMAIN,apis.alenable.com),(DOMAIN,r2.gzyct.com),(DOMAIN,chong.qq.com),(DOMAIN,wx.online-cmcc.cn),(DOMAIN,wx.10086.cn),(DOMAIN,saas-ad.cloudpnr.com),(DOMAIN,webapi.qmai.cn),(DOMAIN,api.mcd.cn),(DOMAIN,3pp.starbucks.com.cn),(DOMAIN,tm-api.pin-dao.cn),(DOMAIN,mxsa.mxbc.net),(DOMAIN,cbd-gateway-service-applets.hualala.com),(DOMAIN,aag.enmonster.com),(DOMAIN,s.jiediankeji.com),(DOMAIN,wxs-weixin.sd.zhumanggroup.com),(DOMAIN,smarket.dian.so),(DOMAIN,api.hellobike.com),(DOMAIN,htwkop.xiaojukeji.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
 
 # 2. 封堵微信内置浏览器 HTTPDNS 裸 IP 绕过（严禁触碰 paydns.weixin.qq.com 保微信支付秒付！）
 DOMAIN,dns.weixin.qq.com,REJECT-NO-DROP
@@ -85,8 +85,7 @@ response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/chong\.qq\.c
 response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/chong\.qq\.com\/tws\/usernumberinfo\/GetUserInfo\?/i && ${response.status} == 200 then response.json.delete(["data.request.number.markSeat.servicehallOperList", "data.request.number.servicehallOperList"])
 request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:wx\.online-cmcc\.cn\/contactpoint\/customer\/api\/list\?|wx\.10086\.cn\/qwhdhub\/activity\/info|saas-ad\.cloudpnr\.com\/huifuad-base-api\/api\/tactics\/ad(?:$|\?))/i then reject_dict(200)
 
-# 5. 高频生活微信小程序：美团扫码点餐 / 企迈茶饮点单系统 / 麦当劳 / 星巴克 / 奈雪 / 蜜雪冰城 / 茶百道 / 四大共享充电宝
-response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/rms\.meituan\.com\/api\/v1\/rmsmina\/c\/queryShopPortalInfo\?/i && ${response.status} == 200 then response.json.delete("data.popUpWindows")
+# 5. 高频生活微信小程序：企迈茶饮点单系统 / 麦当劳 / 星巴克 / 奈雪 / 蜜雪冰城 / 茶百道 / 四大共享充电宝
 request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/webapi\.qmai\.cn\/web\/(?:catering\/advertising\/|cmk-center\/marketing\/canvas\/advert-reach)/i then reject_dict(200)
 request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:api\.mcd\.cn\/bff\/portal\/home\/hotActivity|3pp\.starbucks\.com\.cn\/wxmem\/(?:popup|index\/banner|index\/global)|tm-api\.pin-dao\.cn\/home\/api\/(?:index\/activeConfig\/v2|resource\/config\/homeBannerNodes)|mxsa\.mxbc\.net\/api\/v1\/adinfo\/adplace\/query|cbd-gateway-service-applets\.hualala\.com\/arch\/api\/banner\/QueryBannerImgList)/i then reject_dict(200)
 request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:aag\.enmonster\.com\/apa\/index\/advert\/skin|s\.jiediankeji\.com\/adv|wxs-weixin\.sd\.zhumanggroup\.com\/api\/v2\/ad|smarket\.dian\.so\/)/i then reject_dict(200)
@@ -96,4 +95,4 @@ request if ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad(?:\/|\?|$
 response if ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgext(?:\/|\?|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/wechat-adblock.js?v=20261229a") with enable=${app_wx_mp}, tag="公众号getappmsgext软广剥离保阅读量", timeout=5, requires_body=true
 
 [MITM]
-hostname = mp.weixin.qq.com, ccmsupport-sz.tenpay.com, apis.alenable.com, r2.gzyct.com, chong.qq.com, wx.online-cmcc.cn, wx.10086.cn, saas-ad.cloudpnr.com, rms.meituan.com, webapi.qmai.cn, api.mcd.cn, 3pp.starbucks.com.cn, tm-api.pin-dao.cn, mxsa.mxbc.net, cbd-gateway-service-applets.hualala.com, aag.enmonster.com, s.jiediankeji.com, wxs-weixin.sd.zhumanggroup.com, smarket.dian.so, api.hellobike.com, htwkop.xiaojukeji.com
+hostname = mp.weixin.qq.com, ccmsupport-sz.tenpay.com, apis.alenable.com, r2.gzyct.com, chong.qq.com, wx.online-cmcc.cn, wx.10086.cn, saas-ad.cloudpnr.com, webapi.qmai.cn, api.mcd.cn, 3pp.starbucks.com.cn, tm-api.pin-dao.cn, mxsa.mxbc.net, cbd-gateway-service-applets.hualala.com, aag.enmonster.com, s.jiediankeji.com, wxs-weixin.sd.zhumanggroup.com, smarket.dian.so, api.hellobike.com, htwkop.xiaojukeji.com

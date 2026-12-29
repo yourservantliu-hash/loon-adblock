@@ -84,8 +84,18 @@ def rule_covers_quic(rule_str, host):
     return eval_loon_cond(cond, sample_host(host), "QUIC")
 
 def main():
-    ad_mods = sorted(glob.glob(os.path.join(REPO_AD, "plugins", "*.lpx")))
-    mods = [os.path.join(REPO_AD, "Custom-WeatherKit.lpx")] + ad_mods
+    conf_path = os.path.join(REPO_CONF, "Tianshu-Yufeng.conf")
+    if os.path.exists(conf_path):
+        p_lines = extract_sec(open(conf_path).read(), "[Plugin]")
+        mods = []
+        for pl in p_lines:
+            url = pl.split(",")[0].strip()
+            rel = url.split("/loon-adblock/main/", 1)[1]
+            mods.append(os.path.join(REPO_AD, rel))
+    else:
+        mods = [os.path.join(REPO_AD, "Custom-WeatherKit.lpx")] + sorted(glob.glob(os.path.join(REPO_AD, "plugins", "*.lpx")))
+    disk_mods = {os.path.abspath(p) for p in [os.path.join(REPO_AD, "Custom-WeatherKit.lpx")] + glob.glob(os.path.join(REPO_AD, "plugins", "*.lpx"))}
+    assert {os.path.abspath(p) for p in mods} == disk_mods, f"[Plugin] list mismatch vs disk files!"
     assert len(mods) == 13, f"Expected 13 plugins (WeatherKit + 12 modular adblock), got {len(mods)}: {[os.path.basename(m) for m in mods]}"
 
     all_rules, all_hosts, all_rw, all_sc = [], [], [], []
