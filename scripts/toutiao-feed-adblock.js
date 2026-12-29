@@ -1,13 +1,15 @@
-// 今日头条推荐流/视频流/文章评论区全维度精准去广告脚本（硬广 + 抖音商城带货软广 + 评论区贴片广告通杀版）
-// 1. 识别推荐流 label="广告"/"推广"、is_ad、ad_id、字符串或对象型 raw_ad_data/ad_data/ad_info
-// 2. 识别所有「查看详情 / 立即购买 / 去抢购 / 领券购买」按钮卡片、「xxx人买过 / 已买」带货标签及字节广告/电商图床（-ad-sign.byteimg.com / ecombdimg.com / ecombdapi.com）
-// 3. 识别文章评论区（/tab_comments/）顶层推广挂载与混排广告楼层，同时严格保护真实读者评论文本不被误伤
-// 4. 未命中广告时 $done({}) 零拷贝直通，兼顾彻底净流与超低内存开销
+// 今日头条推荐流 / 沉浸式短视频流 / 详情页 / 评论区全维度精准净化脚本
+// 1. 过滤推荐流与短视频流硬广（label="广告"/"推广"、is_ad/is_ads、ad_id、raw_ad_data/aweme_raw_ad/ad_info）
+// 2. 过滤「查看详情 / 立即购买 / 去抢购 / 领券购买」商城带货软广卡片、「xxx人买过」标签及字节广告/电商图床
+// 3. 精准剥离文章与沉浸式短视频底部「发文有奖 / 发文赚现金 · ... 去讨论 >」激励横条及左下角「拍同款 · 跟拍同款视频」悬浮锚点栏
+//    （支持多层嵌套 Stringified JSON content/raw_data/lynx_raw_data、\uXXXX 转义与 eyJ Base64 JSON，并完整保留 64 位大整数 ID 精度）
+// 4. 过滤评论区（/tab_comments/）顶层挂载横条与混排推广楼层，严格保护真实读者评论正文、视频标题与播放/点赞/收藏交互
+// 5. 未命中目标特征时 <0.05ms 零拷贝 $done({}) 原样直通
 (function () {
   "use strict";
 
   var body = $response && $response.body;
-  if (!body || typeof body !== "string") {
+  if (!body || typeof body !== "string" || !/^\s*[{\[]/.test(body)) {
     $done({});
     return;
   }
@@ -15,61 +17,267 @@
   var reqUrl = ($request && $request.url) || "";
   var isCommentApi = /\/tab_comments\//i.test(reqUrl);
 
-  var FAST_HINT_RE = /广告|推广|查看详情|立即购买|去抢购|领券购买|立即抢购|人买过|人已买|人已抢|byteimg|ecombd|ec_goods|echybrid|raw_ad|ad_id|is_ad|ad_data|ad_info|ad_label/;
-  var AD_CDN_OR_SCHEME_RE = /-ad-sign\.byteimg\.com|ecombdimg\.com|ecombdapi\.com|sslocal:\/\/ec_|aweme:\/\/echybrid|ec_goods_detail|"is_ecom"\s*:\s*(?:true|1)|"label"\s*:\s*"(?:广告|推广)"|"is_ad"\s*:\s*(?:true|1)|"ad_id"\s*:\s*(?:"[1-9]\d*"|[1-9]\d*)|"raw_ad_data"\s*:\s*(?:\{|"\{)/i;
+  // 顶层极速门禁：同时覆盖 UTF-8 中文、\uXXXX / \\uXXXX ASCII 转义、核心广告/锚点/激励字段名及 eyJ Base64 JSON
+  var FAST_BODY_GATE_RE = /广告|推广|查看详情|立即购买|去抢购|领券购买|立即抢购|人买过|人已买|人已抢|发文有奖|发文赚现金|创作有奖|发帖有奖|回答有奖|参与有奖|讨论有奖|有奖话题|有奖征集|瓜分现金|拍同款|跟拍同款|剪同款|同款视频|同款模板|同款特效|同款道具|拍日常|一键成片|u53d1\\?u6587|u6709\\?u5956|u62cd\\?u540c\\?u6b3e|u540c\\?u6b3e|u5e7f\\?u544a|u63a8\\?u5e7f|u8d2d\\?u4e70|u8be6\\?u60c5|byteimg|ecombd|ec_goods|echybrid|raw_ad|aweme_raw_ad|ad_id|is_ad|ad_data|ad_info|ad_label|ecom_card|goods_info|commodity|anchor|shoot_same|follow_shoot|cut_same|ulike|mv_info|prop_info|sticker|incentive|send_thread|send_post|ugc_bubble|publisher_bar|bottom_bar|comment_bar|discuss_bar|topic_bar|wenda_bar|activity_bar|guide_bar|lynx_bar|luckycat|"eyJ/i;
+  if (!FAST_BODY_GATE_RE.test(body)) {
+    $done({});
+    return;
+  }
+
+  var FAST_AD_HINT_RE = /广告|推广|查看详情|立即购买|去抢购|领券购买|立即抢购|人买过|人已买|人已抢|u5e7f\\?u544a|u63a8\\?u5e7f|u8d2d\\?u4e70|u8be6\\?u60c5|byteimg|ecombd|ec_goods|echybrid|raw_ad|aweme_raw_ad|ad_id|is_ad|ad_data|ad_info|ad_label/i;
+  var AD_CDN_OR_SCHEME_RE = /-ad-sign\.byteimg\.com|ecombdimg\.com|ecombdapi\.com|sslocal:\/\/ec_|aweme:\/\/echybrid|ec_goods_detail|"is_ecom"\s*:\s*(?:true|1)|"label"\s*:\s*"(?:广告|推广)"|"is_ads?"\s*:\s*(?:true|1)|"ad_id"\s*:\s*(?:"[1-9]\d*"|[1-9]\d*)|"(?:raw_ad_data|aweme_raw_ad)"\s*:\s*(?:\{|"\{)/i;
   var CTA_BUTTON_RE = /"\s*:\s*"(?:查看详情|立即购买|去抢购|领券购买|立即抢购)"/;
   var BUY_COUNT_RE = /"\s*:\s*"(?:\d[\d.,万wW+]*\s*人(?:买过|已买|已抢|付款)(?:\s*广告)?)"/;
-  var INCENTIVE_WIDGET_RE = /发文赚现金|IncentiveAnchor|sslocal:\/\/compact_send_thread/i;
-  var PROTECTED_PROSE_KEYS = {
-    data: 1,
-    feed_data: 1,
-    stick_comments: 1,
+
+  // 子挂件精准匹配：「发文有奖 / 发文赚现金」底部激励讨论横条 + 「拍同款 · 跟拍同款视频」左下角悬浮锚点栏（含 Unicode 转义形式）
+  var WIDGET_CONTENT_RE = /发文有奖|发文赚现金|创作有奖|发帖有奖|回答有奖|参与有奖|讨论有奖|晒图有奖|拍视频有奖|有奖话题|有奖征集|有奖讨论|瓜分现金|拍同款|跟拍同款|剪同款|同款视频|同款模板|同款特效|同款道具|拍日常|一键成片|u53d1\\?u6587\\?u6709\\?u5956|u53d1\\?u6587\\?u8d5a\\?u73b0\\?u91d1|u521b\\?u4f5c\\?u6709\\?u5956|u6709\\?u5956\\?u8bdd\\?u9898|u62cd\\?u540c\\?u6b3e|u8ddf\\?u62cd\\?u540c\\?u6b3e|u526a\\?u540c\\?u6b3e|IncentiveAnchor|IncentiveBar|IncentiveBanner|PostIncentive|SendPostAward|UgcIncentive|post_incentive|send_post_award|shoot_same|follow_shoot|cut_same|sslocal:\/\/(?:compact_)?send_(?:thread|post)|sslocal:\/\/(?:studio|aweme\/(?:create|studio|record)|shoot|record_video|cut_same|ulike|video_publish|ugc_publish)|aweme:\/\/(?:studio|create|shoot|record)/i;
+
+  var FAST_SUB_GATE_RE = /发文|有奖|同款|拍日常|一键成片|u53d1\\?u6587|u6709\\?u5956|u62cd\\?u540c|u540c\\?u6b3e|anchor|shoot_same|follow_shoot|cut_same|ulike|mv_info|prop_info|sticker|incentive|send_thread|send_post|send_post_award|ugc_bubble|publisher_bar|bottom_bar|comment_bar|discuss_bar|topic_bar|wenda_bar|activity_bar|guide_bar|lynx_bar|ecom_card|goods_info|product_info|shop_info|yellow_cart|commerce_info|promotions|raw_ad|ad_info|ad_data|eyJ/i;
+
+  // 明确归属广告 / 商城带货 / 发文有奖激励条 / 短视频左下角拍同款与商业锚点的专有字段，可直接剥离
+  var DIRECT_STRIP_KEYS = [
+    "ad", "ad_data", "ad_info", "raw_ad_data", "aweme_raw_ad", "raw_ad_data_v2",
+    "comment_ad", "stick_ad", "top_ad", "bottom_ad", "banner", "banners",
+    "ecom_card", "goods_info", "goods_list", "commodity",
+    "product_info", "product_infos", "product_info_list", "products",
+    "shop_info", "yellow_cart", "coupon_info", "ecommerce_info",
+    "commerce_info", "commerce_data", "commerce_config_data", "commerce_sticker_info",
+    "simple_promotions", "promotions", "promotion_info", "promotion_other_info",
+    "download_bar_info", "ad_link_info",
+    "ugc_bubble", "incentive_bar", "incentive_info", "incentive_banner", "incentive_data",
+    "post_incentive", "post_incentive_info", "send_post_award", "ugc_incentive", "ugc_incentive_bar",
+    "award_bar", "award_info", "cash_bar", "redpack_bar", "luckycat_bar", "luckycat_info", "publisher_bar",
+    "anchor_info", "anchors", "anchor_list", "anchor_infos", "anchor",
+    "common_anchor", "common_anchors", "video_anchor", "video_anchor_info",
+    "bottom_anchor", "lynx_anchor", "ugc_anchor", "anchor_bar",
+    "shoot_same", "shoot_same_info", "shoot_same_bar", "shoot_same_data",
+    "follow_shoot", "follow_shoot_info", "follow_shoot_bar", "follow_shoot_entrance",
+    "cut_same", "cut_same_info", "ulike_info", "mv_info", "prop_info",
+    "sticker_info", "sticker_infos", "sticker_detail",
+    "template_anchor", "creation_anchor", "shoot_entrance",
+    "micro_app_info", "mini_app_info", "entertainment_product_info",
+    "game_info", "game_tag_info", "open_platform_info"
+  ];
+
+  var DIRECT_FALSE_FLAG_KEYS = [
+    "can_shoot_same", "show_shoot_same", "enable_shoot_same", "is_show_shoot_same",
+    "has_shoot_same", "allow_shoot_same", "show_follow_shoot", "enable_follow_shoot"
+  ];
+
+  // 纯正文与用户展示文本字段：绝不修改、绝不因其文字提及“拍同款/发文有奖”而误删所属内容
+  var PURE_PROSE_STRING_KEYS = {
     title: 1,
     abstract: 1,
-    content: 1,
     rich_content: 1,
     text: 1,
-    description: 1,
-    comment_list: 1,
-    reply_list: 1,
-    user_info: 1,
-    media_info: 1
+    reply_text: 1,
+    content_unescape: 1,
+    share_title: 1,
+    share_desc: 1,
+    name: 1,
+    screen_name: 1,
+    nickname: 1,
+    verified_content: 1,
+    signature: 1,
+    risk_warning: 1,
+    desc: 1,
+    description: 1
   };
 
-  function stripIncentiveSubWidgets(node) {
-    if (!node || typeof node !== "object") return false;
-    var removed = false;
-    for (var k in node) {
-      if (!Object.prototype.hasOwnProperty.call(node, k)) continue;
-      if (PROTECTED_PROSE_KEYS[k]) continue;
-      var val = node[k];
-      if (!val || typeof val !== "object") continue;
-      var serialized = "";
-      try {
-        serialized = JSON.stringify(val);
-      } catch (_) {}
-      if (!serialized || !INCENTIVE_WIDGET_RE.test(serialized)) continue;
-      if (Array.isArray(val)) {
-        var nextArr = val.filter(function (el) {
-          if (!el || typeof el !== "object") return true;
-          try {
-            return !INCENTIVE_WIDGET_RE.test(JSON.stringify(el));
-          } catch (_) {
-            return true;
-          }
-        });
-        if (nextArr.length !== val.length) {
-          node[k] = nextArr;
-          removed = true;
-        }
-      } else {
-        if (!stripIncentiveSubWidgets(val)) {
-          delete node[k];
-        }
-        removed = true;
+  // 核心作者 / 音视频流地址 / 分享与计数子树：整体跳过绝不误伤播放、关注、点赞、评论与分享
+  var PROTECTED_LEAF_SUBTREES = {
+    user_info: 1,
+    media_info: 1,
+    user: 1,
+    author: 1,
+    author_info: 1,
+    share_info: 1,
+    music: 1,
+    video_play_info: 1,
+    play_addr: 1,
+    play_addr_h264: 1,
+    play_addr_bytevc1: 1,
+    play_addr_265: 1,
+    download_addr: 1,
+    cover: 1,
+    origin_cover: 1,
+    dynamic_cover: 1,
+    statistics: 1
+  };
+
+  // 业务外层容器对象名：只向内递归清理子挂件，绝不把容器本身整块删掉
+  var WRAPPER_CONTAINER_KEYS = {
+    data: 1,
+    extra: 1,
+    h5_extra: 1,
+    fe_extra: 1,
+    client_extra: 1,
+    common_extra: 1,
+    feed_extra: 1,
+    detail_extra: 1,
+    comment_extra: 1,
+    ab_fields: 1,
+    content: 1,
+    raw_data: 1,
+    common_raw_data: 1,
+    fe_data: 1,
+    extra_data: 1,
+    biz_data: 1,
+    cell_data: 1,
+    card_data: 1,
+    template_data: 1,
+    ugc_data: 1,
+    item_cell: 1,
+    assembleCell: 1,
+    cell_info: 1,
+    small_video: 1,
+    ugc_video: 1,
+    video: 1,
+    video_info: 1,
+    video_detail_info: 1,
+    aweme: 1,
+    aweme_info: 1,
+    aweme_detail: 1,
+    group: 1,
+    group_info: 1,
+    item: 1,
+    item_info: 1,
+    article: 1,
+    article_info: 1,
+    thread: 1,
+    thread_info: 1,
+    comment: 1,
+    reply: 1,
+    repost_params: 1,
+    origin_group: 1,
+    origin_item: 1
+  };
+
+  // 可能承载二次/三次序列化 JSON 字符串（或 eyJ Base64 JSON）的载体字段
+  var JSON_STRING_CARRIER_KEYS = {
+    content: 1,
+    raw_data: 1,
+    common_raw_data: 1,
+    lynx_raw_data: 1,
+    fe_data: 1,
+    extra: 1,
+    extra_data: 1,
+    biz_data: 1,
+    card_data: 1,
+    template_data: 1,
+    cell_data: 1,
+    video_extra: 1,
+    client_extra: 1,
+    h5_extra: 1,
+    ugc_data: 1,
+    lynx_data: 1,
+    bar_data: 1,
+    anchor_data: 1,
+    bottom_bar_data: 1
+  };
+
+  var WIDGET_ONLY_STRING_KEYS = {
+    bar_data: 1,
+    anchor_data: 1,
+    bottom_bar_data: 1
+  };
+
+  var COMMENT_LIST_KEYS = {
+    stick_comments: 1,
+    comment_list: 1,
+    reply_list: 1,
+    comments: 1
+  };
+
+  var CONTENT_OR_COMMENT_LIST_KEYS = {
+    data: 1,
+    feed_data: 1,
+    sub_data: 1,
+    aweme_list: 1,
+    item_list: 1,
+    cards: 1,
+    cell_list: 1,
+    video_list: 1,
+    list: 1,
+    items: 1,
+    stick_comments: 1,
+    comment_list: 1,
+    reply_list: 1,
+    comments: 1
+  };
+
+  // 64 位大整数无损 JSON 解析与回写（保护 group_id / item_id / aweme_id / comment_id 不因 Number 精度丢失导致评论/点赞失效）
+  function parseJsonSafe(raw) {
+    var prefix = "__TT_BI_";
+    while (raw.indexOf(prefix) !== -1) prefix += "X";
+    var exact = [];
+    var prepared = raw.replace(/"(?:[^"\\]+|\\[\s\S])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, function (t) {
+      if (t.charAt(0) === '"' || !/^-?\d{16,}$/.test(t)) return t;
+      if (Math.abs(Number(t)) <= 9007199254740991) return t;
+      return '"' + prefix + (exact.push(t) - 1) + '__"';
+    });
+    return {
+      value: JSON.parse(prepared),
+      prefix: prefix,
+      exact: exact
+    };
+  }
+
+  function stringifyJsonSafe(parsed) {
+    var out = JSON.stringify(parsed.value);
+    if (parsed.exact && parsed.exact.length > 0) {
+      var re = new RegExp('"' + parsed.prefix + '(\\d+)__"', "g");
+      out = out.replace(re, function (_, idx) {
+        return parsed.exact[Number(idx)];
+      });
+    }
+    return out;
+  }
+
+  var B64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+  function decodeBase64Utf8(b64) {
+    var clean = b64.replace(/-/g, "+").replace(/_/g, "/").replace(/=+$/, "");
+    var bytes = [];
+    var buf = 0;
+    var bits = 0;
+    for (var i = 0; i < clean.length; i++) {
+      var v = B64_CHARS.indexOf(clean.charAt(i));
+      if (v < 0) return "";
+      buf = (buf << 6) | v;
+      bits += 6;
+      if (bits >= 8) {
+        bits -= 8;
+        bytes.push((buf >> bits) & 0xff);
       }
     }
-    return removed;
+    var esc = [];
+    for (var j = 0; j < bytes.length; j++) {
+      var hex = bytes[j].toString(16);
+      esc.push("%" + (hex.length < 2 ? "0" + hex : hex));
+    }
+    return decodeURIComponent(esc.join(""));
+  }
+
+  function encodeBase64Utf8(str, urlSafe, withPad) {
+    var utf8 = encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function (_, p1) {
+      return String.fromCharCode(parseInt(p1, 16));
+    });
+    var out = [];
+    for (var i = 0; i < utf8.length; i += 3) {
+      var b0 = utf8.charCodeAt(i);
+      var has1 = i + 1 < utf8.length;
+      var has2 = i + 2 < utf8.length;
+      var b1 = has1 ? utf8.charCodeAt(i + 1) : 0;
+      var b2 = has2 ? utf8.charCodeAt(i + 2) : 0;
+      var n = (b0 << 16) | (b1 << 8) | b2;
+      out.push(B64_CHARS.charAt((n >> 18) & 63));
+      out.push(B64_CHARS.charAt((n >> 12) & 63));
+      out.push(has1 ? B64_CHARS.charAt((n >> 6) & 63) : (withPad ? "=" : ""));
+      out.push(has2 ? B64_CHARS.charAt(n & 63) : (withPad ? "=" : ""));
+    }
+    var res = out.join("");
+    return urlSafe ? res.replace(/\+/g, "-").replace(/\//g, "_") : res;
   }
 
   function hasNonEmptyAdPayload(val) {
@@ -83,13 +291,230 @@
     }
     if (typeof val === "string") {
       var trimmed = val.trim();
-      return trimmed.length > 2 && trimmed !== "{}" && trimmed !== "null" && trimmed !== "[]";
+      return trimmed.length > 2 && trimmed !== "{}" && trimmed !== "null" && trimmed !== "[]" && trimmed !== "0" && trimmed !== "false";
+    }
+    if (typeof val === "number") return val > 0;
+    return val === true;
+  }
+
+  function isStructuralContainer(obj) {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
+    if (
+      obj.video != null ||
+      obj.video_play_info != null ||
+      obj.video_detail_info != null ||
+      obj.play_addr != null ||
+      obj.small_video != null ||
+      obj.ugc_video != null ||
+      obj.aweme_info != null ||
+      obj.aweme_detail != null ||
+      obj.video_id != null ||
+      obj.aweme_id != null ||
+      obj.rich_content != null ||
+      obj.abstract != null ||
+      obj.comment_list != null ||
+      obj.reply_list != null ||
+      obj.stick_comments != null ||
+      obj.feed_data != null ||
+      obj.aweme_list != null ||
+      obj.item_list != null ||
+      obj.comment_id != null ||
+      obj.comment != null
+    ) {
+      return true;
+    }
+    if (
+      (obj.group_id != null || obj.item_id != null || obj.thread_id != null) &&
+      (obj.user_info != null || obj.media_info != null || obj.author != null || obj.user != null || obj.source != null || obj.digg_count != null || obj.comment_count != null)
+    ) {
+      return true;
     }
     return false;
   }
 
+  function matchesWidgetTarget(val) {
+    if (!val || typeof val !== "object") return false;
+    var serialized = "";
+    try {
+      serialized = JSON.stringify(val);
+    } catch (_) {
+      return false;
+    }
+    if (!serialized) return false;
+    if (WIDGET_CONTENT_RE.test(serialized)) return true;
+    if (serialized.indexOf("eyJ") >= 0) {
+      var b64Matches = serialized.match(/eyJ[A-Za-z0-9+/=_-]{16,}/g);
+      if (b64Matches) {
+        for (var i = 0; i < b64Matches.length; i++) {
+          try {
+            var dec = decodeBase64Utf8(b64Matches[i]);
+            if (dec && WIDGET_CONTENT_RE.test(dec)) return true;
+          } catch (_) {}
+        }
+      }
+    }
+    return false;
+  }
+
+  function cleanSubWidgetsDeep(node, depth, isCommentContext) {
+    if (!node || typeof node !== "object" || depth > 8) return false;
+    var removed = false;
+
+    if (Array.isArray(node)) {
+      for (var ai = 0; ai < node.length; ai++) {
+        if (node[ai] && typeof node[ai] === "object") {
+          if (cleanSubWidgetsDeep(node[ai], depth + 1, isCommentContext)) removed = true;
+        }
+      }
+      return removed;
+    }
+
+    if (!isCommentContext) {
+      for (var di = 0; di < DIRECT_STRIP_KEYS.length; di++) {
+        var dk = DIRECT_STRIP_KEYS[di];
+        if (Object.prototype.hasOwnProperty.call(node, dk)) {
+          if (hasNonEmptyAdPayload(node[dk])) {
+            delete node[dk];
+            removed = true;
+          } else if (node[dk] != null && typeof node[dk] === "object" && !Array.isArray(node[dk])) {
+            delete node[dk];
+            removed = true;
+          }
+        }
+      }
+      for (var fi = 0; fi < DIRECT_FALSE_FLAG_KEYS.length; fi++) {
+        var fk = DIRECT_FALSE_FLAG_KEYS[fi];
+        if (Object.prototype.hasOwnProperty.call(node, fk)) {
+          if (node[fk] === true) {
+            node[fk] = false;
+            removed = true;
+          } else if (node[fk] === 1) {
+            node[fk] = 0;
+            removed = true;
+          } else if (node[fk] === "1") {
+            node[fk] = "0";
+            removed = true;
+          }
+        }
+      }
+    }
+
+    for (var k in node) {
+      if (!Object.prototype.hasOwnProperty.call(node, k)) continue;
+      if (PROTECTED_LEAF_SUBTREES[k]) continue;
+      var val = node[k];
+      if (val == null) continue;
+
+      if (typeof val === "string") {
+        if (PURE_PROSE_STRING_KEYS[k]) continue;
+        if (!JSON_STRING_CARRIER_KEYS[k] || val.length <= 2) continue;
+        var trimmed = val.trim();
+        var firstCh = trimmed.charAt(0);
+        if ((firstCh === "{" || firstCh === "[") && FAST_SUB_GATE_RE.test(trimmed)) {
+          try {
+            var p = parseJsonSafe(val);
+            if (p.value && typeof p.value === "object") {
+              if (!isCommentContext && WIDGET_ONLY_STRING_KEYS[k] && !isStructuralContainer(p.value) && matchesWidgetTarget(p.value)) {
+                delete node[k];
+                removed = true;
+                continue;
+              }
+              if (cleanSubWidgetsDeep(p.value, depth + 1, isCommentContext)) {
+                node[k] = stringifyJsonSafe(p);
+                removed = true;
+              }
+            }
+          } catch (_) {}
+        } else if (val.length > 16 && val.slice(0, 3) === "eyJ" && /^[A-Za-z0-9+/=_-]+$/.test(val)) {
+          try {
+            var dec = decodeBase64Utf8(val);
+            if (dec && (dec.charAt(0) === "{" || dec.charAt(0) === "[") && FAST_SUB_GATE_RE.test(dec)) {
+              var pb = parseJsonSafe(dec);
+              if (pb.value && typeof pb.value === "object") {
+                if (!isCommentContext && WIDGET_ONLY_STRING_KEYS[k] && !isStructuralContainer(pb.value) && matchesWidgetTarget(pb.value)) {
+                  delete node[k];
+                  removed = true;
+                  continue;
+                }
+                if (cleanSubWidgetsDeep(pb.value, depth + 1, isCommentContext)) {
+                  var reStr = stringifyJsonSafe(pb);
+                  var isUrlSafe = val.indexOf("-") >= 0 || val.indexOf("_") >= 0;
+                  var hasPad = val.indexOf("=") >= 0;
+                  node[k] = encodeBase64Utf8(reStr, isUrlSafe, hasPad);
+                  removed = true;
+                }
+              }
+            }
+          } catch (_) {}
+        }
+        continue;
+      }
+
+      if (Array.isArray(val)) {
+        if (val.length === 0) continue;
+        if (CONTENT_OR_COMMENT_LIST_KEYS[k]) {
+          var listIsComment = isCommentContext || COMMENT_LIST_KEYS[k] === 1 || (isCommentApi && k === "data");
+          for (var ci = 0; ci < val.length; ci++) {
+            if (val[ci] && typeof val[ci] === "object") {
+              if (cleanSubWidgetsDeep(val[ci], depth + 1, listIsComment)) removed = true;
+            }
+          }
+        } else {
+          var nextArr = [];
+          var arrChanged = false;
+          for (var wi = 0; wi < val.length; wi++) {
+            var el = val[wi];
+            if (!el || typeof el !== "object") {
+              nextArr.push(el);
+              continue;
+            }
+            if (isStructuralContainer(el)) {
+              if (cleanSubWidgetsDeep(el, depth + 1, isCommentContext)) removed = true;
+              nextArr.push(el);
+              continue;
+            }
+            if (!isCommentContext && matchesWidgetTarget(el)) {
+              arrChanged = true;
+              continue;
+            }
+            if (cleanSubWidgetsDeep(el, depth + 1, isCommentContext)) removed = true;
+            nextArr.push(el);
+          }
+          if (arrChanged) {
+            node[k] = nextArr;
+            removed = true;
+          }
+        }
+        continue;
+      }
+
+      if (typeof val === "object") {
+        var isContainer = WRAPPER_CONTAINER_KEYS[k] === 1 || isStructuralContainer(val);
+        if (isContainer) {
+          var subIsComment = isCommentContext || k === "comment" || k === "reply";
+          var childHit = cleanSubWidgetsDeep(val, depth + 1, subIsComment);
+          if (childHit) {
+            removed = true;
+          } else if (depth === 0 && k === "data" && !isCommentApi && !isStructuralContainer(val) && matchesWidgetTarget(val)) {
+            node[k] = {};
+            removed = true;
+          }
+        } else {
+          if (!isCommentContext && matchesWidgetTarget(val)) {
+            delete node[k];
+            removed = true;
+          } else if (cleanSubWidgetsDeep(val, depth + 1, isCommentContext)) {
+            removed = true;
+          }
+        }
+      }
+    }
+
+    return removed;
+  }
+
   function isAdJsonString(str, skipButtonTextMatch) {
-    if (!str || typeof str !== "string" || !FAST_HINT_RE.test(str)) return false;
+    if (!str || typeof str !== "string" || !FAST_AD_HINT_RE.test(str)) return false;
     if (AD_CDN_OR_SCHEME_RE.test(str)) return true;
     if (!skipButtonTextMatch) {
       if (CTA_BUTTON_RE.test(str)) return true;
@@ -103,14 +528,23 @@
     if (
       c.label === "广告" ||
       c.label === "推广" ||
+      c.label === "商业推广" ||
       c.is_ad === true ||
       c.is_ad === 1 ||
+      c.is_ads === true ||
+      c.is_ads === 1 ||
+      c.is_gd_ad === true ||
+      c.is_topview === true ||
+      c.is_douplus_ad === true ||
       c.has_m3u8_ad === true ||
       c.has_mp4_ad === true ||
+      Number(c.aweme_type) === 34 ||
       Boolean(c.ad_id) ||
       Boolean(c.ad_label) ||
       hasNonEmptyAdPayload(c.ad) ||
       hasNonEmptyAdPayload(c.raw_ad_data) ||
+      hasNonEmptyAdPayload(c.aweme_raw_ad) ||
+      hasNonEmptyAdPayload(c.raw_ad_data_v2) ||
       hasNonEmptyAdPayload(c.ad_data) ||
       hasNonEmptyAdPayload(c.ad_info) ||
       hasNonEmptyAdPayload(c.ad_button) ||
@@ -122,26 +556,19 @@
       return true;
     }
     if (typeof c.tag === "string" && /^ad(?:_|$)/i.test(c.tag)) return true;
-    if (!c.user_info && !c.media_info && !c.source && typeof c.schema === "string" && /^sslocal:\/\/compact_send_thread/i.test(c.schema)) {
+    if (
+      !c.user_info &&
+      !c.media_info &&
+      !c.author &&
+      !c.user &&
+      !c.source &&
+      !c.video &&
+      typeof c.schema === "string" &&
+      /^sslocal:\/\/(?:compact_)?send_(?:thread|post)/i.test(c.schema)
+    ) {
       return true;
     }
     return false;
-  }
-
-  function cleanItemIncentiveBar(item) {
-    if (!item || typeof item !== "object") return false;
-    var hit = false;
-    if (typeof item.content === "string" && item.content.length > 2 && INCENTIVE_WIDGET_RE.test(item.content)) {
-      try {
-        var cObj = JSON.parse(item.content);
-        if (stripIncentiveSubWidgets(cObj)) {
-          item.content = JSON.stringify(cObj);
-          hit = true;
-        }
-      } catch (_) {}
-    }
-    if (stripIncentiveSubWidgets(item)) hit = true;
-    return hit;
   }
 
   function isAdCommentItem(item) {
@@ -150,7 +577,7 @@
     if (item.comment && typeof item.comment === "object" && isAdContentObj(item.comment)) {
       return true;
     }
-    // 评论区：剥离真实用户评论正文 text / reply_list 后检测是否存在广告/商城图床或带货协议，防止误删读者自己打了“查看详情”四字的正常评论
+    // 评论区：剥离真实读者评论正文 text / reply_list 后检测是否存在广告/商城图床或带货协议，防止误删读者自己打了“查看详情”四字的正常评论
     var clone = {};
     for (var k in item) {
       if (!Object.prototype.hasOwnProperty.call(item, k)) continue;
@@ -168,7 +595,7 @@
     }
     var s = JSON.stringify(clone);
     if (isAdJsonString(s, false)) return true;
-    if (s.indexOf('\\"') >= 0 && FAST_HINT_RE.test(s)) {
+    if (s.indexOf('\\"') >= 0 && FAST_AD_HINT_RE.test(s)) {
       var unescaped = s.replace(/\\"/g, '"');
       if (isAdJsonString(unescaped, false)) return true;
     }
@@ -179,12 +606,16 @@
     if (!item || typeof item !== "object") return false;
     if (isCommentApi) return isAdCommentItem(item);
     if (isAdContentObj(item)) return true;
+    if (item.aweme_info && typeof item.aweme_info === "object" && isAdContentObj(item.aweme_info)) return true;
+    if (item.cell_room && typeof item.cell_room === "object" && isAdContentObj(item.cell_room)) return true;
 
     if (typeof item.content === "string" && item.content.length > 2) {
       if (isAdJsonString(item.content, false)) return true;
-      if (FAST_HINT_RE.test(item.content) || INCENTIVE_WIDGET_RE.test(item.content)) {
+      if (FAST_AD_HINT_RE.test(item.content) || /compact_send_thread|send_post/i.test(item.content)) {
         try {
-          if (isAdContentObj(JSON.parse(item.content))) return true;
+          var parsedContent = JSON.parse(item.content);
+          if (isAdContentObj(parsedContent)) return true;
+          if (typeof parsedContent.raw_data === "string" && isAdJsonString(parsedContent.raw_data, false)) return true;
         } catch (_) {}
       }
     }
@@ -200,7 +631,7 @@
     if (hasOuter) {
       var outerStr = JSON.stringify(shallow);
       if (isAdJsonString(outerStr, false)) return true;
-      if (outerStr.indexOf('\\"') >= 0 && FAST_HINT_RE.test(outerStr)) {
+      if (outerStr.indexOf('\\"') >= 0 && FAST_AD_HINT_RE.test(outerStr)) {
         var unescaped = outerStr.replace(/\\"/g, '"');
         if (isAdJsonString(unescaped, false)) return true;
       }
@@ -209,27 +640,20 @@
     return false;
   }
 
-  function stripTopLevelAdKeys(target) {
-    if (!target || typeof target !== "object") return false;
-    var adKeys = ["ad", "ad_data", "ad_info", "raw_ad_data", "comment_ad", "stick_ad", "top_ad", "bottom_ad", "banner", "banners", "ecom_card", "goods_info", "goods_list", "commodity", "ugc_bubble", "incentive_bar", "publisher_bar"];
-    var hit = false;
-    for (var i = 0; i < adKeys.length; i++) {
-      var key = adKeys[i];
-      if (Object.prototype.hasOwnProperty.call(target, key) && hasNonEmptyAdPayload(target[key])) {
-        if (Array.isArray(target[key])) {
-          target[key] = [];
-        } else {
-          delete target[key];
-        }
-        hit = true;
-      }
+  function filterFeedListInPlace(holder, key, useCommentFilter) {
+    if (!holder || typeof holder !== "object" || !Array.isArray(holder[key]) || holder[key].length === 0) {
+      return false;
     }
-    return hit;
+    var before = holder[key].length;
+    holder[key] = holder[key].filter(function (item) {
+      return useCommentFilter ? !isAdCommentItem(item) : !isAdFeedItem(item);
+    });
+    return holder[key].length !== before;
   }
 
   try {
-    var hasBodyIncentive = INCENTIVE_WIDGET_RE.test(body);
-    var obj = JSON.parse(body);
+    var parsedRoot = parseJsonSafe(body);
+    var obj = parsedRoot.value;
     if (!obj || typeof obj !== "object") {
       $done({});
       return;
@@ -237,51 +661,33 @@
 
     var changed = false;
 
-    if (stripTopLevelAdKeys(obj)) changed = true;
-    if (obj.extra && typeof obj.extra === "object" && stripTopLevelAdKeys(obj.extra)) changed = true;
-    if (hasBodyIncentive && stripIncentiveSubWidgets(obj)) changed = true;
-
-    if (Array.isArray(obj.data)) {
-      var beforeLen = obj.data.length;
-      obj.data = obj.data.filter(function (item) {
-        return !isAdFeedItem(item);
-      });
-      if (obj.data.length !== beforeLen) {
+    // 1. 过滤信息流 / 短视频流 / 评论流中的整条硬广与商城软广卡片
+    var rootFeedKeys = ["data", "feed_data", "sub_data", "aweme_list", "item_list", "cards"];
+    for (var ri = 0; ri < rootFeedKeys.length; ri++) {
+      var rk = rootFeedKeys[ri];
+      if (filterFeedListInPlace(obj, rk, isCommentApi && rk === "data")) {
         changed = true;
-        if (isCommentApi && typeof obj.total_number === "number" && obj.total_number >= beforeLen - obj.data.length) {
-          // 保持评论列表长度自然过渡，不改真实总评论数
-        }
       }
-      if (hasBodyIncentive) {
-        for (var di = 0; di < obj.data.length; di++) {
-          if (cleanItemIncentiveBar(obj.data[di])) changed = true;
+    }
+    if (filterFeedListInPlace(obj, "stick_comments", true)) {
+      changed = true;
+    }
+    if (obj.data && typeof obj.data === "object" && !Array.isArray(obj.data) && !isCommentApi) {
+      var nestedFeedKeys = ["data", "feed_data", "sub_data", "aweme_list", "item_list", "cards", "video_list"];
+      for (var ni = 0; ni < nestedFeedKeys.length; ni++) {
+        if (filterFeedListInPlace(obj.data, nestedFeedKeys[ni], false)) {
+          changed = true;
         }
       }
     }
 
-    if (Array.isArray(obj.stick_comments)) {
-      var beforeStick = obj.stick_comments.length;
-      obj.stick_comments = obj.stick_comments.filter(function (item) {
-        return !isAdCommentItem(item);
-      });
-      if (obj.stick_comments.length !== beforeStick) changed = true;
-    }
-
-    if (Array.isArray(obj.feed_data)) {
-      var beforeFeed = obj.feed_data.length;
-      obj.feed_data = obj.feed_data.filter(function (item) {
-        return !isAdFeedItem(item);
-      });
-      if (obj.feed_data.length !== beforeFeed) changed = true;
-      if (hasBodyIncentive) {
-        for (var fi = 0; fi < obj.feed_data.length; fi++) {
-          if (cleanItemIncentiveBar(obj.feed_data[fi])) changed = true;
-        }
-      }
+    // 2. 深度递归剥离正常视频/文章/评论顶层挂载中的「发文有奖 · 去讨论」底部横条与「拍同款 · 跟拍同款视频」悬浮锚点栏
+    if (cleanSubWidgetsDeep(obj, 0, false)) {
+      changed = true;
     }
 
     if (changed) {
-      $done({ body: JSON.stringify(obj) });
+      $done({ body: stringifyJsonSafe(parsedRoot) });
       return;
     }
   } catch (_) {}
