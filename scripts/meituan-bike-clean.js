@@ -1,13 +1,16 @@
-// meituan-bike-clean.js — 美团单车（美团 App 骑车频道 & 微信小程序）首页、还车结算页弹窗与横幅精准净化脚本
-// 覆盖接口：
-//   1. bike.meituan.com/api/v3/recommend/home/v3：清空骑车首页卖卡/横幅广告槽位，保留正常功能字段。
-//   2. bike.meituan.com/api/v3/recommend/settle/v2：
-//      - 清空还车「订单详情」页中央弹窗（如“新人专享 限时补贴 租金低至3.3元/天 通勤月租券”）、商业横幅（如“深圳粤菜 优惠福利”）及底部“目的地的人也喜欢 广告”推荐流。
-//   3. bike.meituan.com/api/ads-hermes/resourceList（及 slot / popup）：
-//      - 严格保留地图页正常骑行运营公告（禁停区、违停、停车点、服务区、头盔锁、扣费/调度费说明）；
-//      - 彻底剥离第三方联盟广告（ADS_STRATEGY / 微信 adunit）及美团自营电单车月租券/买卡弹窗与空广告壳。
-//   4. bike.meituan.com/api/ride/core/std/querySettlePage（兼容 querySettePage.do）：
-//      - 100% 保留行程轨迹、费用、骑行保险、评价与“全部行程/去骑车”按钮，仅剥离内嵌弹窗/横幅广告字段。
+// meituan-bike-clean.js — 美团单车（美团 App 骑车 MSC 小程序 / H5 订单页 / 微信小程序）全链路还车弹窗与横幅净化脚本
+// 四层纵深净化覆盖：
+//   1. bike-exp.meituan.net/appconfig/(h5/)?experimentConfigs_(wx|ios|h5).json：
+//      - 强制开启官方「订单页禁用 DSP 外投广告」开关（mmp_rcf_order_disable_dsp_0520 / wx_disable_iOS_insertAD_0613 -> TEST_GROUP 100% 桶位）；
+//      - 强制关闭小程序遮罩弹窗与卖卡挽留实验（cover_ad_mp_1217 / wx_interstitial_ad_0822 / mmp_rcf_preload_guangping_0616 /
+//        mmp_rcf_gp_setdata_0711 / order_keep_dialog_* / *new_bike_promotion_0210 / flashsale_card_1222 等 -> CONTROL_GROUP 100% 桶位）；
+//      - 100% 不触碰蓝牙、扫码、开关锁、定位、地图与安全请求实验，零副作用。
+//   2. portal-portm.meituan.com/horn（bike_mp_config / mtbike_switch / mall_wxapp_init_config）与 MSC checkList：
+//      - 关闭插屏/自动生效卡弹窗与卖卡挂件（closeCardAutoEffectDialog=true, closeWxRidingInsertAd=true, marketingKeepDialogTest=false），并引导 API 降级 HTTPS。
+//   3. bike.meituan.com/mtbike/order(_new)?/ HTML 响应：
+//      - 注入轻量级 CSS 与 XHR 短路补丁，隐藏还车弹窗/横幅/推荐流容器（.order-active-pop-wrap / .mbk-third-party-wrap / .order-resource / #mt-recommend），100% 保留地图轨迹、费用、保险与操作按钮。
+//   4. bike.meituan.com/api/(ads-hermes/resourceList | v3/recommend/home | v3/recommend/settle | querySettlePage | bikemarketing/sale)：
+//      - 精准剥离 spotId 34（还车中央弹窗：广平 GUANG_PING / 快手 KUAI_SHOU / 骑行福利券）、spotId 77（商业横幅）、spotId 87（目的地的人也喜欢 CAI_XI_FEED / GUANG_PING_FEED）及 adsMission 任务卡，严格保留地图禁停区/运营区安全公告。
 (() => {
   "use strict";
 
@@ -17,9 +20,31 @@
   }
 
   const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
+  const headers = ($response && $response.headers && typeof $response.headers === "object") ? $response.headers : {};
+  const contentType = String(headers["Content-Type"] || headers["content-type"] || "");
+  const rawBody = $response.body;
+
+  // 层级 A：H5 订单详情页 HTML 注入兜底（仅隐藏广告组件并短路 ads-hermes/resourceList 与 recommend/settle XHR）
+  if (/\/mtbike\/order(?:_new)?\//i.test(url) && (/text\/html/i.test(contentType) || /<!DOCTYPE\s+html|<html[\s>]/i.test(rawBody))) {
+    try {
+      if (!rawBody.includes("loon-mbk-order-clean") && /<\/head>/i.test(rawBody)) {
+        const patch =
+          '<style id="loon-mbk-order-clean">.order-active-pop-wrap,.mbk-third-party-wrap,.order-resource,#mt-recommend,.active-red-packet{display:none!important}</style>' +
+          '<script>(function(){try{var X=window.XMLHttpRequest;if(X&&!X.__loonMbk){X.__loonMbk=1;var o=X.prototype.open,s=X.prototype.send;X.prototype.open=function(m,u){this.__u=String(u||"");return o.apply(this,arguments)};X.prototype.send=function(){var u=this.__u||"";if(/\\/api\\/(?:ads-hermes\\/resourceList|v\\d+\\/recommend\\/settle)(?:[\\/?]|$)/i.test(u)){var me=this,b=\'{"code":0,"data":[],"message":"success"}\';try{Object.defineProperty(me,"readyState",{configurable:true,get:function(){return 4}});Object.defineProperty(me,"status",{configurable:true,get:function(){return 200}});Object.defineProperty(me,"responseText",{configurable:true,get:function(){return b}});Object.defineProperty(me,"response",{configurable:true,get:function(){return b}})}catch(_){}setTimeout(function(){try{if(typeof me.onreadystatechange==="function")me.onreadystatechange();if(typeof me.onload==="function")me.onload()}catch(_){}},0);return}return s.apply(this,arguments)}}}catch(_){}})();</script>';
+        const nextHtml = rawBody.replace(/<\/head>/i, () => `${patch}</head>`);
+        if (nextHtml !== rawBody) {
+          $done({ body: nextHtml });
+          return;
+        }
+      }
+    } catch (_) {}
+    $done({});
+    return;
+  }
+
   let obj;
   try {
-    obj = JSON.parse($response.body);
+    obj = JSON.parse(rawBody);
   } catch (_) {
     $done({});
     return;
@@ -29,13 +54,55 @@
     return;
   }
 
+  // 1,000 桶全 1 URL-Safe Base64 位图（125 字节 0xFF，覆盖 USER_GROUP / CUSTOM_ID_GROUP 全部 0..999 桶位，无需硬编码任何用户 UID）
+  const ALL_1000_BUCKETS_B64 =
+    "______________________________________________________________________________________________________________________________________________________________________8=";
+
+  // 官方「禁用广告」正向开关：强制 100% 命中 TEST_GROUP (isTest="true")
+  const FORCE_TEST_AD_DISABLE_TAGS = new Set([
+    "mmp_rcf_order_disable_dsp_0520", // MMP 订单详情页禁用 DSP 外投广告（美团买药/粤菜横幅等）
+    "wx_disable_iOS_insertAD_0613",   // 禁用 iOS 插屏广告
+  ]);
+
+  // 官方「弹窗/广平外投/卖卡挽留」实验：强制 100% 命中 CONTROL_GROUP (isTest="false", uiType="0")
+  const FORCE_CONTROL_AD_POPUP_TAGS = new Set([
+    "cover_ad_mp_1217",                   // 小程序还车遮罩弹窗广告
+    "wx_interstitial_ad_0822",            // 小程序插屏广告
+    "ios_launch_dsp_ad_switch_1120",      // iOS 启动 DSP 广告开关
+    "mmp_rcf_preload_guangping_0616",     // 广平广告预加载
+    "mmp_rcf_gp_setdata_0711",            // 广平广告 setData 渲染
+    "mmp_rcf_card_sale_prefetch_0812",    // 卖卡预拉取
+    "mmp_card_sale_newcoupon_dialog_0926",// 卖卡新券弹窗
+    "order_keep_dialog_ui_0801",          // 单车订单页挽留卖卡弹窗
+    "order_keep_dialog_ebike_0909",       // 电单车订单页挽留卖卡弹窗
+    "new_bike_promotion_0210",            // 新车/电单车限时补贴推广弹窗
+    "wx_new_bike_promotion_0210",
+    "alipay_new_bike_promotion_0210",
+    "harmony_new_bike_promotion_0210",
+    "ride_first_retention_0530",          // 先骑后付挽留弹窗
+    "flashsale_card_1222",                // H5 限时闪购卖卡弹窗
+    "salecard_test_1012",                 // H5 卖卡测试弹窗
+    "unlock_after_buy_card_0627",         // H5 购卡后弹窗
+  ]);
+
   // 正常骑行安全与运营公告白名单（绝不误删禁停区/服务区/停车点/头盔锁提示）
   const SAFE_OPS_NOTICE_RE = /禁停|违停|停车点|停车区|还车区|运营区|服务区|头盔|故障|安全提示|扣费说明|调度费/;
 
   // 商业外投广告 + 美团骑车自营还车买券/立减金/租电动车补贴弹窗特征
-  const AD_PROMO_RE = /骑行福利|立即领取|立减金|福利金|现金券|膨胀金|限时补贴|新人专享|租金低至|月租券|通勤月租|超值租|租电动车|特惠购卡|骑行卡|周卡|月卡|次卡|买券|打车券|限时领|专属|五折|折起|立即抢购|领券|红包|抽奖|特惠券|补贴券|神券|外卖券|美食|优惠券|优惠福利|点击查看|目的地的人也喜欢/;
+  const AD_PROMO_RE = /美团买药|滋补券|骑行福利|立即领取|立减金|福利金|现金券|膨胀金|限时补贴|新人专享|租金低至|月租券|通勤月租|超值租|租电动车|特惠购卡|骑行卡|周卡|月卡|次卡|买券|打车券|限时领|专属|五折|折起|立即抢购|领券|红包|抽奖|特惠券|补贴券|神券|外卖券|美食|优惠券|优惠福利|点击查看|目的地的人也喜欢/;
 
-  const AD_SLOT_KEY_RE = /^(?:ads?|adInfo|adList|adBanner|adPopup|adSlot|adSlots|adsResource|adsHomeBannerS|adsHomeBannerAd|adsHomeBannerPremium|adsHomeBannerDaily|marketingSale|bannerAd|bannerAds|popupAd|popupAds|popWindow|popupWindow|popupInfo|popupList|modalAd|dialogAd|marketingPopup|marketingBanner|marketingSlot|marketingInfo|operationPopup|couponPopup|subsidyPopup|recommendAds|recommendModules|guessYouLike|destinationRecommend|dspAd|platinumAd|midasAd|cpmAd|cpcAd)$/i;
+  const AD_SLOT_KEY_RE = /^(?:ads?|adInfo|adList|adBanner|adPopup|adSlot|adSlots|adsMission|adsResource|adsHomeBannerS|adsHomeBannerAd|adsHomeBannerPremium|adsHomeBannerDaily|marketingSale|bannerAd|bannerAds|popupAd|popupAds|popWindow|popupWindow|popupInfo|popupList|modalAd|dialogAd|marketingPopup|marketingBanner|marketingSlot|marketingInfo|operationPopup|couponPopup|subsidyPopup|recommendAds|recommendModules|guessYouLike|destinationRecommend|dspAd|platinumAd|midasAd|cpmAd|cpcAd)$/i;
+
+  const AD_SOURCE_SET = new Set([
+    "TENG_XUN_WEI_XIN",
+    "GUANG_PING",
+    "GUANG_PING_FEED",
+    "KUAI_SHOU",
+    "CAI_XI_FEED",
+  ]);
+
+  // 订单详情页三大商业广告资源位：34=中央弹窗（popAdData），77=中部横幅（adSpotsList），87=底部推荐流（MTRecommendData）
+  const ORDER_AD_SPOT_IDS = new Set([34, 77, 87]);
 
   const CHILD_ARRAY_KEYS = new Set([
     "infos",
@@ -58,6 +125,156 @@
     return typeof v === "string" ? v.trim().toUpperCase() : "";
   }
 
+  // 层级 B：改写 bike-exp.meituan.net/appconfig/ 实验分桶配置
+  function cleanAbtestExperiments(list) {
+    if (!Array.isArray(list)) return false;
+    let changed = false;
+
+    for (const item of list) {
+      if (!isPlainObject(item)) continue;
+      const tag = String(item.factorTag || item.tag || "");
+      if (!tag) continue;
+
+      const forceTest = FORCE_TEST_AD_DISABLE_TAGS.has(tag);
+      const forceControl = !forceTest && FORCE_CONTROL_AD_POPUP_TAGS.has(tag);
+      if (!forceTest && !forceControl) continue;
+
+      const targetType = forceTest ? "TEST_GROUP" : "CONTROL_GROUP";
+
+      // 1) MSC / WX / iOS 实验格式：{ factorTag, abtestExp: { samplingRatio, isSampling, abtestGroups: [...] } }
+      if (isPlainObject(item.abtestExp) && Array.isArray(item.abtestExp.abtestGroups)) {
+        const exp = item.abtestExp;
+        const groups = exp.abtestGroups;
+        let winnerIdx = -1;
+        for (let i = 0; i < groups.length; i++) {
+          const g = groups[i];
+          if (!isPlainObject(g) || g.groupType !== targetType) continue;
+          if (forceTest && Array.isArray(g.abtestStrategies)) {
+            const hasTrue = g.abtestStrategies.some((s) => isPlainObject(s) && s.key === "isTest" && String(s.weight) === "true");
+            if (hasTrue) {
+              winnerIdx = i;
+              break;
+            }
+          }
+          if (winnerIdx === -1) winnerIdx = i;
+        }
+        if (winnerIdx === -1) continue;
+
+        if (exp.samplingRatio !== 100) {
+          exp.samplingRatio = 100;
+          changed = true;
+        }
+        if (exp.isSampling !== true) {
+          exp.isSampling = true;
+          changed = true;
+        }
+
+        for (let i = 0; i < groups.length; i++) {
+          const g = groups[i];
+          if (!isPlainObject(g)) continue;
+          if (i === winnerIdx) {
+            if (Array.isArray(g.partitionSerialNums) && g.partitionSerialNums.length > 0) {
+              g.partitionSerialNums = [];
+              changed = true;
+            }
+            if (g.partitionSerialNums64 !== ALL_1000_BUCKETS_B64) {
+              g.partitionSerialNums64 = ALL_1000_BUCKETS_B64;
+              changed = true;
+            }
+            if (g.useBase64Nums !== true) {
+              g.useBase64Nums = true;
+              changed = true;
+            }
+            if (g.dilutionRatio !== 1) {
+              g.dilutionRatio = 1;
+              changed = true;
+            }
+            if (Array.isArray(g.whiteList) && g.whiteList.length > 0) {
+              g.whiteList = [];
+              changed = true;
+            }
+          } else {
+            if (Array.isArray(g.partitionSerialNums) && g.partitionSerialNums.length > 0) {
+              g.partitionSerialNums = [];
+              changed = true;
+            }
+            if (g.partitionSerialNums64 !== "") {
+              g.partitionSerialNums64 = "";
+              changed = true;
+            }
+            if (g.useBase64Nums !== false) {
+              g.useBase64Nums = false;
+              changed = true;
+            }
+            if (Array.isArray(g.whiteList) && g.whiteList.length > 0) {
+              g.whiteList = [];
+              changed = true;
+            }
+          }
+        }
+      }
+
+      // 2) H5 实验格式：{ tag, bucketTotalNum, sampling, samplingRatio, groups: [{ groupType, ranges: [{ range: { rangesArray } }] }] }
+      if (Array.isArray(item.groups)) {
+        const groups = item.groups;
+        const maxBucket = (typeof item.bucketTotalNum === "number" && item.bucketTotalNum > 0 ? item.bucketTotalNum : 1000) - 1;
+        let winnerIdx = -1;
+        for (let i = 0; i < groups.length; i++) {
+          if (isPlainObject(groups[i]) && groups[i].groupType === targetType) {
+            winnerIdx = i;
+            break;
+          }
+        }
+        if (winnerIdx === -1) continue;
+
+        if (item.sampling !== true) {
+          item.sampling = true;
+          changed = true;
+        }
+        if (item.samplingRatio !== 100) {
+          item.samplingRatio = 100;
+          changed = true;
+        }
+
+        for (let i = 0; i < groups.length; i++) {
+          const g = groups[i];
+          if (!isPlainObject(g)) continue;
+          if (Array.isArray(g.whiteList) && g.whiteList.length > 0) {
+            g.whiteList = [];
+            changed = true;
+          }
+          if (!Array.isArray(g.ranges)) continue;
+          if (i === winnerIdx) {
+            if (g.ranges.length === 0) {
+              g.ranges.push({ key: "default", range: { rangesArray: [[0, maxBucket]] } });
+              changed = true;
+            } else {
+              for (const r of g.ranges) {
+                if (isPlainObject(r) && isPlainObject(r.range)) {
+                  const cur = JSON.stringify(r.range.rangesArray);
+                  const next = JSON.stringify([[0, maxBucket]]);
+                  if (cur !== next) {
+                    r.range.rangesArray = [[0, maxBucket]];
+                    changed = true;
+                  }
+                }
+              }
+            }
+          } else {
+            for (const r of g.ranges) {
+              if (isPlainObject(r) && isPlainObject(r.range) && Array.isArray(r.range.rangesArray) && r.range.rangesArray.length > 0) {
+                r.range.rangesArray = [];
+                changed = true;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    return changed;
+  }
+
   // 仅提取当前节点自身字段文本（排除子列表数组，避免父容器因混合了禁停区公告与子广告而被整块误判）
   function ownSummaryText(item) {
     const parts = [];
@@ -75,7 +292,7 @@
 
   function isOperationalNotice(item) {
     if (!isPlainObject(item)) return false;
-    if (upper(item.strategyType) === "ADS_STRATEGY" || upper(item.source) === "TENG_XUN_WEI_XIN") return false;
+    if (upper(item.strategyType) === "ADS_STRATEGY" || AD_SOURCE_SET.has(upper(item.source))) return false;
     if (item.adId != null || item.isAd === true || item.isAd === 1 || item.adMark != null) return false;
     const raw = ownSummaryText(item);
     return SAFE_OPS_NOTICE_RE.test(raw) && !AD_PROMO_RE.test(raw);
@@ -84,6 +301,10 @@
   function isAdOrPromoItem(item, inSettleScene) {
     if (!isPlainObject(item)) return false;
     if (isOperationalNotice(item)) return false;
+
+    if (item.spotId !== undefined && item.spotId !== null && ORDER_AD_SPOT_IDS.has(Number(item.spotId))) {
+      return true;
+    }
 
     const hasChildArray =
       Array.isArray(item.infos) ||
@@ -98,7 +319,7 @@
     const slotId = typeof item.slotId === "string" ? item.slotId.trim() : "";
 
     if (
-      source === "TENG_XUN_WEI_XIN" ||
+      AD_SOURCE_SET.has(source) ||
       strategy === "ADS_STRATEGY" ||
       /^adunit-/i.test(slotId) ||
       item.isAd === true ||
@@ -108,6 +329,7 @@
       item.adId != null ||
       item.adMark != null ||
       item.adLabel != null ||
+      item.feedback != null ||
       item.dspInfo != null ||
       item.cpmInfo != null ||
       item.chargeInfo != null
@@ -132,8 +354,8 @@
       return false;
     }
 
-    // 还车结算页（settle/v2）中所有非运营安全提示的营销/弹窗/横幅叶子资源一律清空
-    if (inSettleScene && (source === "MOBIKE" || source === "MEITUAN" || item.slotId != null || item.resourceId != null)) {
+    // 还车结算页（settle）中所有非运营安全提示的营销/弹窗/横幅叶子资源一律清空
+    if (inSettleScene && (source === "MOBIKE" || source === "MEITUAN" || item.slotId != null || item.resourceId != null || item.popupType != null)) {
       return true;
     }
 
@@ -273,8 +495,9 @@
     let changed = false;
     const data = isPlainObject(root.data) ? root.data : null;
     if (data) {
-      // settle/v2 核心广告与「目的地的人也喜欢」模块彻底清空
+      // settle (/api/v3/recommend/settle 及 /v2) 核心广告、任务卡（adsMission）与「目的地的人也喜欢」模块彻底清空
       for (const k of [
+        "adsMission",
         "adsResource",
         "recommendList",
         "poiList",
@@ -320,7 +543,7 @@
     return changed;
   }
 
-  function disableBikeMscShark(root) {
+  function disableBikeMscSharkAndDialogs(root) {
     let changed = false;
 
     function patchCustomerObj(node) {
@@ -334,6 +557,23 @@
           node[k] = typeof node[k] === "number" ? 0 : node[k] === "true" ? "false" : "0";
           hit = true;
         }
+      }
+      // 关闭美团单车 Horn 云控插屏/买卡挽留弹窗与卖卡悬浮挂件
+      for (const k of ["closeCardAutoEffectDialog", "closeWxRidingInsertAd"]) {
+        if (typeof node[k] === "boolean" && node[k] === false) {
+          node[k] = true;
+          hit = true;
+        }
+      }
+      for (const k of ["marketingKeepDialogTest", "showOrderPendantImage"]) {
+        if (typeof node[k] === "boolean" && node[k] === true) {
+          node[k] = false;
+          hit = true;
+        }
+      }
+      if (typeof node.card_sale_pendant === "string" && node.card_sale_pendant.length > 0) {
+        node.card_sale_pendant = "";
+        hit = true;
       }
       if (typeof node.disAbleXXShark === "number" && node.disAbleXXShark !== 1) {
         node.disAbleXXShark = 1;
@@ -363,6 +603,8 @@
         appIdStr === "7122f6e193de47c1" ||
         /bike|mobike|ride/i.test(appIdStr) ||
         "bike_mp_config" in node ||
+        "closeCardAutoEffectDialog" in node ||
+        "closeWxRidingInsertAd" in node ||
         "targetPathPrefetch" in node ||
         "mmpRequestShark" in node ||
         "disAbleXXShark" in node;
@@ -372,7 +614,7 @@
       for (const k of Object.keys(node)) {
         const v = node[k];
         const childBike = isBikeScope || /bike|mobike|msc|prefetch/i.test(k);
-        if (typeof v === "string" && childBike && (v.includes("Shark") || v.includes("shark"))) {
+        if (typeof v === "string" && childBike && (v.includes("Shark") || v.includes("shark") || v.includes("InsertAd") || v.includes("Dialog"))) {
           try {
             const parsed = JSON.parse(v);
             if (parsed && typeof parsed === "object" && walkMsc(parsed, depth + 1, true)) {
@@ -387,7 +629,7 @@
       return hit;
     }
 
-    if (walkMsc(root, 0, /from=bike_mp_config|mall_wxapp_init_config|bike-exp\.meituan\.net/i.test(url))) {
+    if (walkMsc(root, 0, /from=(?:bike_mp_config|mtbike_switch)|mall_wxapp_init_config|bike-exp\.meituan\.net/i.test(url))) {
       changed = true;
     }
     return changed;
@@ -395,17 +637,27 @@
 
   let modified = false;
   try {
-    if (/(?:portal-portm\.meituan\.com\/horn|(?:dd\.meituan\.com|ddplus\.meituan\.net)\/config\/msc\/)/i.test(url)) {
-      modified = disableBikeMscShark(obj);
-    } else if (/\/recommend\/home\//i.test(url)) {
+    if (/bike-exp\.meituan\.net\/appconfig\/(?:h5\/)?experimentConfigs_(?:wx|ios|h5)\.json/i.test(url)) {
+      modified = cleanAbtestExperiments(obj);
+    } else if (/(?:portal-portm\.meituan\.com\/horn|(?:dd\.meituan\.com|ddplus\.meituan\.net)\/config\/msc\/)/i.test(url)) {
+      modified = disableBikeMscSharkAndDialogs(obj);
+    } else if (/\/recommend\/home(?:[\/?]|$)/i.test(url)) {
       modified = cleanHomeRecommend(obj);
-    } else if (/\/recommend\/settle\//i.test(url)) {
+    } else if (/\/recommend\/settle(?:[\/?]|$)/i.test(url)) {
       modified = cleanSettleRecommend(obj);
     } else if (/querySett?lePage/i.test(url)) {
       modified = cleanSettleOrderPage(obj);
     } else if (/\/ads-hermes\//i.test(url)) {
       const inSettle = /settle|order|finish|end_?ride|lock/i.test(url);
       modified = cleanDeepNode(obj.data !== undefined ? obj.data : obj, 0, inSettle);
+    } else if (/\/bikemarketing\/sale\/(?:recommend\/popup|retainRec)/i.test(url)) {
+      if (isPlainObject(obj.data) && Object.keys(obj.data).length > 0) {
+        obj.data = {};
+        modified = true;
+      } else if (Array.isArray(obj.data) && obj.data.length > 0) {
+        obj.data = [];
+        modified = true;
+      }
     } else {
       modified = cleanDeepNode(obj.data !== undefined ? obj.data : obj, 0, true);
     }
