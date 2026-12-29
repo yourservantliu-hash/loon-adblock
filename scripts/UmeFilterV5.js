@@ -1,4 +1,17 @@
 (function(){
+if(typeof $response==="undefined"){
+try{
+var hdrs=($request&&$request.headers)||{};
+var rpid="";
+for(var hk in hdrs){if(Object.prototype.hasOwnProperty.call(hdrs,hk)&&hk.toLowerCase()==="rpid"){rpid=String(hdrs[hk]||"");break}}
+if(rpid.indexOf("1000002")>=0||rpid.indexOf("1000019")>=0){
+$done({response:{status:404,headers:{"Content-Type":"text/plain","Content-Length":"0"},body:""}});
+return;
+}
+}catch(e){}
+$done({});
+return;
+}
 var result={},budget=30000;
 function fields(b){
 var p=0,items=[];

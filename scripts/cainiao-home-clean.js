@@ -73,34 +73,78 @@
 
   const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
 
-  // 请求阶段（0ms 本地短路）：针对开屏竞价请求（553/555）及所有非白名单广告单坑位请求，直接在本地秒回
+  // 请求阶段（0ms 本地短路）：针对开屏竞价请求（553/555）、竞价总控开关（1789/1802/2643）及单坑位广告请求，直接在本地秒回
   if (typeof $response === "undefined") {
     const hdrs = (typeof $request !== "undefined" && $request && $request.headers && typeof $request.headers === "object")
       ? $request.headers
       : {};
     let reqPit = "";
+    let isMultiPit = false;
+
+    function extractPitFromJson(rawJson) {
+      if (!rawJson) return "";
+      const parsed = typeof rawJson === "string" ? JSON.parse(rawJson) : rawJson;
+      if (!parsed || typeof parsed !== "object") return "";
+      if (parsed.pits != null || parsed.pitIds != null || parsed.pitList != null) {
+        const multi = String(parsed.pits || parsed.pitIds || parsed.pitList || "").trim();
+        if (multi.includes(",") || Array.isArray(parsed.pits) || Array.isArray(parsed.pitIds) || Array.isArray(parsed.pitList)) {
+          isMultiPit = true;
+          return "";
+        }
+      }
+      for (const k of ["pit", "pitId"]) {
+        if (parsed[k] != null) {
+          const pStr = String(parsed[k]).trim();
+          if (pStr.includes(",")) {
+            isMultiPit = true;
+            return "";
+          }
+          return pStr.split("#")[0];
+        }
+      }
+      return "";
+    }
+
     for (const hk of Object.keys(hdrs)) {
       if (hk.toLowerCase() === "nbnetflow-pit") {
-        reqPit = String(hdrs[hk] || "").trim().split("#")[0];
+        const rawHdr = String(hdrs[hk] || "").trim();
+        if (rawHdr.includes(",")) {
+          isMultiPit = true;
+        } else {
+          reqPit = rawHdr.split("#")[0];
+        }
         break;
       }
     }
-    if (!reqPit && url.includes("data=")) {
+    if (!reqPit && !isMultiPit && url.includes("data=")) {
       try {
         const m = url.match(/[?&]data=([^&]+)/);
         if (m && m[1]) {
-          const parsedData = JSON.parse(decodeURIComponent(m[1]));
-          if (parsedData && parsedData.pit != null) {
-            reqPit = String(parsedData.pit).trim().split("#")[0];
-          }
+          reqPit = extractPitFromJson(decodeURIComponent(m[1]));
         }
       } catch (_) {}
+    }
+    if (!reqPit && !isMultiPit && typeof $request !== "undefined" && $request && typeof $request.body === "string" && $request.body) {
+      try {
+        const bodyStr = $request.body;
+        const m = bodyStr.match(/(?:^|&)data=([^&]+)/);
+        if (m && m[1]) {
+          reqPit = extractPitFromJson(decodeURIComponent(m[1].replace(/\+/g, "%20")));
+        } else if (bodyStr.trim().startsWith("{")) {
+          reqPit = extractPitFromJson(bodyStr);
+        }
+      } catch (_) {}
+    }
+
+    if (isMultiPit) {
+      $done({});
+      return;
     }
 
     const apiMatch = url.match(/\/(?:gw|h5)\/(mtop\.[a-z0-9._]+)\//i);
     const apiName = apiMatch && apiMatch[1] ? apiMatch[1] : "mtop.cainiao.guoguo.nbnetflow.ads.show.cn";
 
-    if (reqPit === "553" || reqPit === "555") {
+    function replyMockResult(resultArr) {
       $done({
         response: {
           status: 200,
@@ -111,47 +155,48 @@
           },
           body: JSON.stringify({
             api: apiName,
-            data: {
-              result: [
-                {
-                  id: "69791",
-                  pitId: reqPit,
-                  materialContentMapper: {
-                    adxContentTag: "invalid_preloaded_ads",
-                    forbidSplashAdInfo: {
-                      reason: null,
-                      forbid: "true",
-                      class: "com.cainiao.adx.api.domain.response.ForbidSplashAdInfo",
-                    },
-                  },
-                },
-              ],
-            },
+            data: { result: resultArr },
             ret: ["SUCCESS::调用成功"],
             v: "1.0",
           }),
         },
       });
+    }
+
+    if (reqPit === "553" || reqPit === "555") {
+      replyMockResult([
+        {
+          id: "69791",
+          pitId: reqPit,
+          materialContentMapper: {
+            adxContentTag: "invalid_preloaded_ads",
+            forbidSplashAdInfo: {
+              reason: null,
+              forbid: "true",
+              class: "com.cainiao.adx.api.domain.response.ForbidSplashAdInfo",
+            },
+          },
+        },
+      ]);
+      return;
+    }
+
+    // 关键修复：请求阶段必须原样下发客户端 RTB 竞价总控关闭指令（若返回空数组 result:[] 会导致客户端默认开启第三方美团/京东/灵聚 DSP 竞价缓存开屏）
+    if (reqPit === "1789") {
+      replyMockResult([{ pitId: "1789", materialContentMapper: { biddingSwitch: "false" } }]);
+      return;
+    }
+    if (reqPit === "1802") {
+      replyMockResult([{ pitId: "1802", materialContentMapper: { isForbid: "true" } }]);
+      return;
+    }
+    if (reqPit === "2643") {
+      replyMockResult([{ pitId: "2643", materialContentMapper: { clientBiddingEnabled: "false" } }]);
       return;
     }
 
     if (reqPit && !WHITELIST_FUNC_PITS.has(reqPit)) {
-      $done({
-        response: {
-          status: 200,
-          headers: {
-            "Content-Type": "application/json;charset=UTF-8",
-            "Cache-Control": "no-cache",
-            "x-retcode": "SUCCESS",
-          },
-          body: JSON.stringify({
-            api: apiName,
-            data: { result: [] },
-            ret: ["SUCCESS::调用成功"],
-            v: "1.0",
-          }),
-        },
-      });
+      replyMockResult([]);
       return;
     }
 

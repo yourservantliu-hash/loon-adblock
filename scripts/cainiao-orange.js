@@ -1,22 +1,22 @@
 /**
  * cainiao-orange.js — 菜鸟裹裹（appKey: 23050476）Orange 云控开屏、预加载与竞价 SDK 根源禁用脚本
- * 仅对菜鸟 appKey=23050476 生效，不影响淘宝/闲鱼/支付宝。
+ * 仅对菜鸟 appKey=23050476 生效，不影响淘宝/闲鱼/支付宝/航旅 mPaaS。
  * 核心机制：
- *   1. 响应阶段拦截 dorangesource.alicdn.com/im*.json 云控索引：
- *      - 取 entry.version 与全部 candidates[*].version 的最大版本号（修复顶层 2023 < 候选 2026 导致客户端忽略更新的漏洞），向上递增确保高于本地缓存；
+ *   1. 响应阶段同时拦截 o.alicdn.com 与 dorangesource.alicdn.com 的 /im*.json 云控索引：
+ *      - 取 entry.version 与全部 candidates[*].version 的最大版本号，向上递增确保高于本地缓存；
  *      - 移除 contentMd5 校验字段并写入虚拟配置精确 RFC 1321 文件 MD5 摘要，保持官方 HIGH_INIT 同步启动加载级别与真实命名空间 ID；
- *   2. 请求阶段拦截 dorangesource.alicdn.com/cncfg_*.json，本地秒回：
- *      - launch_splash：官方免广告白名单 UID + RTB_timeout=0 + 禁用穿山甲(CSJ)/优量汇(YLH) + 展示间隔 999999999s；
+ *   2. 请求阶段拦截 o.alicdn.com 与 dorangesource.alicdn.com 的 /cncfg_*.json，本地秒回：
+ *      - launch_splash：官方免广告白名单 UID + RTB_timeout=0 + 禁用穿山甲/优量汇/快手/第三方 RTB 竞价 + 展示间隔 999999999s；
  *      - ad_pit_mtop_opt_group / cainiao_ads / HomeBirdMarketing / accs：关闭广告合并预取与大促营销开关。
  */
 (() => {
   "use strict";
 
   const CN_APP_KEY = "23050476";
-  const META_STORE_KEY = "tianshu.cainiao.orange.v2";
+  const META_STORE_KEY = "tianshu.cainiao.orange.v3";
   const UID_STORE_KEY = "tianshu.cainiao.uids.v1";
   const DEFAULT_BLOCK_UIDS = Object.freeze(["48686860"]);
-  const FALLBACK_VERSION = "2120261228150000000";
+  const FALLBACK_VERSION = "2120261229090000000";
   const MAX_INT64_STR = "9223372036854775807";
   const VERSION_BUMP_DELTA = 100000000;
 
@@ -101,8 +101,15 @@
       fullscreen_slide_up_distance: "9999",
       ignores_axis_z: "true",
       is_4G_5G_download_video_enabled: "false",
+      is_bidding_enabled: "false",
+      client_bidding_enabled: "false",
       is_csj_sdk_enabled: "false",
       is_ylh_sdk_enabled: "false",
+      is_ks_sdk_enabled: "false",
+      is_bd_sdk_enabled: "false",
+      is_mt_sdk_enabled: "false",
+      is_jd_sdk_enabled: "false",
+      is_ubix_sdk_enabled: "false",
       little_handle: '{"enabled":false}',
       min_free_disk_space_ratio_download_video: "1",
       min_interval_between_two_shows: "999999999",

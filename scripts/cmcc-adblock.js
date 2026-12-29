@@ -532,7 +532,7 @@
       }
     }
     setHeader(headers, "r-token", md5(String(nonce) + "+" + body));
-    deleteHeader(headers, "content-length");
+    setHeader(headers, "content-length", String(utf8Encode(body).length));
     return { body: body, headers: headers };
   }
 
@@ -1169,8 +1169,9 @@
           searchHeaders[searchHeaderName] = originalSearchHeaders[searchHeaderName];
         }
       }
-      deleteHeader(searchHeaders, "content-length");
-      $done({ body: JSON.stringify(searchEnvelope), headers: searchHeaders });
+      var searchOutBody = JSON.stringify(searchEnvelope);
+      setHeader(searchHeaders, "content-length", String(utf8Encode(searchOutBody).length));
+      $done({ body: searchOutBody, headers: searchHeaders });
       return;
     }
 

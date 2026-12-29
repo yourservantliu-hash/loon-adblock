@@ -32,8 +32,8 @@
   // 正常骑行安全与运营公告白名单（绝不误删禁停区/服务区/停车点/头盔锁提示）
   const SAFE_OPS_NOTICE_RE = /禁停|违停|停车点|停车区|还车区|运营区|服务区|头盔|故障|安全提示|扣费说明|调度费/;
 
-  // 商业外投广告 + 美团骑车自营还车买券/租电动车补贴弹窗特征
-  const AD_PROMO_RE = /限时补贴|新人专享|租金低至|月租券|通勤月租|超值租|租电动车|特惠购卡|骑行卡|周卡|月卡|次卡|买券|打车券|限时领|专属|五折|折起|立即抢购|领券|红包|抽奖|特惠券|补贴券|神券|外卖券|美食|优惠券|优惠福利|点击查看|目的地的人也喜欢/;
+  // 商业外投广告 + 美团骑车自营还车买券/立减金/租电动车补贴弹窗特征
+  const AD_PROMO_RE = /骑行福利|立即领取|立减金|福利金|现金券|膨胀金|限时补贴|新人专享|租金低至|月租券|通勤月租|超值租|租电动车|特惠购卡|骑行卡|周卡|月卡|次卡|买券|打车券|限时领|专属|五折|折起|立即抢购|领券|红包|抽奖|特惠券|补贴券|神券|外卖券|美食|优惠券|优惠福利|点击查看|目的地的人也喜欢/;
 
   const AD_SLOT_KEY_RE = /^(?:ads?|adInfo|adList|adBanner|adPopup|adSlot|adSlots|adsResource|adsHomeBannerS|adsHomeBannerAd|adsHomeBannerPremium|adsHomeBannerDaily|marketingSale|bannerAd|bannerAds|popupAd|popupAds|popWindow|popupWindow|popupInfo|popupList|modalAd|dialogAd|marketingPopup|marketingBanner|marketingSlot|marketingInfo|operationPopup|couponPopup|subsidyPopup|recommendAds|recommendModules|guessYouLike|destinationRecommend|dspAd|platinumAd|midasAd|cpmAd|cpcAd)$/i;
 
@@ -320,9 +320,84 @@
     return changed;
   }
 
+  function disableBikeMscShark(root) {
+    let changed = false;
+
+    function patchCustomerObj(node) {
+      if (!isPlainObject(node)) return false;
+      let hit = false;
+      for (const k of ["mmpRequestShark", "enableShark", "useShark", "requestShark", "sharkEnable"]) {
+        if (typeof node[k] === "boolean" && node[k] === true) {
+          node[k] = false;
+          hit = true;
+        } else if (node[k] === 1 || node[k] === "1" || node[k] === "true") {
+          node[k] = typeof node[k] === "number" ? 0 : node[k] === "true" ? "false" : "0";
+          hit = true;
+        }
+      }
+      if (typeof node.disAbleXXShark === "number" && node.disAbleXXShark !== 1) {
+        node.disAbleXXShark = 1;
+        hit = true;
+      }
+      if (isPlainObject(node.customer) && patchCustomerObj(node.customer)) hit = true;
+      if (isPlainObject(node.targetPathPrefetch)) {
+        for (const pk of Object.keys(node.targetPathPrefetch)) {
+          if (patchCustomerObj(node.targetPathPrefetch[pk])) hit = true;
+        }
+      }
+      return hit;
+    }
+
+    function walkMsc(node, depth, insideBike) {
+      if (depth > 8 || !node || typeof node !== "object") return false;
+      let hit = false;
+      if (Array.isArray(node)) {
+        for (const el of node) {
+          if (walkMsc(el, depth + 1, insideBike)) hit = true;
+        }
+        return hit;
+      }
+      const appIdStr = String(node.appId || node.mscAppId || node.packageName || node.appName || "");
+      const isBikeScope =
+        insideBike ||
+        appIdStr === "7122f6e193de47c1" ||
+        /bike|mobike|ride/i.test(appIdStr) ||
+        "bike_mp_config" in node ||
+        "targetPathPrefetch" in node ||
+        "mmpRequestShark" in node ||
+        "disAbleXXShark" in node;
+
+      if (isBikeScope && patchCustomerObj(node)) hit = true;
+
+      for (const k of Object.keys(node)) {
+        const v = node[k];
+        const childBike = isBikeScope || /bike|mobike|msc|prefetch/i.test(k);
+        if (typeof v === "string" && childBike && (v.includes("Shark") || v.includes("shark"))) {
+          try {
+            const parsed = JSON.parse(v);
+            if (parsed && typeof parsed === "object" && walkMsc(parsed, depth + 1, true)) {
+              node[k] = JSON.stringify(parsed);
+              hit = true;
+            }
+          } catch (_) {}
+        } else if (v && typeof v === "object") {
+          if (walkMsc(v, depth + 1, childBike)) hit = true;
+        }
+      }
+      return hit;
+    }
+
+    if (walkMsc(root, 0, /from=bike_mp_config|mall_wxapp_init_config|bike-exp\.meituan\.net/i.test(url))) {
+      changed = true;
+    }
+    return changed;
+  }
+
   let modified = false;
   try {
-    if (/\/recommend\/home\//i.test(url)) {
+    if (/(?:portal-portm\.meituan\.com\/horn|(?:dd\.meituan\.com|ddplus\.meituan\.net)\/config\/msc\/)/i.test(url)) {
+      modified = disableBikeMscShark(obj);
+    } else if (/\/recommend\/home\//i.test(url)) {
       modified = cleanHomeRecommend(obj);
     } else if (/\/recommend\/settle\//i.test(url)) {
       modified = cleanSettleRecommend(obj);
