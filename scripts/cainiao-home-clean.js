@@ -73,8 +73,69 @@
 
   const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
 
-  // 请求阶段（0ms 本地短路）：针对开屏竞价请求（553/555）、竞价总控开关（1789/1802/2643）及单坑位广告请求，直接在本地秒回
+  const DIRECT_MOCK_EMPTY_RE =
+    /\/(?:gw|h5)\/(?:mtop\.com\.cainiao\.(?:cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent)|mtop\.cnactivitycenter\.feedsactivity\.queryexpandprogress|mtop\.cainiao\.(?:nbmensa\.research\.researchservice\.(?:acquire|event|close)|nbopen\.miniapp\.recommend\.cpc|nbpresentation\.tabbar\.marketing\.get|app\.home\.tabbar\.marketing\.get|nbpushcenter\.package\.homepage\.pop|tdbuyer\.(?:user\.vip88\.guide\.material\.get|agent\.activity\.title\.config)|school\.homedelivery\.app\.home\.entry\.bubble))/i;
+
+  // 请求阶段（0ms 本地短路 + 完整 MTOP x-retcode: SUCCESS 协议头）：
+  // 修复 Loon C 引擎 response.body.mock 抢占 [Script] 且缺失 x-retcode: SUCCESS 响应头导致 MTOPSDK 拒收 553 禁播指令与 1789/1802/2643 竞价关闭指令的严重回归！
   if (typeof $response === "undefined") {
+    const apiMatch = url.match(/\/(?:gw|h5)\/(mtop\.[a-z0-9._]+)\//i);
+    const apiName = apiMatch && apiMatch[1] ? apiMatch[1] : "mtop.cainiao.guoguo.nbnetflow.ads.show.cn";
+
+    function replyMtopData(dataObj) {
+      $done({
+        response: {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json;charset=UTF-8",
+            "Cache-Control": "no-cache",
+            "x-retcode": "SUCCESS",
+          },
+          body: JSON.stringify({
+            api: apiName,
+            data: dataObj,
+            ret: ["SUCCESS::调用成功"],
+            v: "1.0",
+          }),
+        },
+      });
+    }
+
+    function replyMockResult(resultArr) {
+      replyMtopData({ result: resultArr });
+    }
+
+    // 1. 独立广告索引、飞猪/穿山甲兜底、淘客 CPS 浮层、搜索热词推广、曝光回执与纯营销弹窗接口：0ms 返回带 x-retcode: SUCCESS 的标准 MTOP 空成功包
+    if (/\/(?:gw|h5)\/mtop\.cainiao\.guoguo\.nbnetflow\.ads\.index(?:\.cn)?(?:\/|\?|$)/i.test(url)) {
+      replyMockResult([]);
+      return;
+    }
+    if (/\/(?:gw|h5)\/mtop\.cainiao\.adx\.flyad\.getad(?:\.cn)?(?:\/|\?|$)/i.test(url)) {
+      replyMtopData({ result: { flyAdList: [] } });
+      return;
+    }
+    if (/\/(?:gw|h5)\/mtop\.cainiao\.nbcps\.presentation\.fetch(?:\.cn)?(?:\/|\?|$)/i.test(url)) {
+      replyMtopData({ component: { properties: { visible: "false" }, type: "nbcps" } });
+      return;
+    }
+    if (/\/(?:gw|h5)\/mtop\.cainiao\.adkeyword\.get(?:\.cn)?(?:\/|\?|$)/i.test(url)) {
+      replyMtopData({ result: { adHotKeywords: [] } });
+      return;
+    }
+    if (
+      /\/(?:gw|h5)\/mtop\.cainiao\.(?:guoguo\.(?:nbnetflow\.|tdwxgateway\.)?ads\.(?:expose\.m?reply|click\.reply|close\.reply)|global\.cngcf\.ads\.expose\.mreply)(?:\.cn)?(?:\/|\?|$)/i.test(
+        url
+      )
+    ) {
+      replyMtopData({ result: true });
+      return;
+    }
+    if (DIRECT_MOCK_EMPTY_RE.test(url)) {
+      replyMtopData({});
+      return;
+    }
+
+    // 2. nbnetflow.ads.show（含 .login / .cn）：解析坑位 ID
     const hdrs = (typeof $request !== "undefined" && $request && $request.headers && typeof $request.headers === "object")
       ? $request.headers
       : {};
@@ -141,28 +202,6 @@
       return;
     }
 
-    const apiMatch = url.match(/\/(?:gw|h5)\/(mtop\.[a-z0-9._]+)\//i);
-    const apiName = apiMatch && apiMatch[1] ? apiMatch[1] : "mtop.cainiao.guoguo.nbnetflow.ads.show.cn";
-
-    function replyMockResult(resultArr) {
-      $done({
-        response: {
-          status: 200,
-          headers: {
-            "Content-Type": "application/json;charset=UTF-8",
-            "Cache-Control": "no-cache",
-            "x-retcode": "SUCCESS",
-          },
-          body: JSON.stringify({
-            api: apiName,
-            data: { result: resultArr },
-            ret: ["SUCCESS::调用成功"],
-            v: "1.0",
-          }),
-        },
-      });
-    }
-
     if (reqPit === "553" || reqPit === "555") {
       replyMockResult([
         {
@@ -181,7 +220,7 @@
       return;
     }
 
-    // 关键修复：请求阶段必须原样下发客户端 RTB 竞价总控关闭指令（若返回空数组 result:[] 会导致客户端默认开启第三方美团/京东/灵聚 DSP 竞价缓存开屏）
+    // 请求阶段原样下发客户端 RTB 竞价总控关闭指令（带 x-retcode: SUCCESS 完整协议头，防止客户端启用穿山甲/优量汇/UBiX/1RTB 竞价缓存）
     if (reqPit === "1789") {
       replyMockResult([{ pitId: "1789", materialContentMapper: { biddingSwitch: "false" } }]);
       return;
@@ -195,7 +234,8 @@
       return;
     }
 
-    if (reqPit && BLACKLIST_PITS.has(reqPit) && !WHITELIST_FUNC_PITS.has(reqPit)) {
+    // 严格白名单对齐：除 1329 / 1287（我的/设置页功能菜单）外，其余所有单坑位广告请求（含校园版 1149/1223/1399 等新坑位）全部在请求阶段 0ms 本地置空，零远端发包！
+    if (reqPit && (/^\d+$/.test(reqPit) || BLACKLIST_PITS.has(reqPit)) && !WHITELIST_FUNC_PITS.has(reqPit)) {
       replyMockResult([]);
       return;
     }
@@ -364,6 +404,38 @@
     return out;
   }
 
+  function cleanSlotMap(targetMap) {
+    let touched = false;
+    for (const key of Object.keys(targetMap)) {
+      const slot = key.split("#")[0];
+      const val = targetMap[key];
+      if (Array.isArray(val)) {
+        const cleaned = cleanNbSlotArray(slot, val);
+        targetMap[key] = cleaned.length > 0 || buildControlPitItem(slot) !== null ? cleaned : [];
+        touched = true;
+      } else if (val && typeof val === "object") {
+        if (/^\d+$/.test(slot)) {
+          const ctrl = buildControlPitItem(slot);
+          if (ctrl) {
+            targetMap[key] = ctrl;
+          } else if (!WHITELIST_FUNC_PITS.has(slot) || isAdMaterial(val)) {
+            delete targetMap[key];
+          }
+          touched = true;
+        } else if (/^(?:result|data|pitMap|slotMap|adsMap|items)$/i.test(key)) {
+          if (cleanSlotMap(val)) touched = true;
+        } else {
+          delete targetMap[key];
+          touched = true;
+        }
+      } else if (!/^(?:traceId|serverTime|version|abTest|ext)$/i.test(key)) {
+        delete targetMap[key];
+        touched = true;
+      }
+    }
+    return touched;
+  }
+
   function handleNbnetflowAds() {
     const apiName = String(obj.api || "");
     if (apiName.startsWith("mtop.cainiao.guoguo.nbnetflow.ads.index") || url.includes("nbnetflow.ads.index")) {
@@ -385,23 +457,7 @@
       return true;
     }
 
-    let touched = false;
-    for (const key of Object.keys(obj.data)) {
-      const slot = key.split("#")[0];
-      if (Array.isArray(obj.data[key])) {
-        const cleaned = cleanNbSlotArray(slot, obj.data[key]);
-        if (cleaned.length > 0 || buildControlPitItem(slot) !== null) {
-          obj.data[key] = cleaned;
-        } else {
-          obj.data[key] = [];
-        }
-        touched = true;
-      } else {
-        delete obj.data[key];
-        touched = true;
-      }
-    }
-    return touched;
+    return cleanSlotMap(obj.data);
   }
 
   function handleTdwxAds() {
@@ -459,25 +515,25 @@
     if (!root) return false;
     let changed = false;
 
-    // 2025/2026 数组协议结构（pageId=1100 mergeV2 等）
+    // 2025/2026 数组协议结构（pageId=1100 mergeV2 / CAMPUS 校园版 pageId=1300/1400 等）
     if (Array.isArray(root)) {
-      const dropTypes = new Set(["banner_area_2025", "new_user_award_2025"]);
-      const dropKeys = new Set(["todo", "newcomer"]);
+      const dropTypeRe = /^(?:banner_area|new_user_award|ad_banner|home_banner|campus_banner|popup|modal|float_bar|marketing_banner)/i;
+      const dropKeyRe = /^(?:todo|newcomer|banner|banners|popup|modal|modalList|float|ad|ads|activity_popup)$/i;
       const next = [];
       for (const sec of root) {
         if (sec && typeof sec === "object") {
           const secKey = String(sec.key || "");
           const cfgType = String(sec?.config?.type || "");
-          if (dropKeys.has(secKey) || dropTypes.has(cfgType)) {
+          if (dropKeyRe.test(secKey) || dropTypeRe.test(cfgType)) {
             changed = true;
             continue;
           }
-          if ((secKey === "header" || cfgType === "search_2025") && Array.isArray(sec?.data?.search?.data?.data?.items)) {
+          if ((secKey === "header" || cfgType.startsWith("search")) && Array.isArray(sec?.data?.search?.data?.data?.items)) {
             if (sec.data.search.data.data.items.length > 0) {
               sec.data.search.data.data.items = [];
               changed = true;
             }
-          } else if ((secKey === "app" || cfgType === "icons_2025") && sec.data && typeof sec.data === "object") {
+          } else if ((secKey === "app" || cfgType.startsWith("icons")) && sec.data && typeof sec.data === "object") {
             if (Array.isArray(sec?.data?.bubble?.data?.data?.items) && sec.data.bubble.data.data.items.length > 0) {
               sec.data.bubble.data.data.items = [];
               changed = true;
@@ -544,7 +600,7 @@
           }
         }
       }
-      // “我的”页面（含 header & order 或 page.fetch.cn 顶层营销字段）
+      // “我的”页面或 page.fetch（兼容无 .cn 后缀的 CAMPUS pageId=1300/1400 等）顶层营销字段
       if ("header" in root && "order" in root) {
         root.activity = { data: {} };
         root.banner = { data: { data: { items: [] } } };
@@ -556,8 +612,8 @@
           if (Array.isArray(root.vip.data.data.memberGrowthValueBubbles)) root.vip.data.data.memberGrowthValueBubbles = [];
         }
         changed = true;
-      } else if (url.includes("page.fetch.cn")) {
-        for (const k of ["banner", "activity", "vip", "asset"]) {
+      } else if (url.includes("page.fetch") || url.includes("bff.engine.home.main")) {
+        for (const k of ["banner", "banners", "activity", "vip", "asset", "popup", "popups", "float", "floatBar", "newcomer", "ad", "ads", "marketing"]) {
           if (k in root) {
             delete root[k];
             changed = true;
@@ -568,7 +624,87 @@
     return changed;
   }
 
+  function cleanHomepagePresentationList(list) {
+    let touched = false;
+    const beforeLen = list.length;
+    const filtered = list.filter((it) => {
+      if (!it || typeof it !== "object") return true;
+      const t = String(it.type || it.bizType || it.key || it?.template?.name || "");
+      if (
+        /banner_area|big_banner|promotion|new_user_award|todo_list|popup|modal|float|marketing|ad_card|coupon_popup|vip_guide|red_packet/i.test(
+          t
+        )
+      ) {
+        return false;
+      }
+      if (t.includes("kingkong") && Array.isArray(it?.bizData?.items)) {
+        for (const k of it.bizData.items) {
+          if (k && typeof k === "object" && (k.rightIcon != null || k.bubbleText != null || k.bubbleAdUtArgs != null)) {
+            k.rightIcon = null;
+            k.bubbleText = null;
+            delete k.bubbleAdUtArgs;
+            touched = true;
+          }
+        }
+      } else if (t.includes("icons_scroll") && it?.bizData && Array.isArray(it.bizData.items) && it.bizData.items.length > 0) {
+        it.bizData.items = [];
+        touched = true;
+      }
+      return true;
+    });
+    return { filtered, changed: touched || filtered.length !== beforeLen };
+  }
+
+  function cleanHomepageMergeObject(node, depth = 0) {
+    if (!node || typeof node !== "object" || depth > 4) return false;
+    let changed = false;
+    const adKeyRe =
+      /(?:^|[._])(?:ad|ads|adBanner|banner|banners|bannerArea|bannerList|popup|popups|popLayer|homepagePop|modal|modalList|dialog|float|floatBar|floatLayer|entryBubble|marketing|tabbarMarketing|promotion|activity|newcomer|newUser|redPacket|couponPopup|vip88|vipGuide|cpc|cps|recommendCpc)(?:$|[._])/i;
+    const safeBizRe = /(?:package|parcel|mailno|waybill|station|pickup|logistic|express|identity|unfinished)/i;
+
+    for (const k of Object.keys(node)) {
+      if (safeBizRe.test(k)) continue;
+      const val = node[k];
+      if (adKeyRe.test(k)) {
+        if (Array.isArray(val)) {
+          if (val.length > 0) {
+            node[k] = [];
+            changed = true;
+          }
+        } else if (val != null && val !== false && !(typeof val === "object" && Object.keys(val).length === 0)) {
+          delete node[k];
+          changed = true;
+        }
+        continue;
+      }
+      if ((k === "dataList" || k === "operationList" || k === "items" || k === "cardList" || k === "moduleList") && Array.isArray(val)) {
+        const res = cleanHomepagePresentationList(val);
+        if (res.changed) {
+          node[k] = res.filtered;
+          changed = true;
+        }
+        continue;
+      }
+      if (val && typeof val === "object" && !Array.isArray(val)) {
+        if (cleanHomepageMergeObject(val, depth + 1)) changed = true;
+      }
+    }
+    return changed;
+  }
+
   function handleLegacyEndpoints() {
+    if (url.includes("mtop.cainiao.adx.flyad.getad")) {
+      obj.data = { result: { flyAdList: [] } };
+      return true;
+    }
+    if (url.includes("mtop.cainiao.nbcps.presentation.fetch")) {
+      obj.data = { component: { properties: { visible: "false" }, type: "nbcps" } };
+      return true;
+    }
+    if (url.includes("mtop.cainiao.adkeyword.get")) {
+      obj.data = { result: { adHotKeywords: [] } };
+      return true;
+    }
     if (url.includes("mtop.cainiao.nbpresentation.pickup.empty.page.get")) {
       const ggContent = obj?.data?.result?.content;
       if (Array.isArray(ggContent?.middle)) {
@@ -586,30 +722,8 @@
       url.includes("mtop.cainiao.nbpresentation.protocol.homepage.get") ||
       url.includes("mtop.cainiao.nbpresentation.homepage.merge.get")
     ) {
-      const list = obj?.data?.result?.dataList;
-      if (!Array.isArray(list)) return false;
-      const beforeLen = list.length;
-      let innerTouched = false;
-      obj.data.result.dataList = list.filter((it) => {
-        const t = String(it?.type || "");
-        if (t.includes("banner_area") || t.includes("promotion") || t === "big_banner_area_v870" || t === "todo_list_v860") {
-          return false;
-        }
-        if (t.includes("kingkong") && Array.isArray(it?.bizData?.items)) {
-          for (const k of it.bizData.items) {
-            if (k && typeof k === "object" && (k.rightIcon != null || k.bubbleText != null)) {
-              k.rightIcon = null;
-              k.bubbleText = null;
-              innerTouched = true;
-            }
-          }
-        } else if (t.includes("icons_scroll") && it?.bizData && Array.isArray(it.bizData.items) && it.bizData.items.length > 0) {
-          it.bizData.items = [];
-          innerTouched = true;
-        }
-        return true;
-      });
-      return innerTouched || obj.data.result.dataList.length !== beforeLen;
+      if (!obj.data || typeof obj.data !== "object") return false;
+      return cleanHomepageMergeObject(obj.data, 0);
     }
     if (url.includes("mtop.nbfriend.message.conversation.list")) {
       if (Array.isArray(obj?.data?.data)) {
