@@ -645,7 +645,7 @@
       modified = cleanHomeRecommend(obj);
     } else if (/\/recommend\/settle(?:[\/?]|$)/i.test(url)) {
       modified = cleanSettleRecommend(obj);
-    } else if (/querySett?lePage/i.test(url)) {
+    } else if (/querySett?l?ePage/i.test(url)) {
       modified = cleanSettleOrderPage(obj);
     } else if (/\/ads-hermes\//i.test(url)) {
       const inSettle = /settle|order|finish|end_?ride|lock/i.test(url);

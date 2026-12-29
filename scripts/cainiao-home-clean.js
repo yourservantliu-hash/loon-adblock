@@ -195,7 +195,7 @@
       return;
     }
 
-    if (reqPit && !WHITELIST_FUNC_PITS.has(reqPit)) {
+    if (reqPit && BLACKLIST_PITS.has(reqPit) && !WHITELIST_FUNC_PITS.has(reqPit)) {
       replyMockResult([]);
       return;
     }

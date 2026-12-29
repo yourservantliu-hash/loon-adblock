@@ -48,7 +48,6 @@ try {
     const blockList = [
       "com.cars.otsmobile.integration.activityBanner",
       "com.cars.otsmobile.memberInfo.getMemberQa",
-      "com.cars.otsmobile.newHomePage.initData",
       "com.cars.otsmobile.newHomePageBussData",
       "com.cars.otsmobile.paySuccBuss.bussEntryShow"
     ];
