@@ -295,18 +295,18 @@
     ];
   }
 
+  function buildControlPitItem(pitKey) {
+    if (pitKey === "553" || pitKey === "555") return buildForbidSplashArray(pitKey)[0];
+    if (pitKey === "1789") return { pitId: "1789", materialContentMapper: { biddingSwitch: "false" } };
+    if (pitKey === "1802") return { pitId: "1802", materialContentMapper: { isForbid: "true" } };
+    if (pitKey === "2643") return { pitId: "2643", materialContentMapper: { clientBiddingEnabled: "false" } };
+    return null;
+  }
+
   function cleanNbSlotArray(slotKey, arr) {
     if (!Array.isArray(arr)) return [];
-    if (slotKey === "553" || slotKey === "555") return buildForbidSplashArray(slotKey);
-    if (slotKey === "1789") {
-      return [{ pitId: "1789", materialContentMapper: { biddingSwitch: "false" } }];
-    }
-    if (slotKey === "1802") {
-      return [{ pitId: "1802", materialContentMapper: { isForbid: "true" } }];
-    }
-    if (slotKey === "2643") {
-      return [{ pitId: "2643", materialContentMapper: { clientBiddingEnabled: "false" } }];
-    }
+    const ctrl = buildControlPitItem(slotKey);
+    if (ctrl) return [ctrl];
     // 严格白名单：仅放行设置页 / 我的页正常菜单项（1329 / 1287 / materialId=39017），其余所有 mshow / batch.show 预加载与营销槽位一律置空！
     const filtered = arr.filter((it) => {
       if (!it || typeof it !== "object") return false;
@@ -323,6 +323,47 @@
     return filtered;
   }
 
+  // 逐项处理混合坑位扁平数组（修复混合数组中 553 排第一误删 1329，或 1329 排第一漏发 553/1789 禁播与关竞价指令的边界缺陷）
+  function cleanFlatResultArray(arr) {
+    const out = [];
+    const emittedControlPits = new Set();
+    for (const it of arr) {
+      if (!it || typeof it !== "object") continue;
+      const p = pitOf(it);
+      const ctrl = buildControlPitItem(p);
+      if (ctrl) {
+        if (!emittedControlPits.has(p)) {
+          emittedControlPits.add(p);
+          out.push(ctrl);
+        }
+        continue;
+      }
+      const isFuncWhitelisted = WHITELIST_FUNC_PITS.has(p) || String(it.materialId || "") === "39017";
+      if (!isFuncWhitelisted || isAdMaterial(it)) continue;
+      if (it?.materialContentMapper?.show_tips_content) {
+        it.materialContentMapper.show_tips_content = "";
+      }
+      out.push(it);
+    }
+    try {
+      const hdrs = (typeof $request !== "undefined" && $request && $request.headers) || {};
+      for (const hk of Object.keys(hdrs)) {
+        if (hk.toLowerCase() === "nbnetflow-pit" && hdrs[hk]) {
+          for (const rawSeg of String(hdrs[hk]).split(",")) {
+            const rp = rawSeg.trim().split("#")[0];
+            const ctrl = buildControlPitItem(rp);
+            if (ctrl && !emittedControlPits.has(rp)) {
+              emittedControlPits.add(rp);
+              out.push(ctrl);
+            }
+          }
+          break;
+        }
+      }
+    } catch (_) {}
+    return out;
+  }
+
   function handleNbnetflowAds() {
     const apiName = String(obj.api || "");
     if (apiName.startsWith("mtop.cainiao.guoguo.nbnetflow.ads.index") || url.includes("nbnetflow.ads.index")) {
@@ -332,10 +373,15 @@
     if (!obj.data || typeof obj.data !== "object") return false;
 
     if (Array.isArray(obj.data.result)) {
-      if (obj.data.result.length === 0) return false;
-      const first = obj.data.result[0];
-      const p0 = pitOf(first);
-      obj.data.result = cleanNbSlotArray(p0, obj.data.result);
+      if (obj.data.result.length === 0) {
+        const injected = cleanFlatResultArray([]);
+        if (injected.length > 0) {
+          obj.data.result = injected;
+          return true;
+        }
+        return false;
+      }
+      obj.data.result = cleanFlatResultArray(obj.data.result);
       return true;
     }
 
@@ -344,7 +390,7 @@
       const slot = key.split("#")[0];
       if (Array.isArray(obj.data[key])) {
         const cleaned = cleanNbSlotArray(slot, obj.data[key]);
-        if (cleaned.length > 0 || slot === "553" || slot === "555") {
+        if (cleaned.length > 0 || buildControlPitItem(slot) !== null) {
           obj.data[key] = cleaned;
         } else {
           obj.data[key] = [];
@@ -360,26 +406,34 @@
 
   function handleTdwxAds() {
     if (!Array.isArray(obj?.data?.result) || obj.data.result.length === 0) return false;
-    const p0 = pitOf(obj.data.result[0]);
-    if (p0 === "2834") return false;
-    if (p0 === "1781") {
-      for (const it of obj.data.result) {
-        if (it?.materialContentMapper && typeof it.materialContentMapper === "object" && it.materialContentMapper.tagName) {
-          it.materialContentMapper.tagName = "";
-        }
-      }
-      return true;
-    }
-    if (TDWX_BLACKLIST_PITS.has(p0)) {
-      obj.data.result = [];
-      return true;
-    }
-    obj.data.result = obj.data.result.filter((it) => {
-      if (!it || typeof it !== "object") return true;
+    const next = [];
+    let changed = false;
+    for (const it of obj.data.result) {
+      if (!it || typeof it !== "object") continue;
       const p = pitOf(it);
-      return !TDWX_BLACKLIST_PITS.has(p) && !isAdMaterial(it);
-    });
-    return true;
+      if (p === "2834") {
+        next.push(it);
+        continue;
+      }
+      if (p === "1781") {
+        if (it.materialContentMapper && typeof it.materialContentMapper === "object" && it.materialContentMapper.tagName) {
+          it.materialContentMapper.tagName = "";
+          changed = true;
+        }
+        next.push(it);
+        continue;
+      }
+      if (TDWX_BLACKLIST_PITS.has(p) || isAdMaterial(it)) {
+        changed = true;
+        continue;
+      }
+      next.push(it);
+    }
+    if (changed || next.length !== obj.data.result.length) {
+      obj.data.result = next;
+      return true;
+    }
+    return false;
   }
 
   function cleanGjjfIcon(item) {
