@@ -84,7 +84,9 @@ def rule_covers_quic(rule_str, host):
     return eval_loon_cond(cond, sample_host(host), "QUIC")
 
 def main():
-    conf_path = os.path.join(REPO_CONF, "Tianshu-Yufeng.conf")
+    assert not os.path.exists(os.path.join(REPO_AD, "Custom-Ads-Block.lpx")), "Legacy Custom-Ads-Block.lpx is retired; maintain only pure modular plugins!"
+    assert not os.path.exists(os.path.join(REPO_CONF, "Tianshu-Yufeng.conf")), "Legacy Tianshu-Yufeng.conf is retired; maintain only Tianshu-Yufeng-NoCA.conf!"
+    conf_path = os.path.join(REPO_CONF, "Tianshu-Yufeng-NoCA.conf")
     if os.path.exists(conf_path):
         p_lines = extract_sec(open(conf_path).read(), "[Plugin]")
         mods = []
@@ -173,10 +175,12 @@ def main():
     assert len(all_rw) == len(set(all_rw)), f"Duplicate [Rewrite] across plugins: {[r for r in set(all_rw) if all_rw.count(r)>1]}"
     assert len(all_sc) == len(set(all_sc)), f"Duplicate [Script] across plugins: {[s for s in set(all_sc) if all_sc.count(s)>1]}"
 
-    if os.path.exists(os.path.join(REPO_CONF, "Tianshu-Yufeng.conf")):
-        conf_rules = set(extract_sec(open(os.path.join(REPO_CONF, "Tianshu-Yufeng.conf")).read(), "[Rule]"))
+    if os.path.exists(os.path.join(REPO_CONF, "Tianshu-Yufeng-NoCA.conf")):
+        conf_txt = open(os.path.join(REPO_CONF, "Tianshu-Yufeng-NoCA.conf")).read()
+        assert "ca-p12 = MIIJgg" in conf_txt and "ca-passphrase = 1XR6T57K" in conf_txt, "Missing fixed MITM ca-p12 in Tianshu-Yufeng-NoCA.conf!"
+        conf_rules = set(extract_sec(conf_txt, "[Rule]"))
         overlap = conf_rules & set(all_rules)
-        assert not overlap, f"Cross-file overlap with Tianshu-Yufeng.conf: {overlap}"
+        assert not overlap, f"Cross-file overlap with Tianshu-Yufeng-NoCA.conf: {overlap}"
 
     print(f"ALL INVARIANTS PASSED: 13 plugins | {len(all_hosts)} hosts | {len(all_rules)} rules | {len(all_rw)} rewrites | {len(all_sc)} scripts | {total_mitm}/100% MITM<->QUIC symmetric | 0 cross-plugin shadowing!")
 
