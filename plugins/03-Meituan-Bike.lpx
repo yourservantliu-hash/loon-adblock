@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/8d/a7/7a/8da77abf-ab16-05f2-9968-4664e0376795/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-sRGB-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.12
-#!date = 2026-12-29 17:22
+#!version = 2026.12.29.14
+#!date = 2026-12-29 18:15
 
 [Host]
 mquic-mt.meituan.com = 127.0.0.1
@@ -14,6 +14,9 @@ mquic-dp.meituan.com = 127.0.0.1
 mquic-ps.meituan.com = 127.0.0.1
 mquic-wm.sankuai.com = 127.0.0.1
 mquic.dianping.com = 127.0.0.1
+httpdns.meituan.com = 127.0.0.1
+httpdnsmultiapi.meituan.com = 127.0.0.1
+httpdnsmultiapivip.meituan.com = 127.0.0.1
 al-log.d.meituan.net = 127.0.0.1
 maplocatesdksnapshot.d.meituan.net = 127.0.0.1
 metrics-picture.d.meituan.net = 127.0.0.1
@@ -26,6 +29,11 @@ AND,((OR,((PROTOCOL,QUIC),(PROTOCOL,UDP))),(IP-CIDR6,2405:1480::/32,no-resolve))
 DOMAIN,mquic-mt.meituan.com,REJECT-NO-DROP
 DOMAIN,mquic.dianping.com,REJECT-NO-DROP
 AND,((DOMAIN-KEYWORD,mquic-),(OR,((DOMAIN-SUFFIX,meituan.com),(DOMAIN-SUFFIX,sankuai.com)))),REJECT-NO-DROP
+DOMAIN,httpdns.meituan.com,REJECT-NO-DROP
+DOMAIN,httpdnsmultiapi.meituan.com,REJECT-NO-DROP
+DOMAIN,httpdnsmultiapivip.meituan.com,REJECT-NO-DROP
+DOMAIN,httpdns.dianping.com,REJECT-NO-DROP
+DOMAIN,httpdns.sankuai.com,REJECT-NO-DROP
 DOMAIN,open.kuaishouzt.com,REJECT-NO-DROP
 DOMAIN,ad.meituan.com,REJECT-NO-DROP
 DOMAIN,hlx.meituan.com,REJECT-NO-DROP

@@ -1,16 +1,17 @@
-#!name = 社交与影音（微博/小红书/B站/音乐）
-#!desc = 【社交影音全栈开关】微博开屏与全时间线净化、小红书开屏/流广告与无水印保存、B站开屏/流/空降助手（全防御性JQ）、网易云无损音流QUIC放行与去广告、Spotify Premium增强（微信生态已拆分为独立插件）。
+#!name = 社交与影音（微博/小红书/B站/虎牙/音乐）
+#!desc = 【社交影音全栈开关】微博开屏与全时间线净化、小红书（含台湾/国际区 rnote.com）开屏/流广告与无水印保存、B站开屏/流/空降助手、虎牙直播开屏/PCDN/HTTPDNS拦截（免 443 原生二进制 WUP 误伤）、网易云无损音流QUIC放行与去广告、Spotify Premium增强。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/3c/8f/8b/3c8f8b3c-0491-0c9d-33a4-fb476f08668b/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.11
-#!date = 2026-12-29 17:10
+#!version = 2026.12.29.14
+#!date = 2026-12-29 18:15
 
 [Argument]
 app_weibo = switch,true,tag=微博,desc=去除开屏、信息流、评论区、详情页、超话及发现页广告
-app_xiaohongshu = switch,true,tag=小红书,desc=去除开屏、信息流/搜索页广告及图片/实况/视频水印
+app_xiaohongshu = switch,true,tag=小红书,desc=去除开屏、信息流/搜索页广告及图片/实况/视频水印（兼容台湾/海外区 rnote.com 域名）
 app_bilibili = switch,true,tag=哔哩哔哩（B站）,desc=去除开屏、推荐流/竖屏/直播/评论区置顶广告、青少年弹窗及空降助手
+app_huya = switch,true,tag=虎牙直播,desc=去除虎牙开屏广告、PCDN广告素材、直播间浮窗推广及自建 WUP HTTPDNS
 app_netease = switch,true,tag=网易云音乐,desc=去除开屏（含新版 xeapi 与裸 IP）、播放页/评论区/搜索页及播客推广
 app_spotify = switch,true,tag=Spotify,desc=融合2026最新方案：破除Nebula 304缓存解锁Premium并隐藏底部Premium入口、归零播放与歌单卡片广告、净化首页/搜索/信息流与AI DJ
 
@@ -18,12 +19,24 @@ app_spotify = switch,true,tag=Spotify,desc=融合2026最新方案：破除Nebula
 AND,((DOMAIN-KEYWORD,interface),(DOMAIN-SUFFIX,music.163.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((OR,((DOMAIN,app.bilibili.com),(DOMAIN,api.bilibili.com),(DOMAIN,api.live.bilibili.com),(DOMAIN,grpc.biliapi.net),(DOMAIN,line3-h5-mobile-api.biligame.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((OR,((DOMAIN,api.weibo.cn),(DOMAIN-SUFFIX,uve.weibo.com),(DOMAIN,card.weibo.com),(DOMAIN,weibo.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
-AND,((OR,((DOMAIN,edith.xiaohongshu.com),(DOMAIN,www.xiaohongshu.com),(DOMAIN,rec.xiaohongshu.com),(DOMAIN,so.xiaohongshu.com),(DOMAIN,ci.xiaohongshu.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((OR,((DOMAIN,edith.xiaohongshu.com),(DOMAIN,www.xiaohongshu.com),(DOMAIN,rec.xiaohongshu.com),(DOMAIN,so.xiaohongshu.com),(DOMAIN,ci.xiaohongshu.com),(DOMAIN,edith.rnote.com),(DOMAIN,www.rnote.com),(DOMAIN,rec.rnote.com),(DOMAIN,so.rnote.com),(DOMAIN,search.rnote.com),(DOMAIN,ci.rnote.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((OR,((DOMAIN,cdnfile1.msstatic.com),(DOMAIN,cdnfile2.msstatic.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((DOMAIN-KEYWORD,spclient),(DOMAIN-SUFFIX,spotify.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 DOMAIN-SUFFIX,uve.weibo.com,DIRECT
 DOMAIN,dns.weibo.cn,REJECT-NO-DROP
 DOMAIN,ads-i8.xhscdn.com,REJECT-NO-DROP
 DOMAIN,apm-native.rnote.com,REJECT-NO-DROP
+DOMAIN,crash.rnote.com,REJECT-NO-DROP
+URL-REGEX,"^https?:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns",REJECT-NO-DROP
+DOMAIN,business.msstatic.com,REJECT-NO-DROP
+DOMAIN,huyafile.msstatic.com,REJECT-NO-DROP
+AND,((DOMAIN-KEYWORD,livewebbs2),(DOMAIN-SUFFIX,msstatic.com)),REJECT-NO-DROP
+AND,((DOMAIN-KEYWORD,cdnfile),(DOMAIN-KEYWORD,pcdn),(DOMAIN-SUFFIX,msstatic.com)),REJECT-NO-DROP
+DOMAIN,live-ads.huya.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,3dm.huya.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,v1d.szbdyd.com,REJECT-NO-DROP
+DOMAIN,ylog.huya.com,REJECT-NO-DROP
+DOMAIN,udblog.huya.com,REJECT-NO-DROP
 DOMAIN,cm.bilibili.com,REJECT-NO-DROP
 DOMAIN,data.bilibili.com,REJECT-NO-DROP
 DOMAIN,dataflow.biliapi.com,REJECT-NO-DROP
@@ -91,15 +104,17 @@ request if ${app_weibo} == true && ${url} ~= /^https:\/\/sdkapp\.uve\.weibo\.com
 request if ${app_weibo} == true && ${url} ~= /^https:\/\/card\.weibo\.com\/article\/m\/aj\/(?:reward|uvead)/i then reject_dict(200)
 request if ${app_weibo} == true && ${url} ~= /^https:\/\/weibo\.com\/ttarticle\/x\/m\/aj\/(?:reward|uvead)/i then reject_dict(200)
 response if ${app_weibo} == true && ${url} ~= /^https?:\/\/api\.weibo\.cn(?::443|:80)?\/2\/statuses\/(?:friends_timeline|unread_friends_timeline|home_timeline)(?:\?|$)/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.statuses|type)=="array" then .statuses |= map(select(if type=="object" then (.promotion==null and .mblogtypename!="广告" and .isAd!=true and .is_ad!=true and .ad_state!=1) else true end)) else . end) // $orig) catch $orig) end`)
-request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/ci\.xiaohongshu\.com\/system_config\/watermark/i then reject_img(200)
-request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/surprisebox\/(?:get_style|open|submit_action)/i then reject_dict(200)
-request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/www\.xiaohongshu\.com\/api\/marketing\/box\/trigger\?/i then reject_dict(200)
-request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/(?:v2\/guide\/user_banner|v3\/note\/guide)/i then reject_dict(200)
-request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/www\.xiaohongshu\.com\/api\/sns\/(?:v1\/ads\/resource|v2\/hey\/\w+\/hey_gallery)/i then reject_dict(200)
-response if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/search\/banner_list$/i && ${response.status} == 200 then response.json.replace("data", "{}")
-response if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/search\/hot_list$/i && ${response.status} == 200 then response.json.replace("data.items", "[]")
-response if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v4\/search\/hint/i && ${response.status} == 200 then response.json.replace("data.hint_words", "[]")
-response if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v4\/search\/trending\?/i && ${response.status} == 200 then response.json.replace(["data.queries", "data.hint_word"], ["[]", "{}"])
+request if ${app_huya} == true && ${url} ~= /^https?:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns(?:\?|$)/i then reject(404)
+request if ${app_huya} == true && ${url} ~= /^https?:\/\/cdnfile\d*\.msstatic\.com\/cdnfile\/appad\//i then reject_img(200)
+request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/ci\.(?:xiaohongshu|rnote)\.com\/system_config\/watermark/i then reject_img(200)
+request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/surprisebox\/(?:get_style|open|submit_action)/i then reject_dict(200)
+request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/www\.(?:xiaohongshu|rnote)\.com\/api\/marketing\/box\/trigger\?/i then reject_dict(200)
+request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/(?:v2\/guide\/user_banner|v3\/note\/guide)/i then reject_dict(200)
+request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/www\.(?:xiaohongshu|rnote)\.com\/api\/sns\/(?:v1\/ads\/resource|v2\/hey\/\w+\/hey_gallery)/i then reject_dict(200)
+response if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/search\/banner_list$/i && ${response.status} == 200 then response.json.replace("data", "{}")
+response if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/search\/hot_list$/i && ${response.status} == 200 then response.json.replace("data.items", "[]")
+response if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v4\/search\/hint/i && ${response.status} == 200 then response.json.replace("data.hint_words", "[]")
+response if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v4\/search\/trending\?/i && ${response.status} == 200 then response.json.replace(["data.queries", "data.hint_word"], ["[]", "{}"])
 request if ${app_netease} == true && ${url} ~= /^http:\/\/\d+(?:\.\d+){3}(?::\d+)?\/x?e?api\/(ocpc\/)?ad\//i then reject_dict(200)
 response if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/x?e?api\/(ocpc\/)?ad\//i then response.body.mock("json", `{"code":200,"data":{}}`, 200)
 request if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/x?eapi\/(?:delivery\/(batch-)?deliver|moment\/tab\/info\/|side-bar\/mini-program\/music-service\/account|yunbei\/account\/entrance\/)/i then reject_dict(200)
@@ -140,18 +155,18 @@ response if ${url} ~= /^https:\/\/api\.weibo\.cn\/2\/searchall\?/i && ${response
 response if ${url} ~= /^https:\/\/bootpreload\.uve\.weibo\.com\/v[12]\/ad\/preload/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除开屏广告 preload", timeout=10, requires_body=true
 response if ${url} ~= /^https:\/\/sdkapp\.uve\.weibo\.com\/interface\/sdk\/sdkad\.php/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除开屏广告 sdkad", timeout=10, requires_body=true
 response if ${url} ~= /^https:\/\/wbapp\.uve\.weibo\.com\/(?:preload\/get_ad|wbapplua\/wbpullad\.lua)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js") with enable=${app_weibo}, tag="移除开屏广告 wbapplua", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/note\/(?:imagefeed|live_photo\/save)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除图片和实况照片水印", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/system\/service\/ui\/config\?/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除整体配置 ui", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v1\/system_service\/config\?/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除开屏广告 config", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v2\/system_service\/splash_config/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除开屏广告 splash_config", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v2\/(?:note\/widgets|user\/followings\/followfeed)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除详情页小部件、关注页感兴趣的人", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v4\/followfeed\?/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除信息流广告", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/v5\/recommend\/user\/follow_recommend\?/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除详情页感兴趣的人", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/(?:v1\/interaction\/comment\/video\/download|v5\/note\/comment\/list)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除评论区实况照片水印", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/edith\.xiaohongshu\.com\/api\/sns\/(?:v2\/note\/feed|v3\/note\/videofeed)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除图片和视频水印", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/(?:edith|rec)\.xiaohongshu\.com\/api\/sns\/v6\/homefeed\?/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除信息流广告", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/(?:edith|so)\.xiaohongshu\.com\/api\/sns\/v10\/search\/notes\?/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除搜索页广告", timeout=10, requires_body=true
-response if ${url} ~= /^https:\/\/(?:edith|rec|www)\.xiaohongshu\.com\/api\/sns\/(?:v4\/note\/videofeed|v10\/note\/video\/save)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除视频水印", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/note\/(?:imagefeed|live_photo\/save)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除图片和实况照片水印", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/system\/service\/ui\/config\?/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除整体配置 ui", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v1\/system_service\/config\?/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除开屏广告 config", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v2\/system_service\/splash_config/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除开屏广告 splash_config", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v2\/(?:note\/widgets|user\/followings\/followfeed)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除详情页小部件、关注页感兴趣的人", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v4\/followfeed\?/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除信息流广告", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v5\/recommend\/user\/follow_recommend\?/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除详情页感兴趣的人", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/(?:v1\/interaction\/comment\/video\/download|v5\/note\/comment\/list)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除评论区实况照片水印", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/(?:v2\/note\/feed|v3\/note\/videofeed)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除图片和视频水印", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/(?:edith|rec)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v6\/homefeed\?/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除信息流广告", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/(?:edith|so|search)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v10\/search\/notes\?/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除搜索页广告", timeout=10, requires_body=true
+response if ${url} ~= /^https:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/(?:v4\/note\/videofeed|v10\/note\/video\/save)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js") with enable=${app_xiaohongshu}, tag="移除视频水印", timeout=10, requires_body=true
 response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/(?:batch|v2\/resource\/comment\/floor\/get)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js") with enable=${app_netease}, tag="评论区、热推、有话想说、分享一下、歌曲下的祝福等小提示", timeout=20, requires_body=true, binary_body_mode=true
 response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/(?:homepage\/block\/page|link\/page\/rcmd\/(?:block\/resource\/multi\/refresh|resource\/show))/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js") with enable=${app_netease}, tag="推荐、home、主页", timeout=20, requires_body=true, binary_body_mode=true
 response if ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/eapi\/link\/home\/framework\/tab/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js") with enable=${app_netease}, tag="底部选项卡", timeout=20, requires_body=true, binary_body_mode=true
@@ -165,4 +180,4 @@ response if ${url} ~= /^https:\/\/(?:[\w-]+-)?spclient(?:\.wg)?\.spotify\.com(?:
 response if ${url} ~= /^https:\/\/(?:[\w-]+-)?spclient(?:\.wg)?\.spotify\.com(?::443)?\/scrollsita\/v.\/scroll\/spotify/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/spotify-scroll-ad.js") with enable=${app_spotify}, tag="Spotify信息流去广告", timeout=10, requires_body=true, binary_body_mode=true
 
 [MITM]
-hostname = interface*.music.163.com, grpc.biliapi.net, app.bilibili.com, api.bilibili.com, api.live.bilibili.com, line3-h5-mobile-api.biligame.com, api.weibo.cn, bootrealtime.uve.weibo.com, bootpreload.uve.weibo.com, sdkapp.uve.weibo.com, wbapp.uve.weibo.com, card.weibo.com, weibo.com, ci.xiaohongshu.com, edith.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, www.xiaohongshu.com, spclient.wg.spotify.com, *spclient.spotify.com, *-spclient.wg.spotify.com
+hostname = interface*.music.163.com, grpc.biliapi.net, app.bilibili.com, api.bilibili.com, api.live.bilibili.com, line3-h5-mobile-api.biligame.com, api.weibo.cn, bootrealtime.uve.weibo.com, bootpreload.uve.weibo.com, sdkapp.uve.weibo.com, wbapp.uve.weibo.com, card.weibo.com, weibo.com, ci.xiaohongshu.com, edith.xiaohongshu.com, rec.xiaohongshu.com, so.xiaohongshu.com, www.xiaohongshu.com, ci.rnote.com, edith.rnote.com, rec.rnote.com, so.rnote.com, search.rnote.com, www.rnote.com, cdnfile1.msstatic.com, cdnfile2.msstatic.com, spclient.wg.spotify.com, *spclient.spotify.com, *-spclient.wg.spotify.com

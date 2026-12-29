@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/13/b6/64/13b664fa-1df4-1a5c-c137-5cfdabd647dc/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.12
-#!date = 2026-12-29 17:22
+#!version = 2026.12.29.14
+#!date = 2026-12-29 18:15
 
 [Host]
 1rtb.net = 127.0.0.1
@@ -62,6 +62,7 @@ amdc.m.taobao.com = 127.0.0.1
 amdc.alipay.com = 127.0.0.1
 amdc.alipay.com.cn = 127.0.0.1
 amdc-sibling.alipay.com.cn = 127.0.0.1
+amdc-thirdparty.alipay.com = 127.0.0.1
 
 [Rule]
 AND,((OR,((DOMAIN,ad.zijieapi.com),(DOMAIN,pangolin.snssdk.com),(DOMAIN-KEYWORD,pangolin-sdk-toutiao),(DOMAIN-SUFFIX,ctobsnssdk.com),(DOMAIN-SUFFIX,ugsdk.cn),(DOMAIN-SUFFIX,miaozhen.com),(DOMAIN-SUFFIX,ctrmi.cn),(DOMAIN-SUFFIX,ctrmi.com),(DOMAIN-SUFFIX,1rtb.net),(DOMAIN-SUFFIX,1rtb.com),(DOMAIN,app-alpha.bytedance.net),(DOMAIN-SUFFIX,wmzfylgdsz.com),(DOMAIN-SUFFIX,kuiniuca.com),(DOMAIN-SUFFIX,xinqiucc.com),(DOMAIN-SUFFIX,tianwenca.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
@@ -99,7 +100,11 @@ IP-CIDR,59.82.113.219/32,REJECT-NO-DROP,no-resolve
 DOMAIN,amdc.alipay.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,amdc.alipay.com.cn,REJECT-NO-DROP
 DOMAIN,amdc-sibling.alipay.com.cn,REJECT-NO-DROP
+DOMAIN,amdc-thirdparty.alipay.com,REJECT-NO-DROP
 DOMAIN,amdc.m.taobao.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,httpdns.aliyuncs.com,REJECT-NO-DROP
+DOMAIN,httpdns.baidubce.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,yunxindns.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,e.kuaishou.com,REJECT-NO-DROP
 DOMAIN,gdfp.gifshow.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,adukwai.com,REJECT-NO-DROP
@@ -129,6 +134,10 @@ DOMAIN-SUFFIX,ubixioe.com,REJECT-NO-DROP
 DOMAIN,qumeng-log.yunxish.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,appsflyersdk.com,REJECT-NO-DROP
 DOMAIN,adx.liangyuji.com,REJECT-NO-DROP
+DOMAIN,ctrace.liangyuji.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,qrstuvwxyzab.com,REJECT-NO-DROP
+DOMAIN,hq-tracking-zq.qq.com,REJECT-NO-DROP
+DOMAIN,dynastyquicktracking-api.bydauto.com.cn,REJECT-NO-DROP
 DOMAIN,sdk-log.partner.sm.cn,REJECT-NO-DROP
 DOMAIN-SUFFIX,zhangyuyidong.cn,REJECT-NO-DROP
 DOMAIN-SUFFIX,sigmob.cn,REJECT-NO-DROP
@@ -157,6 +166,14 @@ DOMAIN,mdap.alipay.com,REJECT-NO-DROP
 DOMAIN,loggw-ex.alipay.com,REJECT-NO-DROP
 DOMAIN,ads-api.x.com,REJECT-NO-DROP
 DOMAIN,ads-api.twitter.com,REJECT-NO-DROP
+DOMAIN,ads.x.com,REJECT-NO-DROP
+DOMAIN,ads.twitter.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,ads-twitter.com,REJECT-NO-DROP
+DOMAIN,analytics.x.com,REJECT-NO-DROP
+DOMAIN,analytics.twitter.com,REJECT-NO-DROP
+DOMAIN,scribe.x.com,REJECT-NO-DROP
+DOMAIN,scribe.twitter.com,REJECT-NO-DROP
+DOMAIN,o30969.ingest.us.sentry.io,REJECT-NO-DROP
 DOMAIN-SUFFIX,doubleclick.net,REJECT-NO-DROP
 DOMAIN-SUFFIX,scorecardresearch.com,REJECT-NO-DROP
 DOMAIN,apm.gotokeep.com,REJECT-NO-DROP

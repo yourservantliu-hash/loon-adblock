@@ -3,8 +3,8 @@
  *
  * 核心机制：
  * 1) 请求阶段（http-request，0ms 本地秒回，零外网连接）：
- *    - 覆盖电信客户端全区域广告与挂件网关 appgoad*.189.cn（含 appgoad / appgoadsz / appgoadhd）、
- *      掌厅欢迎页 zt-app.go189.cn/zt-app/welcome/、天翼云盘开屏 cloud.189.cn/include/splash/ 与
+ *    - 注：电信原生 App 对 appgoad*.189.cn 启用了硬件级 SSL 证书钉扎（MITM 触发 11 次 H2 握手中断），已移出 MITM 交由连接层连同 appupdates.189.cn 直接拦截；
+ *    - 覆盖掌厅欢迎页 zt-app.go189.cn/zt-app/welcome/、天翼云盘开屏 cloud.189.cn/include/splash/ 与
  *      api.cloud.189.cn/guns/getOpenscreenBanners，以及客服网关 appkefu*.189.cn 下的钱包推广、
  *      直播带货商品挂件、数字人浮窗等营销接口。
  *    - 返回电信标准 Result<D> 成功空包（HTTP 200 + headerInfos.code="0000" + responseData.resultCode="0000"），
@@ -122,7 +122,7 @@
   }
 
   const ARRAY_WIDGET_KEY_RE =
-    /^(?:ad|ads|adv|advert\w*|splash\w*|startPage\w*|welcome\w*|float\w*|pendant\w*|suspension\w*|popup\w*|popWindow\w*|dialog\w*|bubble\w*|banner\w*|marketing\w*|myWallet\w*|waresList|wareList|liveList|liveInfoList|xbk\w*|directSeeding\w*|digitalHuman\w*|virtualPerson\w*|luckyBag\w*|activityList|ctmus\w*)$/i;
+    /^(?:ad|ads|adv|adItems|adItemList|adInfoList|advert\w*|splash\w*|startPage\w*|welcome\w*|float\w*|pendant\w*|suspension\w*|popup\w*|popWindow\w*|dialog\w*|bubble\w*|banner\w*|marketing\w*|myWallet\w*|waresList|wareList|liveList|liveInfoList|xbk\w*|directSeeding\w*|digitalHuman\w*|virtualPerson\w*|luckyBag\w*|activityList|ctmus\w*)$/i;
 
   const OBJECT_WIDGET_KEY_RE =
     /^(?:advert(?:Info|Data|Config)?|splash(?:Info|Data|Config)?|startPage(?:Info|Data)?|float(?:Window|Info|Ad|Data|Config|View)?|pendant(?:Info|Data|Config)?|suspension(?:Info|Data|Config)?|popup(?:Info|Data|Config)?|popWindow(?:Info|Data|Config)?|bubble(?:Info|Data|Config)?|myWallet(?:Info|Data)?|directSeeding(?:Info|Data)?|digitalHuman(?:Info|Data|Config)?|virtualPerson(?:Info|Data|Config)?|luckyBag(?:Info|Data|Config)?)$/i;

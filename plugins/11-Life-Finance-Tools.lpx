@@ -1,11 +1,11 @@
-#!name = 气象物流与生活工具（彩云/顺丰/东财等）
-#!desc = 【生活工具全栈开关】彩云天气 SVIP 与横幅净化、顺丰速运（含小程序）/丰巢（含微信小程序）弹窗、东方财富开屏与 probe 本地 200 闭环、阿里云盘、贝壳找房、金十数据、无他相机、中华万年历、美柚。
+#!name = 气象物流与生活工具（彩云/顺丰/东财/Keep等）
+#!desc = 【生活工具全栈开关】彩云天气 SVIP 与横幅净化、顺丰速运（含小程序）/丰巢（含微信小程序）弹窗、东方财富开屏与 probe 本地 200 闭环、Keep 去开屏弹窗、阿里云盘、贝壳找房、金十数据、无他相机、中华万年历、美柚。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/0a/f4/72/0af4720f-38c5-b67d-568e-f270b31227da/AppIcon-pro-0-0-1x_U007epad-0-1-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.11
-#!date = 2026-12-29 17:10
+#!version = 2026.12.29.14
+#!date = 2026-12-29 18:15
 
 [Argument]
 app_caiyun = switch,true,tag=彩云天气（含 SVIP）,desc=解锁 SVIP 会员权益并去除活动页与活动图
@@ -18,6 +18,7 @@ app_jin10 = switch,true,tag=金十数据,desc=去除开屏、热搜词、排行�
 app_wuta = switch,true,tag=无他相机,desc=去除开屏广告、大促弹窗并精简底栏入口
 app_rili = switch,true,tag=中华万年历,desc=去除语音房/运势/居家流广告并精简日历与天气模块
 app_meiyou = switch,true,tag=美柚,desc=去除开屏广告与启动页配置
+app_keep = switch,true,tag=Keep,desc=去除开屏广告、首页弹窗、广告位调度及自建 HTTPDNS（100% 保护课程训练与社区动态详情）
 
 [Host]
 probe.eastmoney.com = 127.0.0.1
@@ -29,7 +30,7 @@ AND,((DOMAIN,swdlcdn.eastmoney.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((DOMAIN,emdcadvertisepj.eastmoney.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((DOMAIN,emdcadvertise.eastmoney.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((OR,((DOMAIN,api.alipan.com),(DOMAIN,bizapi.alipan.com),(DOMAIN,member.alipan.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
-AND,((OR,((DOMAIN,ccsp-egmas.sf-express.com),(DOMAIN,ucmp.sf-express.com),(DOMAIN,ucmp-static.sf-express.com),(DOMAIN,consumer.fcbox.com),(DOMAIN,webchatapp.fcbox.com),(DOMAIN,dsp.fcbox.com),(DOMAIN,config-service.seeyouyima.com),(DOMAIN,ad.seeyouyima.com),(DOMAIN,apps.api.ke.com),(DOMAIN,jad-api.jin10.com),(DOMAIN,common-open-api.jin10.com),(DOMAIN,search-open-api.jin10.com),(DOMAIN,cdn.jin10.com),(DOMAIN-SUFFIX,z3c.jin10.com),(DOMAIN,api-release.wuta-cam.com),(DOMAIN,v0-client-lz.rili.cn),(DOMAIN,client-lz.rili.cn))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((OR,((DOMAIN,ccsp-egmas.sf-express.com),(DOMAIN,ucmp.sf-express.com),(DOMAIN,ucmp-static.sf-express.com),(DOMAIN,consumer.fcbox.com),(DOMAIN,webchatapp.fcbox.com),(DOMAIN,dsp.fcbox.com),(DOMAIN,config-service.seeyouyima.com),(DOMAIN,ad.seeyouyima.com),(DOMAIN,apps.api.ke.com),(DOMAIN,jad-api.jin10.com),(DOMAIN,common-open-api.jin10.com),(DOMAIN,search-open-api.jin10.com),(DOMAIN,cdn.jin10.com),(DOMAIN-SUFFIX,z3c.jin10.com),(DOMAIN,api-release.wuta-cam.com),(DOMAIN,v0-client-lz.rili.cn),(DOMAIN,client-lz.rili.cn),(DOMAIN,api.gotokeep.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
 DOMAIN,probe.eastmoney.com,DIRECT
 DOMAIN,ad.cyapi.cn,REJECT-NO-DROP
 DOMAIN,abyss.cyapi.cn,REJECT-NO-DROP
@@ -45,6 +46,9 @@ DOMAIN,log-dmp.suishenyun.cn,REJECT-NO-DROP
 DOMAIN,dig.lianjia.com,REJECT-NO-DROP
 DOMAIN,wuta.umeng.com,REJECT-NO-DROP
 DOMAIN,log-agent.jin10.com,REJECT-NO-DROP
+DOMAIN,big-data-statistics.jin10.com,REJECT-NO-DROP
+DOMAIN,kad.gotokeep.com,REJECT-NO-DROP
+DOMAIN,httpdns.calorietech.com,REJECT-NO-DROP
 DOMAIN,sdk.ad.sfys365.com,REJECT-NO-DROP
 DOMAIN,ubs.sf-express.com,REJECT-NO-DROP
 
@@ -98,6 +102,8 @@ request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/liz
 request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/jujia\/flow\?/i then reject_dict(200)
 request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/album\/hl_card\?/i then reject_dict(200)
 request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/fortune\/overview\?/i then reject_dict(200)
+request if ${app_keep} == true && ${url} ~= /^https:\/\/api\.gotokeep\.com\/(?:op-engine-webapp\/v1\/ad\/|guide-webapp\/v1\/popup\/getPopUp\?|search\/(?:v6\/default\/keyword|v5\/hotCourse|v4\/hotHashtag|v4\/hotword)\/list|twins\/union\/feed\/function\?)/i then reject_dict(200)
+response if ${app_keep} == true && ${url} ~= /^https:\/\/api\.gotokeep\.com\/op-engine-webapp\/v1\/configs(?:\?|$)/i && ${response.status} == 200 then response.json.delete(["data.adTimeoutReport", "data.spotShowReport", "data.adSupplementIntervalMinutes", "data.adSupplementSwitch", "data.hotFeedSpotAdRequestMoment", "data.activityBrandFeedSpotAdRequestMoment", "data.searchFeedSpotAdRequestMoment", "data.feedDetailSpotAdRequestMoment", "data.homePageFeedSpotAdRequestMoment", "data.followFeedSpotAdRequestMoment", "data.hotFeedRecommendSpotAdRequestMoment", "data.activityFeedSpotAdRequestMoment", "data.hotFeedFindSpotAdRequestMoment", "data.splashAdLoadTimeLimit", "data.courseAdLoadTimeLimit", "data.feedAdLoadTimeLimit", "data.aliHCSpotConfig", "data.gdtSpotConfig"])
 
 [Script]
 response if ${url} ~= /^https?:\/\/(?:biz\.cyapi\.cn\/(?:api\/v\d+\/user_detail|v2\/user|operation\/(?:homefeatures|banners|cards|feeds|features)|campaigns)|starplucker\.cyapi\.cn\/v\d+\/(?:operation\/(?:homefeatures|banners|cards|feeds|features)|campaigns|config\/cypage|notification\/message_center)|(?:wrapper\.cyapi\.cn|api\.caiyunapp\.com|cdn-w\.caiyunapp\.com)\/v1\/activity)(?:[\/?]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/caiyun-adblock.js?v=20261229a") with enable=${app_caiyun}, tag="彩云天气SVIP与横幅净化", timeout=10, requires_body=true
@@ -105,4 +111,4 @@ response if ${url} ~= /^https:\/\/(biz)?api\.alipan\.com\/apps\/v\d\/users?\/hom
 response if ${url} ~= /^https:\/\/member\.alipan\.com\/v1\/users\/onboard_list/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/AliYunDrive/AliYunDrive_remove_ads.js") with enable=${app_alipan}, tag="移除阿里云盘广告", timeout=10, requires_body=true
 
 [MITM]
-hostname = biz.cyapi.cn, starplucker.cyapi.cn, wrapper.cyapi.cn, api.caiyunapp.com, cdn-w.caiyunapp.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, probe.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, ccsp-egmas.sf-express.com, ucmp.sf-express.com, ucmp-static.sf-express.com, consumer.fcbox.com, webchatapp.fcbox.com, dsp.fcbox.com, api.alipan.com, member.alipan.com, bizapi.alipan.com, apps.api.ke.com, jad-api.jin10.com, common-open-api.jin10.com, search-open-api.jin10.com, cdn.jin10.com, *.z3c.jin10.com, api-release.wuta-cam.com, v0-client-lz.rili.cn, client-lz.rili.cn
+hostname = biz.cyapi.cn, starplucker.cyapi.cn, wrapper.cyapi.cn, api.caiyunapp.com, cdn-w.caiyunapp.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, probe.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, ccsp-egmas.sf-express.com, ucmp.sf-express.com, ucmp-static.sf-express.com, consumer.fcbox.com, webchatapp.fcbox.com, dsp.fcbox.com, api.alipan.com, member.alipan.com, bizapi.alipan.com, apps.api.ke.com, jad-api.jin10.com, common-open-api.jin10.com, search-open-api.jin10.com, cdn.jin10.com, *.z3c.jin10.com, api-release.wuta-cam.com, v0-client-lz.rili.cn, client-lz.rili.cn, api.gotokeep.com
