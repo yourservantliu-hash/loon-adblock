@@ -3,11 +3,11 @@
 #!openUrl = http://boxjs.com/#/app/iRingo.WeatherKit
 #!author = VirgilClyne & Custom-Tuned
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
-#!icon = https://developer.apple.com/assets/elements/icons/weatherkit/weatherkit-128x128.png
+#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/66/d6/cf/66d6cf2c-91a7-6c10-8bd6-54b2dc7b558e/weatherCalistoga-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.png
 #!tag = 苹果增强
 #!system = iOS,iPadOS,macOS,watchOS
-#!date = 2026-12-29 14:48
-#!version = 4.0.0-beta6-custom
+#!date = 2026-12-29 16:10
+#!version = 4.0.0-beta7-custom
 #!system_version = 18
 
 [Argument]

@@ -2,9 +2,10 @@
 #!desc = 【第1顺位·零重试闭环】接管穿山甲/字节联盟(ads-normal/pangolin/ctobsnssdk/ugsdk)、美数1RTB、秒针/CTR监测及UDP P2P环回(ndcpp)，通过本地 127.0.0.1 + MITM 0ms 返回 HTTP 200 标准无广告包，根除 Cronet 14连发重试风暴。必须置于通用拦截规则之前。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
-#!tag = 去广告底座
-#!version = 2026.12.29.8
-#!date = 2026-12-29 15:18
+#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/13/b6/64/13b664fa-1df4-1a5c-c137-5cfdabd647dc/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/512x512bb.png
+#!tag = 去广告
+#!version = 2026.12.29.9
+#!date = 2026-12-29 16:10
 
 [Host]
 1rtb.net = 127.0.0.1

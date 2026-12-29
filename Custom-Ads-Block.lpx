@@ -2,9 +2,10 @@
 #!desc = 覆盖 30+ 常用 App 的全能去广告插件，支持在插件设置页按 App 独立开关（一目了然、随时启停）；底层自动屏蔽 HTTPDNS 与主流广告联盟（穿山甲/快手/优量汇/百度/Mediatom/Sogaha 等）。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
+#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/13/b6/64/13b664fa-1df4-1a5c-c137-5cfdabd647dc/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.8
-#!date = 2026-12-29 15:18
+#!version = 2026.12.29.9
+#!date = 2026-12-29 16:10
 
 [Argument]
 app_cmcc = switch,true,tag=中国移动（10086）,desc=去除开屏广告、掉落广告、弹窗悬浮球、首页底栏推广及 139 广告接口

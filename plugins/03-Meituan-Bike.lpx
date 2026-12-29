@@ -2,9 +2,10 @@
 #!desc = 【独立全栈开关】四层根治美团单车还车结算弹窗与商业横幅（仅阻断 MQUIC UDP 100% 保 Shark TCP 扫码秒开锁、接管 bike-exp AB 实验桶与 Horn 配置）、净化美团开屏/底栏视频小团/搜索热词与个人中心。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
-#!tag = 核心专项
-#!version = 2026.12.29.8
-#!date = 2026-12-29 15:18
+#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/8d/a7/7a/8da77abf-ab16-05f2-9968-4664e0376795/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-sRGB-85-220.png/512x512bb.png
+#!tag = 去广告
+#!version = 2026.12.29.9
+#!date = 2026-12-29 16:10
 
 [Host]
 mquic-mt.meituan.com = 127.0.0.1

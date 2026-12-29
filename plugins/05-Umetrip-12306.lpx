@@ -2,9 +2,10 @@
 #!desc = 【差旅出行专项】根治航旅纵横 2.5s 白屏倒计时（全网关 Protobuf 覆写 emptyPage 与超时归零，排除 appmsg 推送心跳）与神策本地 200 闭环，以及铁路 12306 0ms 无蓝屏秒跳开屏。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
-#!tag = 差旅出行
-#!version = 2026.12.29.8
-#!date = 2026-12-29 15:18
+#!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/b3/ba/4a/b3ba4ab4-a90f-cb99-266f-1801ac7d8c8a/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/512x512bb.png
+#!tag = 去广告
+#!version = 2026.12.29.9
+#!date = 2026-12-29 16:10
 
 [Argument]
 app_umetrip = switch,true,tag=航旅纵横,desc=去除开屏广告、活动推广并净化首页信息流
