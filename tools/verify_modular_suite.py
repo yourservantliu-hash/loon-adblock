@@ -181,6 +181,9 @@ def main():
         for h in hosts:
             lhs, rhs = [x.strip() for x in h.split("=", 1)]
             if rhs == "127.0.0.1":
+                assert not app_switches, (
+                    f"[{b}] [Host] '{h}' = 127.0.0.1 is forbidden inside multi-switch [Argument] plugins (turning off a sub-switch leaves [Host]+[MITM] connecting to 127.0.0.1:443 in a self-loop)!"
+                )
                 sh = sample_host(lhs)
                 assert any(rule_matches_tcp(r, sh) == "DIRECT" for r in rules), (
                     f"[{b}] [Host] '{h}' points to 127.0.0.1 without a pairing DIRECT rule (do not dual-stack [Host]=127.0.0.1 on REJECT rules under dns-reject-mode=LoopbackIP)!"
@@ -209,6 +212,10 @@ def main():
                 assert any(f"${{{sw}}}" in rw for sw in app_switches), f"[{b}] Ungated [Rewrite] rule (must respect [Argument] switch): {rw}"
             if rw.startswith("response if ") and " then response.json." in rw:
                 assert "${response.status} == 200" in rw, f"Missing status==200 in {b}: {rw}"
+            if "response.json.replace(" in rw:
+                assert '"{}"' not in rw and '"[]"' not in rw, (
+                    f"String-quoted JSON literal forbidden in response.json.replace of {b} (use crash-armored response.json.jq for real {{}}/[]): {rw}"
+                )
             if "response.json.jq(" in rw:
                 assert ". as $orig" in rw and "catch $orig" in rw, f"Missing crash-proof JQ guard in {b}: {rw}"
                 jq_m = re.search(r"response\.json\.jq\(`(.+)`\)\s*$", rw)
@@ -239,8 +246,24 @@ def main():
         m = re.search(r"^hostname\s*=\s*(.+)$", txt, re.M)
         mitms = [h.strip() for h in m.group(1).split(",") if h.strip() and not h.strip().startswith("-")] if m else []
         assert "cdn.wup.huya.com" not in mitms, f"[{b}] cdn.wup.huya.com forbidden in [MITM] (breaks :443 Tars/WUP live socket)!"
+        forbidden_spki_mitms = {"x.com", "*.x.com", "twitter.com", "*.twitter.com", "api.x.com", "api.twitter.com"}
+        assert not (set(x.lower() for x in mitms) & forbidden_spki_mitms), (
+            f"[{b}] Native iOS X/Twitter SPKI-pinned domain forbidden in [MITM]: {set(x.lower() for x in mitms) & forbidden_spki_mitms}"
+        )
+        alt_svc_rxs = []
+        for rw in rws:
+            if 'response.header.del("Alt-Svc")' in rw:
+                rx_m = re.search(r"\$\{url\}\s*~=\s*/(.+)/([a-z]*)\s+then\s+response\.header\.del\(\"Alt-Svc\"\)", rw)
+                assert rx_m, f"[{b}] Unparseable Alt-Svc regex: {rw}"
+                flags = re.I if "i" in rx_m.group(2) else 0
+                alt_svc_rxs.append(re.compile(rx_m.group(1), flags))
         for h in mitms:
             assert any(rule_covers_quic(r, h) for r in rules), f"[{b}] MITM host {h} lacks (PROTOCOL,QUIC),REJECT-NO-DROP!"
+            sh = sample_host(h)
+            probe_urls = (f"https://{sh}/", f"https://{sh}/get_domains/v5/?aid=1")
+            assert any(rx.search(u) for rx in alt_svc_rxs for u in probe_urls), (
+                f"[{b}] MITM host {h} (sample {sh}) lacks response.header.del(\"Alt-Svc\") coverage!"
+            )
         total_mitm += len(mitms)
 
         protected = {sample_host(h) for h in mitms}
@@ -338,7 +361,7 @@ def main():
             "146.75.0.0/16", "199.232.0.0/16", "162.159.192.0/21", "172.64.64.0/20",
             "17.0.0.0/8", "63.92.224.0/19", "65.199.22.0/23", "139.178.128.0/18",
             "144.178.0.0/19", "144.178.36.0/22", "144.178.48.0/20",
-            "chatgpt", "openai", "oai", "sora.com", "identrust.com", "featureassets.org",
+            "chatgpt", "openai", "oai", "sora.com", "featureassets.org",
             "prodregistryv2.org", "statsig", "arkoselabs.com", "livekit.cloud",
         )
         for cr in conf_rules_list:
@@ -375,7 +398,7 @@ def main():
     print(
         f"ALL INVARIANTS & CANONICAL LINE ORDERS PASSED: 13 plugins | {len(all_hosts)} hosts | {len(all_rules)} rules | "
         f"{len(all_rw)} rewrites | {len(all_sc)} scripts | {len(js_files)} JS | {len(jq_files)} JQ | "
-        f"{total_mitm}/100% MITM<->QUIC symmetric | 100% self-hosted | 0 shadowing!"
+        f"{total_mitm}/100% MITM<->QUIC & Alt-Svc symmetric | 100% self-hosted | 0 shadowing!"
     )
 
 if __name__ == "__main__":

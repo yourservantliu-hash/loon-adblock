@@ -1,11 +1,6 @@
 . as $orig | if type != "object" then . else (try ((
 .data |= (
     del(.answer, .live_tip, .vip_section, .vip_section_v2, .modular_vip_section) | 
-    .vip_type = 2 | 
-    .vip |= if . != null and .status == 0 
-        then . + { status: 1, type: 2, due_date: 9005270400000, role: 15 }
-        else . 
-    end | 
     if .sections_v2 then .sections_v2 = 
         [
             {
@@ -72,7 +67,7 @@
                         "title": "我的直播",
                         "uri": "bilibili://user_center/live_center",
                         "icon": "http://i0.hdslb.com/bfs/archive/1db5791746a0112890b77a0236baf263d71ecb27.png",
-                        "common_op_item": {},
+                        "common_op_item": {}
                     }
                 ],
                 "style": 1,

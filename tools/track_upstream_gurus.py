@@ -21,7 +21,7 @@ UA = "Loon/932 CFNetwork/3826.500.111.2.2 Darwin/24.4.0"
 REDLINE_FORBIDDEN_PATTERNS = [
     (r"REJECT-DROP", "Red Line #5: REJECT-DROP causes 300s socket hang & SQLite retry storm"),
     (r"wxsnsdy|vweixinf|DOMAIN-SUFFIX,\s*wxs\.qq\.com|paydns\.(?:weixin\.qq\.com|wechatpay\.cn)|safebrowsing\.urlsec\.qq\.com", "WeChat Moments video / chat image / WeChat Pay / URL safety collateral"),
-    (r"shark-[a-z0-9.*-]*\.meituan\.com.*REJECT", "Red Line #8: Blocks Meituan Bike QR unlock Shark TCP"),
+    (r"shark-[a-z0-9.*-]*\.meituan\.com.*REJECT|DOMAIN-SUFFIX,\s*d\.meituan\.net", "Red Line #8: Blocks Meituan Bike QR unlock Shark TCP / Meituan LBS map SDK"),
     (r"(?:caps-mtop|gguser-mtop|cnt-app-uic-mtop)\.cainiao\.com|cncommunity\.my\.station\.query", "Red Line #8: Breaks Cainiao parcel list / station sync"),
     (r"appgoad[a-z0-9.*-]*\.189\.cn", "Telecom hardware SPKI SSL Pinning (must stay out of MITM)"),
     (r"(?:tnc\d*-(?:aliec|bjlgy)|dcarapi\.com|snssdk\.com|mon\.zijieapi\.com|ad\.zijieapi\.com)", "ByteDance SPKI SSL Pinning / Cronet retry trap"),
@@ -31,6 +31,9 @@ REDLINE_FORBIDDEN_PATTERNS = [
     (r"getTopFolders", "Alibaba Cloud Drive pinned top folders collateral"),
     (r"http://(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)", "Upstream author private LAN IP leak"),
     (r"apple-relay\.[a-z0-9.-]+.*QUIC.*REJECT|IP-ASN,\s*(?:714|6185).*QUIC", "Red Line #3: Breaks Apple Intelligence MASQUE QUIC"),
+    (r"ugsdk\.cn", "Volcano ZLink DeepLink SDK SPKI SSL Pinning / share-link collateral"),
+    (r"DOMAIN(?:-SUFFIX)?,\s*syndication\.(?:twitter|x)\.com", "X/Twitter embedded tweet rendering collateral (only syndication-o is telemetry)"),
+    (r"gotokeep\.com/anno/v\d+/upgrade/check", "Keep legitimate app version upgrade check collateral"),
 ]
 
 def check_redline(line):
@@ -41,8 +44,13 @@ def check_redline(line):
         return "Headerless MTOP mock (missing x-retcode: SUCCESS)"
     return None
 
-def fetch_url(url, is_github_api=False):
-    hdrs = {"User-Agent": "Tianshu-Yufeng-Guru-Tracker/1.0" if is_github_api else UA}
+def is_html_fallback(text):
+    head = text[:512].lstrip().lower()
+    return head.startswith("<!doctype html") or head.startswith("<html") or "<head>" in head
+
+def fetch_url(url, is_github_api=False, allow_xml_html=False):
+    ua_str = "Tianshu-Yufeng-Guru-Tracker/1.0" if is_github_api else UA
+    hdrs = {"User-Agent": ua_str}
     if is_github_api:
         hdrs["Accept"] = "application/vnd.github+json"
     last_err = ""
@@ -51,9 +59,26 @@ def fetch_url(url, is_github_api=False):
             req = urllib.request.Request(url, headers=hdrs)
             with urllib.request.urlopen(req, timeout=10) as resp:
                 data = resp.read().decode("utf-8", errors="replace")
+                if not is_github_api and not allow_xml_html and is_html_fallback(data):
+                    return {"ok": False, "error": "HTML SPA fallback page (404)"}
                 return {"ok": True, "status": resp.status, "body": data, "sha256": hashlib.sha256(data.encode("utf-8")).hexdigest()}
         except Exception as e:
             last_err = str(e)
+    try:
+        cmd = ["curl", "-fsSL", "--retry", "2", "--max-time", "12", "-A", ua_str]
+        if is_github_api:
+            cmd.extend(["-H", "Accept: application/vnd.github+json"])
+        cmd.append(url)
+        proc = subprocess.run(cmd, text=True, capture_output=True, timeout=16)
+        if proc.returncode == 0 and proc.stdout:
+            data = proc.stdout
+            if not is_github_api and not allow_xml_html and is_html_fallback(data):
+                return {"ok": False, "error": "HTML SPA fallback page (404)"}
+            return {"ok": True, "status": 200, "body": data, "sha256": hashlib.sha256(data.encode("utf-8")).hexdigest()}
+        if proc.stderr:
+            last_err = proc.stderr.strip()
+    except Exception as e:
+        last_err = str(e)
     return {"ok": False, "error": last_err}
 
 def collect_existing_tokens():
@@ -75,7 +100,7 @@ def fetch_repo_head(meta):
     branch = meta.get("branch", "main")
     if repo:
         atom_url = f"https://github.com/{repo}/commits/{branch}.atom"
-        res = fetch_url(atom_url, False)
+        res = fetch_url(atom_url, False, allow_xml_html=True)
         if res["ok"]:
             m_entry = re.search(r"<entry>(.*?)</entry>", res["body"], re.S)
             if m_entry:
@@ -186,8 +211,11 @@ def main():
             rules, rws, mitms = parse_lpx_candidates(res["body"])
             new_safe_rules = []
             for h in mitms:
+                hl = h.lower().lstrip("*.")
                 if "cdn.wup.huya.com" in h.lower():
                     blocked_redlines.append((meta["app"], f"[MITM] hostname = {h}", "Red Line: Breaks Huya :443 binary Tars/WUP live stream socket"))
+                elif hl in ("x.com", "twitter.com", "api.x.com", "api.twitter.com"):
+                    blocked_redlines.append((meta["app"], f"[MITM] hostname = {h}", "Red Line: Breaks native iOS X App TwitterNetworkLayer SPKI SSL Pinning"))
             for rw in rws:
                 rl = check_redline(rw)
                 if rl:

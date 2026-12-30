@@ -643,7 +643,7 @@
         root,
         0,
         /from=(?:bike_mp_config|mtbike_switch)|mall_wxapp_init_config|bike-exp\.meituan\.net|mtbike\/order/i.test(url) ||
-          (!url && isPlainObject(root) && ("customer" in root || "bike_mp_config" in root))
+          (!url && isPlainObject(root) && ("customer" in root || "bike_mp_config" in root || "disAbleXXShark" in root))
       )
     ) {
       changed = true;

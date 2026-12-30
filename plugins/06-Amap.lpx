@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6b/ff/13/6bff139a-46ce-b6ef-4fd2-fce0adb49e58/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.10
-#!date = 2026-12-30 16:35
+#!version = 2026.12.30.12
+#!date = 2026-12-30 19:28
 
 [Rule]
 AND,((OR,((DOMAIN,m5.amap.com),(DOMAIN,dualstack-m5.amap.com),(DOMAIN,m5-zb.amap.com),(DOMAIN,amap-aos-info-nogw.amap.com),(DOMAIN,info.amap.com),(DOMAIN,sns.amap.com),(DOMAIN,center.amap.com),(DOMAIN,ai.amap.com),(DOMAIN,awaken.amap.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
@@ -14,13 +14,17 @@ DOMAIN,dispatcher.is.autonavi.com,REJECT-NO-DROP
 DOMAIN,adashx.ut.amap.com,REJECT-NO-DROP
 DOMAIN,optimus-ads.amap.com.w.alikunlun.com,REJECT-NO-DROP
 DOMAIN,dualstack-logs.amap.com,REJECT-NO-DROP
+DOMAIN,logs.amap.com,REJECT-NO-DROP
 IP-CIDR6,2401:b180:6001::/48,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2401:b180:7003::/48,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2408:4001:f00::/40,REJECT-NO-DROP,no-resolve
 DOMAIN-SUFFIX,optimus-ads.amap.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,adiu.amap.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,page.amap.com,REJECT-NO-DROP
 
 [Rewrite]
 request if ${url} ~= /^https?:\/\/awaken\.amap\.com\/ws\/h5_log/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/(?:shield\/dsp\/app\/home\/splash|faas\/amap-navigation\/main-page-splash|aos\/alimama\/splash_screen)/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/(?:shield\/dsp\/app\/(?:home\/splash|startup\/init)|faas\/amap-navigation\/main-page-splash|aos\/alimama\/splash_screen(?:_rt)?)/i then reject_dict(200)
 request if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/faas\/amap-navigation\/main-page-assets(?:\?|$)/i then reject_dict(200)
 request if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/faas\/amap-navigation\/main-page-aiqs(?:\?|$)/i then reject_dict(200)
 request if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/faas\/amap-navigation\/card-service-route-plan(?:\?|$)/i then reject_dict(200)
@@ -32,8 +36,8 @@ request if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.
 request if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/shield\/search_business\/process\/marketingOperationStructured(?:\?|$)/i then reject_dict(200)
 request if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/(?:valueadded\/alimama\/splash_screen|shield\/frogserver\/aocs\/updatable\/1)(?:\?|$)/i then request.header.del("If-None-Match")
 request if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/(?:valueadded\/alimama\/splash_screen|shield\/frogserver\/aocs\/updatable\/1)(?:\?|$)/i then request.header.del("If-Modified-Since")
-response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw|info|sns|center|ai)\.amap\.com\//i then response.header.del("Alt-Svc")
-response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/shield\/frogserver\/aocs\/updatable\/1(?:\?|$)/i && ${response.status} == 200 then response.json.delete(["data.adStatementConfig", "data.adCustomerRetainArchitecture", "data.adImEntryConfig", "data.adVenueConfig", "data.adPerfSwitch", "data.EndNaviC3AdCard", "data.infoCpcReport", "data.hotsaleConfig", "data.marketing_resource_config", "data.coupon_risk_asac", "data.commonCouponSceneLog", "data.sug_coupon_opt", "data.giftEntryConfig", "data.splashscreen", "data.SplashScreenControl", "data.splashview_config", "data.feedback_banner", "data.TrainOrderBanner", "data.nearby_business_popup", "data.shortcut_popup_frequency", "data.tel_retention_popup", "data.hotel_activity", "data.taxi_activity", "data.hotel_privilege", "data.sportsActivityConfig", "data.activity_qingke_contry_control", "data.920bestwishes", "data.custom_consultdata.widget_guide", "data.free_ride", "data.homepage_resource_config", "data.home_message_guide", "data.hotel_tipsicon", "data.sur_bar", "data.nearby_map_entry_guide", "data.comment_info", "data.small_biz_index", "data.small_biz_fun", "data.setpagesearch", "data.wallet"])
+response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw|info|sns|center|ai|awaken)\.amap\.com\//i then response.header.del("Alt-Svc")
+response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/shield\/frogserver\/aocs\/updatable\/1(?:\?|$)/i && ${response.status} == 200 then response.json.delete(["data.adStatementConfig", "data.adCustomerRetainArchitecture", "data.adImEntryConfig", "data.adVenueConfig", "data.adPerfSwitch", "data.EndNaviC3AdCard", "data.infoCpcReport", "data.hotsaleConfig", "data.marketing_resource_config", "data.coupon_risk_asac", "data.commonCouponSceneLog", "data.sug_coupon_opt", "data.giftEntryConfig", "data.splashscreen", "data.SplashScreenControl", "data.splashview_config", "data.feedback_banner", "data.TrainOrderBanner", "data.nearby_business_popup", "data.shortcut_popup_frequency", "data.tel_retention_popup", "data.hotel_activity", "data.taxi_activity", "data.hotel_privilege", "data.sportsActivityConfig", "data.activity_qingke_contry_control", "data.920bestwishes", "data.custom_consult", "data.widget_guide", "data.free_ride", "data.homepage_resource_config", "data.home_message_guide", "data.hotel_tipsicon", "data.sur_bar", "data.nearby_map_entry_guide", "data.comment_info", "data.small_biz_index", "data.small_biz_fun", "data.setpagesearch", "data.wallet"])
 response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/boss\/car\/order\/content_info(?:\?|$)/i && ${response.status} == 200 then response.json.delete(["data.lubanData.skin", "data.lubanData.kingToolBoxBubble", "data.lubanData.popup"])
 response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/amap\/hitch\/passenger\/content_info(?:\?|$)/i && ${response.status} == 200 then response.json.delete("data.lubanData.banner")
 response if ${url} ~= /^https?:\/\/info\.amap\.com\/ws\/shield\/search\/poi\/detail(?:\?|$)/i && ${response.status} == 200 then response.json.delete(["data.modules.combineReviews.data.write_comment.btnRightTag", "data.modules.combineReviews.data.write_comment.title"])

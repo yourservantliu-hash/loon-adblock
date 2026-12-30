@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a9/fe/f0/a9fef059-ed0e-f7af-9b88-d91e6011c45d/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.11
-#!date = 2026-12-30 18:48
+#!version = 2026.12.30.12
+#!date = 2026-12-30 19:35
 
 [Argument]
 app_cmcc = switch,true,tag=中国移动（10086）,desc=去除开屏广告、掉落广告、弹窗悬浮球、首页底栏推广及 139 广告接口
@@ -69,6 +69,7 @@ request if ${app_189} == true && ${url} ~= /^https?:\/\/(?:zt-app\.go189\.cn(?::
 request if ${app_189} == true && ${url} ~= /^https?:\/\/(?:zt-app\.go189\.cn(?::\d+)?\/zt-app\/welcome|cloud\.189\.cn(?::\d+)?\/include\/splash)\/(?:.*Animation(?!.*\.zip(?:[?#]|$))|.*\.(?:gif|png|jpe?g|webp|bmp|svg|avif)(?:[?#]|$))/i then reject_img(200)
 request if ${app_189} == true && ${url} ~= /^http:\/\/14\.215\.122\.17:8092\/mssapi\//i then reject_dict(200)
 response if ${app_cmcc} == true && ${url} ~= /^https?:\/\/(?:client\.app\.coc\.10086\.cn|app\.10086\.cn|touch\.10086\.cn)\//i then response.header.del("Alt-Svc")
+response if ${app_mcloud} == true && ${url} ~= /^https?:\/\/jzts\.cmpassport\.com\//i then response.header.del("Alt-Svc")
 response if ${app_189} == true && ${url} ~= /^https?:\/\/(?:cloud\.189\.cn|api\.cloud\.189\.cn|zt-app\.go189\.cn|wcmp\.189\.cn|appkefu[\w-]*\.189\.cn)\//i then response.header.del("Alt-Svc")
 
 [Script]
