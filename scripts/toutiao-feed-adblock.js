@@ -1,7 +1,10 @@
 // 今日头条推荐流 / 沉浸式短视频流 / 详情页 / 评论区全维度精准净化脚本
 // 1. 过滤推荐流与短视频流硬广（label="广告"/"推广"、is_ad/is_ads、ad_id、raw_ad_data/aweme_raw_ad/ad_info）
 // 2. 过滤「查看详情 / 立即购买 / 去抢购 / 领券购买」商城带货软广卡片、「xxx人买过」标签及字节广告/电商图床
-// 3. 精准剥离文章与沉浸式短视频底部「发文有奖 / 发文赚现金 · ... 去讨论 >」激励横条及左下角「拍同款 · 跟拍同款视频」悬浮锚点栏
+// 3. 全量清除沉浸式短视频与文章详情页全部 7 类悬浮胶囊锚点与底部激励横条：
+//    ① 图标 + 发视频赢奖励 / 拍视频赢奖励  ② 标记一个地址 / POI 定位打卡  ③ 优惠团购 / 本地生活门店团购
+//    ④ 音乐链接 / 汽水音乐 / 原声浮条（保留纯图文配乐音轨与视频原生混流音轨）  ⑤ 剪映 / 剪映同款模板
+//    ⑥ 拍同款 · 跟拍同款视频  ⑦ 发文有奖 / 发文赚现金 · 去讨论
 //    （支持多层嵌套 Stringified JSON content/raw_data/lynx_raw_data、\uXXXX 转义与 eyJ Base64 JSON，并完整保留 64 位大整数 ID 精度）
 // 4. 过滤评论区（/tab_comments/）顶层挂载横条与混排推广楼层，严格保护真实读者评论正文、视频标题与播放/点赞/收藏交互
 // 5. 未命中目标特征时 <0.05ms 零拷贝 $done({}) 原样直通
@@ -17,8 +20,8 @@
   var reqUrl = ($request && $request.url) || "";
   var isCommentApi = /\/tab_comments\//i.test(reqUrl);
 
-  // 顶层极速门禁：同时覆盖 UTF-8 中文、\uXXXX / \\uXXXX ASCII 转义、核心广告/锚点/激励字段名及 eyJ Base64 JSON
-  var FAST_BODY_GATE_RE = /广告|推广|查看详情|立即购买|去抢购|领券购买|立即抢购|人买过|人已买|人已抢|发文有奖|发文赚现金|创作有奖|发帖有奖|回答有奖|参与有奖|讨论有奖|有奖话题|有奖征集|瓜分现金|拍同款|跟拍同款|剪同款|同款视频|同款模板|同款特效|同款道具|拍日常|一键成片|u53d1\\?u6587|u6709\\?u5956|u62cd\\?u540c\\?u6b3e|u540c\\?u6b3e|u5e7f\\?u544a|u63a8\\?u5e7f|u8d2d\\?u4e70|u8be6\\?u60c5|byteimg|ecombd|ec_goods|echybrid|raw_ad|aweme_raw_ad|ad_id|is_ad|ad_data|ad_info|ad_label|ecom_card|goods_info|commodity|anchor|shoot_same|follow_shoot|cut_same|ulike|mv_info|prop_info|sticker|incentive|send_thread|send_post|ugc_bubble|publisher_bar|bottom_bar|comment_bar|discuss_bar|topic_bar|wenda_bar|activity_bar|guide_bar|lynx_bar|luckycat|"eyJ/i;
+  // 顶层极速门禁：覆盖全部 7 类悬浮锚点/激励条（发视频赢奖励、标记一个地址、优惠团购、音乐链接、剪映、拍同款、发文有奖）、广告带货、\uXXXX 转义与 eyJ Base64 JSON
+  var FAST_BODY_GATE_RE = /广告|推广|查看详情|立即购买|去抢购|领券购买|立即抢购|人买过|人已买|人已抢|发视频|拍视频|赢奖励|赢现金|发文有奖|发文赚现金|创作有奖|发帖有奖|回答有奖|参与有奖|讨论有奖|有奖话题|有奖征集|瓜分现金|标记一个地址|标记地址|标记位置|添加位置|添加地址|添加地点|你在哪里|打卡地点|优惠团购|团购优惠|超值团购|限时团购|门店团购|团购套餐|团购券|代金券|汽水音乐|音乐同款|听完整版|完整版歌曲|剪映|剪同款|拍同款|跟拍同款|同款视频|同款模板|同款特效|同款道具|拍日常|一键成片|u53d1\\?u89c6\\?u9891|u8d62\\?u5956\\?u52b1|u53d1\\?u6587|u6709\\?u5956|u6807\\?u8bb0|u5730\\?u5740|u4f4d\\?u7f6e|u4f18\\?u60e0|u56e2\\?u8d2d|u526a\\?u6620|u97f3\\?u4e50|u6c7d\\?u6c34|u539f\\?u58f0|u62cd\\?u540c\\?u6b3e|u540c\\?u6b3e|u5e7f\\?u544a|u63a8\\?u5e7f|u8d2d\\?u4e70|u8be6\\?u60c5|byteimg|ecombd|ec_goods|echybrid|raw_ad|aweme_raw_ad|ad_id|is_ad|ad_data|ad_info|ad_label|ecom_card|goods_info|commodity|anchor|poi_info|poi_data|poi_struct|poi_tag|poi_bar|poi_card|poi_spu|poi_trade|location_info|location_tag|add_location|groupon|group_buy|life_service|local_life|life_poi|spu_info|jianying|videocut|capcut|lv_template|lv_info|lvtemplate|music|bgm|luna|qishui|song_info|shoot_same|follow_shoot|cut_same|ulike|mv_info|prop_info|sticker|incentive|publish_guide|shoot_guide|task_info|reward_bar|send_thread|send_post|ugc_bubble|publisher_bar|bottom_bar|comment_bar|discuss_bar|topic_bar|wenda_bar|activity_bar|guide_bar|lynx_bar|floating_bar|float_bar|luckycat|"eyJ/i;
   if (!FAST_BODY_GATE_RE.test(body)) {
     $done({});
     return;
@@ -29,12 +32,12 @@
   var CTA_BUTTON_RE = /"\s*:\s*"(?:查看详情|立即购买|去抢购|领券购买|立即抢购)"/;
   var BUY_COUNT_RE = /"\s*:\s*"(?:\d[\d.,万wW+]*\s*人(?:买过|已买|已抢|付款)(?:\s*广告)?)"/;
 
-  // 子挂件精准匹配：「发文有奖 / 发文赚现金」底部激励讨论横条 + 「拍同款 · 跟拍同款视频」左下角悬浮锚点栏（含 Unicode 转义形式）
-  var WIDGET_CONTENT_RE = /发文有奖|发文赚现金|创作有奖|发帖有奖|回答有奖|参与有奖|讨论有奖|晒图有奖|拍视频有奖|有奖话题|有奖征集|有奖讨论|瓜分现金|拍同款|跟拍同款|剪同款|同款视频|同款模板|同款特效|同款道具|拍日常|一键成片|u53d1\\?u6587\\?u6709\\?u5956|u53d1\\?u6587\\?u8d5a\\?u73b0\\?u91d1|u521b\\?u4f5c\\?u6709\\?u5956|u6709\\?u5956\\?u8bdd\\?u9898|u62cd\\?u540c\\?u6b3e|u8ddf\\?u62cd\\?u540c\\?u6b3e|u526a\\?u540c\\?u6b3e|IncentiveAnchor|IncentiveBar|IncentiveBanner|PostIncentive|SendPostAward|UgcIncentive|post_incentive|send_post_award|shoot_same|follow_shoot|cut_same|sslocal:\/\/(?:compact_)?send_(?:thread|post)|sslocal:\/\/(?:studio|aweme\/(?:create|studio|record)|shoot|record_video|cut_same|ulike|video_publish|ugc_publish)|aweme:\/\/(?:studio|create|shoot|record)/i;
+  // 子挂件精准匹配：发视频赢奖励 + 标记一个地址 + 优惠团购 + 音乐链接/汽水音乐 + 剪映 + 拍同款 + 发文有奖（含 Unicode 转义与跳转协议）
+  var WIDGET_CONTENT_RE = /发视频赢奖励|拍视频赢奖励|发视频瓜分|拍视频瓜分|发视频赚|拍视频赚|赢奖励|赢现金|创作奖励|投稿有奖|视频有奖|发文有奖|发文赚现金|创作有奖|发帖有奖|回答有奖|参与有奖|讨论有奖|晒图有奖|拍视频有奖|有奖话题|有奖征集|有奖讨论|瓜分现金|去拍视频|标记一个地址|标记地址|标记位置|添加位置|添加地址|添加地点|你在哪里|打卡地点|同城打卡|优惠团购|团购优惠|超值团购|限时团购|门店团购|团购套餐|团购券|到店团购|汽水音乐|音乐同款|听完整版|去听完整版|完整版歌曲|使用同款音乐|拍同款音乐|剪映|剪映同款|剪同款|去剪映|剪映模板|一键剪同款|用剪映|拍同款|跟拍同款|同款视频|同款模板|同款特效|同款道具|拍日常|一键成片|u53d1\\?u89c6\\?u9891\\?u8d62\\?u5956\\?u52b1|u8d62\\?u5956\\?u52b1|u53d1\\?u6587\\?u6709\\?u5956|u53d1\\?u6587\\?u8d5a\\?u73b0\\?u91d1|u521b\\?u4f5c\\?u6709\\?u5956|u6709\\?u5956\\?u8bdd\\?u9898|u6807\\?u8bb0\\?u4e00\\?u4e2a\\?u5730\\?u5740|u6807\\?u8bb0\\?u5730\\?u5740|u6807\\?u8bb0\\?u4f4d\\?u7f6e|u6dfb\\?u52a0\\?u4f4d\\?u7f6e|u6dfb\\?u52a0\\?u5730\\?u5740|u4f18\\?u60e0\\?u56e2\\?u8d2d|u56e2\\?u8d2d\\?u4f18\\?u60e0|u6c7d\\?u6c34\\?u97f3\\?u4e50|u542c\\?u5b8c\\?u6574\\?u7248|u526a\\?u6620|u62cd\\?u540c\\?u6b3e|u8ddf\\?u62cd\\?u540c\\?u6b3e|u526a\\?u540c\\?u6b3e|IncentiveAnchor|IncentiveBar|IncentiveBanner|PostIncentive|SendPostAward|UgcIncentive|VideoIncentive|PoiAnchor|GrouponAnchor|LifeAnchor|MusicAnchor|LunaAnchor|JianyingAnchor|VideocutAnchor|post_incentive|video_incentive|publish_incentive|send_post_award|shoot_same|follow_shoot|cut_same|jianying|videocut|lv_template|lvtemplate|groupon_anchor|life_anchor|poi_anchor|music_anchor|luna_anchor|qishui_anchor|sslocal:\/\/(?:compact_)?send_(?:thread|post)|sslocal:\/\/(?:studio|aweme\/(?:create|studio|record)|shoot|record_video|cut_same|ulike|video_publish|ugc_publish|poi|location|groupon|life_service|local_life|poi_spu|music|luna|qishui|song|dsp|jianying|lv|videocut|mv|incentive|task)|aweme:\/\/(?:studio|create|shoot|record|poi|groupon|life_service|music|luna|dsp|jianying|lv|videocut|mv)|(?:jianying|videocut|lv|luna):\/\//i;
 
-  var FAST_SUB_GATE_RE = /发文|有奖|同款|拍日常|一键成片|u53d1\\?u6587|u6709\\?u5956|u62cd\\?u540c|u540c\\?u6b3e|anchor|shoot_same|follow_shoot|cut_same|ulike|mv_info|prop_info|sticker|incentive|send_thread|send_post|send_post_award|ugc_bubble|publisher_bar|bottom_bar|comment_bar|discuss_bar|topic_bar|wenda_bar|activity_bar|guide_bar|lynx_bar|ecom_card|goods_info|product_info|shop_info|yellow_cart|commerce_info|promotions|raw_ad|ad_info|ad_data|eyJ/i;
+  var FAST_SUB_GATE_RE = /发视频|拍视频|赢奖励|赢现金|发文|有奖|标记|地址|位置|打卡|优惠|团购|代金券|音乐|汽水|原声|完整版|剪映|同款|拍日常|一键成片|u53d1\\?u89c6\\?u9891|u8d62\\?u5956\\?u52b1|u53d1\\?u6587|u6709\\?u5956|u6807\\?u8bb0|u5730\\?u5740|u4f4d\\?u7f6e|u4f18\\?u60e0|u56e2\\?u8d2d|u526a\\?u6620|u97f3\\?u4e50|u6c7d\\?u6c34|u539f\\?u58f0|u62cd\\?u540c|u540c\\?u6b3e|anchor|poi_info|poi_data|poi_struct|poi_tag|poi_bar|poi_card|poi_spu|poi_trade|location_info|location_tag|add_location|groupon|group_buy|life_service|local_life|life_poi|spu_info|jianying|videocut|capcut|lv_template|lv_info|lvtemplate|music|bgm|luna|qishui|song_info|shoot_same|follow_shoot|cut_same|ulike|mv_info|prop_info|sticker|incentive|publish_guide|shoot_guide|task_info|reward_bar|send_thread|send_post|send_post_award|ugc_bubble|publisher_bar|bottom_bar|comment_bar|discuss_bar|topic_bar|wenda_bar|activity_bar|guide_bar|lynx_bar|floating_bar|float_bar|ecom_card|goods_info|product_info|shop_info|yellow_cart|commerce_info|promotions|raw_ad|ad_info|ad_data|eyJ/i;
 
-  // 明确归属广告 / 商城带货 / 发文有奖激励条 / 短视频左下角拍同款与商业锚点的专有字段，可直接剥离
+  // 明确归属广告 / 商城带货 / 7 类悬浮胶囊锚点与底部激励栏的专有字段，直接整键剥离
   var DIRECT_STRIP_KEYS = [
     "ad", "ad_data", "ad_info", "raw_ad_data", "aweme_raw_ad", "raw_ad_data_v2",
     "comment_ad", "stick_ad", "top_ad", "bottom_ad", "banner", "banners",
@@ -46,22 +49,49 @@
     "download_bar_info", "ad_link_info",
     "ugc_bubble", "incentive_bar", "incentive_info", "incentive_banner", "incentive_data",
     "post_incentive", "post_incentive_info", "send_post_award", "ugc_incentive", "ugc_incentive_bar",
+    "video_incentive", "video_incentive_info", "publish_incentive", "publish_incentive_info",
+    "publish_guide", "video_publish_guide", "shoot_guide", "creation_guide",
+    "task_anchor", "task_info", "reward_info", "reward_bar", "activity_anchor", "activity_tag",
+    "activity_bar", "challenge_anchor", "topic_anchor", "topic_bar", "discuss_bar", "comment_bar",
+    "bottom_bar", "guide_bar", "lynx_bar", "floating_bar", "float_bar", "left_bottom_bar", "video_bottom_bar",
     "award_bar", "award_info", "cash_bar", "redpack_bar", "luckycat_bar", "luckycat_info", "publisher_bar",
     "anchor_info", "anchors", "anchor_list", "anchor_infos", "anchor",
     "common_anchor", "common_anchors", "video_anchor", "video_anchor_info",
     "bottom_anchor", "lynx_anchor", "ugc_anchor", "anchor_bar",
+    "extra_anchor", "business_anchor", "component_anchors", "feed_anchor",
+    "poi_info", "poi_data", "poi_struct", "poi_anchor", "poi_tag", "poi_bar", "poi_card",
+    "poi_biz", "simple_poi_info", "video_poi_info",
+    "location_info", "location_anchor", "location_tag", "location_bar", "location_guide",
+    "add_location_guide", "place_info", "check_in_info",
+    "groupon", "groupon_info", "groupon_anchor", "groupon_card", "groupon_data",
+    "group_buy", "group_buy_info", "group_buy_anchor",
+    "life_anchor", "life_anchor_info", "life_service_info", "life_poi_info",
+    "local_life_info", "life_spu_info", "spu_info", "poi_spu", "poi_trade_info",
+    "trade_anchor", "coupon_anchor", "shop_anchor",
+    "music_anchor", "music_anchor_info", "music_tag", "music_bar", "music_card",
+    "music_banner", "music_guide", "music_link", "bgm_anchor", "bgm_tag", "bgm_bar",
+    "song_anchor", "song_info", "luna_anchor", "luna_info", "luna_music", "luna_song",
+    "luna_diversion", "qishui_anchor", "qishui_info", "original_sound_anchor",
+    "matched_song", "chorus_info",
+    "jianying", "jianying_info", "jianying_anchor", "jianying_template", "jianying_bar",
+    "lv_info", "lv_anchor", "lv_template", "lv_template_info", "lvtemplate",
+    "videocut", "videocut_info", "videocut_anchor", "capcut_info",
     "shoot_same", "shoot_same_info", "shoot_same_bar", "shoot_same_data",
     "follow_shoot", "follow_shoot_info", "follow_shoot_bar", "follow_shoot_entrance",
-    "cut_same", "cut_same_info", "ulike_info", "mv_info", "prop_info",
-    "sticker_info", "sticker_infos", "sticker_detail",
-    "template_anchor", "creation_anchor", "shoot_entrance",
+    "cut_same", "cut_same_info", "ulike_info", "ulike_anchor", "ulike_template",
+    "mv_info", "mv_anchor", "prop_info", "pixel_plastic_info",
+    "sticker_info", "sticker_infos", "sticker_detail", "interaction_stickers",
+    "template_anchor", "template_info", "video_template", "creation_anchor", "shoot_entrance",
     "micro_app_info", "mini_app_info", "entertainment_product_info",
     "game_info", "game_tag_info", "open_platform_info"
   ];
 
   var DIRECT_FALSE_FLAG_KEYS = [
     "can_shoot_same", "show_shoot_same", "enable_shoot_same", "is_show_shoot_same",
-    "has_shoot_same", "allow_shoot_same", "show_follow_shoot", "enable_follow_shoot"
+    "has_shoot_same", "allow_shoot_same", "show_follow_shoot", "enable_follow_shoot",
+    "show_poi", "enable_poi", "can_add_location", "show_location_guide",
+    "show_music_anchor", "show_jianying", "can_cut_same", "show_cut_same",
+    "show_groupon", "show_incentive"
   ];
 
   // 纯正文与用户展示文本字段：绝不修改、绝不因其文字提及“拍同款/发文有奖”而误删所属内容
@@ -84,7 +114,7 @@
     description: 1
   };
 
-  // 核心作者 / 音视频流地址 / 分享与计数子树：整体跳过绝不误伤播放、关注、点赞、评论与分享
+  // 核心作者 / 视频流地址 / 分享与计数子树：整体跳过绝不误伤播放、关注、点赞、评论与分享（移除 music 保护以清除短视频悬浮「音乐链接」胶囊，视频原声直接混流在 play_addr/video_play_info 中）
   var PROTECTED_LEAF_SUBTREES = {
     user_info: 1,
     media_info: 1,
@@ -92,7 +122,6 @@
     author: 1,
     author_info: 1,
     share_info: 1,
-    music: 1,
     video_play_info: 1,
     play_addr: 1,
     play_addr_h264: 1,
@@ -102,7 +131,9 @@
     cover: 1,
     origin_cover: 1,
     dynamic_cover: 1,
-    statistics: 1
+    statistics: 1,
+    log_pb: 1,
+    danmaku_control: 1
   };
 
   // 业务外层容器对象名：只向内递归清理子挂件，绝不把容器本身整块删掉
@@ -162,7 +193,11 @@
     fe_data: 1,
     extra: 1,
     extra_data: 1,
+    extra_info: 1,
     biz_data: 1,
+    business_data: 1,
+    component_data: 1,
+    module_data: 1,
     card_data: 1,
     template_data: 1,
     cell_data: 1,
@@ -173,6 +208,12 @@
     lynx_data: 1,
     bar_data: 1,
     anchor_data: 1,
+    anchor_extra: 1,
+    poi_extra: 1,
+    life_extra: 1,
+    floating_data: 1,
+    pendant_data: 1,
+    sticker_data: 1,
     bottom_bar_data: 1
   };
 
@@ -378,6 +419,17 @@
             removed = true;
           } else if (node[dk] != null && typeof node[dk] === "object" && !Array.isArray(node[dk])) {
             delete node[dk];
+            removed = true;
+          }
+        }
+      }
+      // 非图文轮播视频（无 images / image_infos / image_post_info）剥离悬浮「音乐链接」载体字段（视频本身音频已内嵌在 play_addr / video_play_info MP4 流中）
+      if (!node.images && !node.image_infos && !node.image_post_info) {
+        var musicKeys = ["music", "music_info", "bgm_info", "added_sound_music_info", "original_music_info"];
+        for (var mi = 0; mi < musicKeys.length; mi++) {
+          var mk = musicKeys[mi];
+          if (Object.prototype.hasOwnProperty.call(node, mk) && node[mk] != null) {
+            delete node[mk];
             removed = true;
           }
         }
@@ -657,6 +709,16 @@
     if (!obj || typeof obj !== "object") {
       $done({});
       return;
+    }
+
+    // 兼容超长 >2KB 查询串导致 Loon $request.url 为空串 "" 时的评论流识别，保护真实读者评论不被按信息流卡片过滤
+    if (!isCommentApi && !Array.isArray(obj)) {
+      if (
+        Array.isArray(obj.stick_comments) ||
+        (Array.isArray(obj.data) && obj.data.length > 0 && obj.data[0] && typeof obj.data[0] === "object" && obj.data[0].comment && obj.data[0].comment.text !== undefined)
+      ) {
+        isCommentApi = true;
+      }
     }
 
     var changed = false;

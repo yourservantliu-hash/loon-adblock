@@ -261,6 +261,11 @@
     return;
   }
 
+  const apiFromBody = String(obj.api || "");
+  const routeKey = `${url} ${apiFromBody}`.toLowerCase();
+  const DIRECT_MOCK_EMPTY_API_RE =
+    /(?:mtop\.com\.cainiao\.(?:cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent)|mtop\.cnactivitycenter\.feedsactivity\.queryexpandprogress|mtop\.cainiao\.(?:nbmensa\.research\.researchservice\.(?:acquire|event|close)|nbopen\.miniapp\.recommend\.cpc|nbpresentation\.tabbar\.marketing\.get|app\.home\.tabbar\.marketing\.get|nbpushcenter\.package\.homepage\.pop|tdbuyer\.(?:user\.vip88\.guide\.material\.get|agent\.activity\.title\.config)|school\.homedelivery\.app\.home\.entry\.bubble))/i;
+
   const TDWX_BLACKLIST_PITS = new Set([
     "629", "690", "1140", "1235", "1471", "1852", "1856", "1933", "1938",
     "2008", "2069", "2241", "2288", "2364", "2461", "2656", "2660", "2740",
@@ -422,12 +427,26 @@
             delete targetMap[key];
           }
           touched = true;
-        } else if (/^(?:result|data|pitMap|slotMap|adsMap|items)$/i.test(key)) {
+        } else if (/^(?:result|data|pitMap|slotMap|adsMap|adMap|dataMap|sceneMap|model|items)$/i.test(key)) {
           if (cleanSlotMap(val)) touched = true;
         } else {
           delete targetMap[key];
           touched = true;
         }
+      } else if (typeof val === "string" && /^\d+$/.test(slot)) {
+        const trimmed = val.trim();
+        const ctrl = buildControlPitItem(slot);
+        if (ctrl) {
+          targetMap[key] = trimmed.startsWith("[") ? JSON.stringify([ctrl]) : trimmed.startsWith("{") ? JSON.stringify(ctrl) : [ctrl];
+        } else if (WHITELIST_FUNC_PITS.has(slot) && trimmed.startsWith("[")) {
+          try {
+            const parsed = JSON.parse(trimmed);
+            if (Array.isArray(parsed)) targetMap[key] = JSON.stringify(cleanNbSlotArray(slot, parsed));
+          } catch (_) {}
+        } else if (!WHITELIST_FUNC_PITS.has(slot)) {
+          delete targetMap[key];
+        }
+        touched = true;
       } else if (!/^(?:traceId|serverTime|version|abTest|ext)$/i.test(key)) {
         delete targetMap[key];
         touched = true;
@@ -437,8 +456,7 @@
   }
 
   function handleNbnetflowAds() {
-    const apiName = String(obj.api || "");
-    if (apiName.startsWith("mtop.cainiao.guoguo.nbnetflow.ads.index") || url.includes("nbnetflow.ads.index")) {
+    if (routeKey.includes("nbnetflow.ads.index")) {
       obj.data = { result: [] };
       return true;
     }
@@ -612,7 +630,7 @@
           if (Array.isArray(root.vip.data.data.memberGrowthValueBubbles)) root.vip.data.data.memberGrowthValueBubbles = [];
         }
         changed = true;
-      } else if (url.includes("page.fetch") || url.includes("bff.engine.home.main")) {
+      } else if (routeKey.includes("page.fetch") || routeKey.includes("bff.engine.home.main")) {
         for (const k of ["banner", "banners", "activity", "vip", "asset", "popup", "popups", "float", "floatBar", "newcomer", "ad", "ads", "marketing"]) {
           if (k in root) {
             delete root[k];
@@ -693,19 +711,23 @@
   }
 
   function handleLegacyEndpoints() {
-    if (url.includes("mtop.cainiao.adx.flyad.getad")) {
+    if (routeKey.includes("mtop.cainiao.adx.flyad.getad")) {
       obj.data = { result: { flyAdList: [] } };
       return true;
     }
-    if (url.includes("mtop.cainiao.nbcps.presentation.fetch")) {
+    if (routeKey.includes("mtop.cainiao.nbcps.presentation.fetch")) {
       obj.data = { component: { properties: { visible: "false" }, type: "nbcps" } };
       return true;
     }
-    if (url.includes("mtop.cainiao.adkeyword.get")) {
+    if (routeKey.includes("mtop.cainiao.adkeyword.get")) {
       obj.data = { result: { adHotKeywords: [] } };
       return true;
     }
-    if (url.includes("mtop.cainiao.nbpresentation.pickup.empty.page.get")) {
+    if (DIRECT_MOCK_EMPTY_API_RE.test(routeKey)) {
+      obj.data = {};
+      return true;
+    }
+    if (routeKey.includes("mtop.cainiao.nbpresentation.pickup.empty.page.get")) {
       const ggContent = obj?.data?.result?.content;
       if (Array.isArray(ggContent?.middle)) {
         const drop = new Set([
@@ -719,20 +741,20 @@
       return false;
     }
     if (
-      url.includes("mtop.cainiao.nbpresentation.protocol.homepage.get") ||
-      url.includes("mtop.cainiao.nbpresentation.homepage.merge.get")
+      routeKey.includes("mtop.cainiao.nbpresentation.protocol.homepage.get") ||
+      routeKey.includes("mtop.cainiao.nbpresentation.homepage.merge.get")
     ) {
       if (!obj.data || typeof obj.data !== "object") return false;
       return cleanHomepageMergeObject(obj.data, 0);
     }
-    if (url.includes("mtop.nbfriend.message.conversation.list")) {
+    if (routeKey.includes("mtop.nbfriend.message.conversation.list")) {
       if (Array.isArray(obj?.data?.data)) {
         obj.data.data = obj.data.data.filter((i) => String(i?.conversationId || "").includes("logistic_message"));
         return true;
       }
       return false;
     }
-    if (url.includes("mtop.cainiao.tdbuyer.cvr.user.strategy")) {
+    if (routeKey.includes("mtop.cainiao.tdbuyer.cvr.user.strategy")) {
       const comps = obj?.data?.components;
       if (!Array.isArray(comps)) return false;
       for (const c of comps) {
@@ -754,7 +776,7 @@
       }
       return true;
     }
-    if (url.includes("mtop.cainiao.lde.detail.ordercode.mailno.rescode.get")) {
+    if (routeKey.includes("mtop.cainiao.lde.detail.ordercode.mailno.rescode.get")) {
       const bodyArr = obj?.data?.uiProtocolData?.body;
       if (!Array.isArray(bodyArr)) return false;
       let hit = false;
@@ -777,11 +799,13 @@
 
   let modified = false;
   try {
-    if (url.includes("nbnetflow.ads")) {
+    // 关键修复：菜鸟 8.11.1207 在 GET 查询串塞入 6 组 CAID 导致 URL 超过 2KB 时，Loon NSURL 桥接会使 $request.url 为空串 ""；
+    // 统一联合使用 url + MTOP 响应体自带的 obj.api (routeKey) 分发，100% 杜绝 mshow(scene=50 开屏 S2S 竞价) 与 page.fetch 漏过！
+    if (routeKey.includes("nbnetflow.ads")) {
       modified = handleNbnetflowAds();
-    } else if (url.includes("tdwxgateway.ads.show")) {
+    } else if (routeKey.includes("tdwxgateway.ads.show")) {
       modified = handleTdwxAds();
-    } else if (url.includes("e2e.engine.page.fetch") || url.includes("bff.engine.home.main")) {
+    } else if (routeKey.includes("e2e.engine.page.fetch") || routeKey.includes("bff.engine.home.main")) {
       modified = handleE2ePageFetch();
     } else {
       modified = handleLegacyEndpoints();

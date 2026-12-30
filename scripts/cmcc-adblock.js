@@ -667,18 +667,53 @@
     return false;
   }
 
-  function disableBottomLingxi(config) {
-    if (!config || !Array.isArray(config.navigationList)) return false;
+  function cleanBottomNavItem(tab) {
+    if (!tab || typeof tab !== "object") return false;
     var changed = false;
-    config.navigationList.forEach(function (tab) {
-      if (
-        String(tab && tab.navigationId) === "qw2305190519" &&
-        String(tab.iconType) === "6" &&
-        String(tab.lingxiFlag) === "1"
-      ) {
-        tab.lingxiFlag = "0";
+    if (String(tab.lingxiFlag) === "1") {
+      tab.lingxiFlag = "0";
+      changed = true;
+    }
+    // 清除底部「通信」等 Tab 右上角红色营销胶囊角标（如「领话费」）、气泡与红点推广
+    var flagKeys = [
+      "cornerIsShow", "vCornerMarkShow", "isShowCorner", "showCorner",
+      "bubbleIsShow", "isShowBubble", "showBubble", "redDot", "isRedDot",
+      "showRedDot", "marketFlag", "isMarket", "showTag", "tagIsShow",
+      "superscriptShow", "isShowSuperscript", "adverFlag", "isAdvert"
+    ];
+    for (var fi = 0; fi < flagKeys.length; fi++) {
+      var fk = flagKeys[fi];
+      if (!Object.prototype.hasOwnProperty.call(tab, fk)) continue;
+      var fv = tab[fk];
+      if (fv === "1" || fv === 1 || fv === true || fv === "true") {
+        tab[fk] = typeof fv === "number" ? 0 : typeof fv === "boolean" ? false : fv === "true" ? "false" : "0";
         changed = true;
       }
+    }
+    var textAndImgKeys = [
+      "vCornerMark", "cornerMark", "cornerText", "cornerTitle", "cornerContent",
+      "cornerImg", "cornerImgUrl", "cornerIcon", "cornerPic", "cornerUrl",
+      "vCornerImg", "vCornerIcon", "bubbleText", "bubbleTitle", "bubbleImg",
+      "bubbleIcon", "superscript", "superscriptText", "superscriptImg",
+      "marketTag", "marketText", "marketImg", "tagText", "tagTitle", "tagImg",
+      "adverTitle", "redDotText"
+    ];
+    for (var ti = 0; ti < textAndImgKeys.length; ti++) {
+      var tk = textAndImgKeys[ti];
+      if (Object.prototype.hasOwnProperty.call(tab, tk) && typeof tab[tk] === "string" && tab[tk] !== "") {
+        tab[tk] = "";
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  function disableBottomLingxi(config) {
+    var list = Array.isArray(config) ? config : (config && config.navigationList);
+    if (!Array.isArray(list)) return false;
+    var changed = false;
+    list.forEach(function (tab) {
+      if (cleanBottomNavItem(tab)) changed = true;
     });
     return changed;
   }
@@ -699,6 +734,8 @@
 
     if (enabled("BottomClean")) {
       if (disableBottomLingxi(body.bnavigationService)) changed = true;
+      if (disableBottomLingxi(body.navigationList)) changed = true;
+      if (disableBottomLingxi(body.bottomNavigationList)) changed = true;
       if (Array.isArray(body.configProvinceList)) {
         body.configProvinceList.forEach(function (config) {
           if (disableBottomLingxi(config)) changed = true;

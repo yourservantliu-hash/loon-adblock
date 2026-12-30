@@ -1,17 +1,17 @@
 #!name = 电商购物（淘宝/闲鱼/拼多多/盒马）
-#!desc = 【电商全栈开关】淘宝/闲鱼 MTOP 标准 SUCCESS 空包防解析重试、闲鱼首页/同城/圈子与我的页精简、拼多多开屏弹窗与底栏精简（无损保留订单状态角标与客服快捷栏）、盒马防崩门店选择与底栏净化。
+#!desc = 【电商全栈开关】破除阿里系 MTOP Zstd 字典压缩，淘宝/闲鱼/盒马 MTOP 标准 x-retcode:SUCCESS 空包防解析重试、根治盒马双连发开屏与「盒马好礼」CRM 巨型弹窗（拦截 loadapprule 与 wdk-unity 1.96MB 素材包）、闲鱼全页面精简、拼多多开屏弹窗与底栏精简。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ad/3a/7e/ad3a7ee2-b3c3-b25a-d3fa-4e7a38bfacea/AppIcon-0-0-1x_U007emarketing-0-10-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.11
-#!date = 2026-12-29 17:10
+#!version = 2026.12.30.1
+#!date = 2026-12-30 09:20
 
 [Argument]
 app_taobao = switch,true,tag=淘宝,desc=去除开屏广告、二楼弹窗及广告推广位
 app_goofish = switch,true,tag=闲鱼,desc=去除开屏、首页/搜索/同城/圈子信息流广告并精简我的页面
 app_pdd = switch,true,tag=拼多多,desc=去除首页横幅/热搜/推荐流/订单页推广及扫码取件弹窗
-app_hema = switch,true,tag=盒马,desc=去除首页/搜索/推荐流广告并精简底栏与我的页面
+app_hema = switch,true,tag=盒马,desc=去除冷启动连发开屏、首页「盒马好礼」CRM大弹窗、搜索/推荐流广告并精简底栏与我的页面
 
 [Rule]
 AND,((OR,((DOMAIN,guide-acs.m.taobao.com),(DOMAIN,acs.m.taobao.com),(DOMAIN,poplayer.template.alibaba.com),(DOMAIN,acs.m.goofish.com),(DOMAIN,g-acs.m.goofish.com),(DOMAIN,acs-m.freshippo.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
@@ -19,6 +19,7 @@ AND,((OR,((DOMAIN,api.pinduoduo.com),(DOMAIN,api.yangkeduo.com),(DOMAIN,m.pinduo
 DOMAIN,acs4baichuan.m.taobao.com,REJECT-NO-DROP
 DOMAIN,baichuan-sdk.alicdn.com,REJECT-NO-DROP
 DOMAIN,nbsdk-baichuan.alicdn.com,REJECT-NO-DROP
+DOMAIN,wdk-unity.alibabausercontent.com,REJECT-NO-DROP
 AND,((URL-REGEX,"^http:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?::\d+)?\/d(\d)?"),(USER-AGENT,"*com.xunmeng.pinduoduo*")),REJECT-NO-DROP
 AND,((URL-REGEX,"^http:\/\/\[[0-9a-fA-F:]+\](?::\d+)?\/d(\d)?\?"),(USER-AGENT,"*com.xunmeng.pinduoduo*")),REJECT-NO-DROP
 DOMAIN,h-adashx4bc.ut.taobao.com,REJECT-NO-DROP
@@ -45,6 +46,18 @@ DOMAIN,apm-a.pinduoduo.com,REJECT-NO-DROP
 DOMAIN,h-adashx.ut.hzshudian.com,REJECT-NO-DROP
 
 [Rewrite]
+request if ${app_taobao} == true && ${url} ~= /^https?:\/\/(?:guide-)?acs\.m\.taobao\.com\/gw\//i then request.header.set("Accept-Encoding", "gzip")
+request if ${app_taobao} == true && ${url} ~= /^https?:\/\/(?:guide-)?acs\.m\.taobao\.com\/gw\//i then request.header.del("available-dictionary")
+request if ${app_taobao} == true && ${url} ~= /^https?:\/\/(?:guide-)?acs\.m\.taobao\.com\/gw\//i then request.header.del("x-zstd")
+response if ${app_taobao} == true && ${url} ~= /^https?:\/\/(?:guide-)?acs\.m\.taobao\.com\/gw\//i then response.header.del("Alt-Svc")
+request if ${app_goofish} == true && ${url} ~= /^https?:\/\/g?-?acs\.m\.goofish\.com\/gw\//i then request.header.set("Accept-Encoding", "gzip")
+request if ${app_goofish} == true && ${url} ~= /^https?:\/\/g?-?acs\.m\.goofish\.com\/gw\//i then request.header.del("available-dictionary")
+request if ${app_goofish} == true && ${url} ~= /^https?:\/\/g?-?acs\.m\.goofish\.com\/gw\//i then request.header.del("x-zstd")
+response if ${app_goofish} == true && ${url} ~= /^https?:\/\/g?-?acs\.m\.goofish\.com\/gw\//i then response.header.del("Alt-Svc")
+request if ${app_hema} == true && ${url} ~= /^https?:\/\/acs-m\.freshippo\.com\/gw\//i then request.header.set("Accept-Encoding", "gzip")
+request if ${app_hema} == true && ${url} ~= /^https?:\/\/acs-m\.freshippo\.com\/gw\//i then request.header.del("available-dictionary")
+request if ${app_hema} == true && ${url} ~= /^https?:\/\/acs-m\.freshippo\.com\/gw\//i then request.header.del("x-zstd")
+response if ${app_hema} == true && ${url} ~= /^https?:\/\/acs-m\.freshippo\.com\/gw\//i then response.header.del("Alt-Svc")
 request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.fliggy\.crm\.screen\.(allresource|predict)/i then reject_dict(200)
 response if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alibaba\.advertisementservice\.getadv/i then response.body.mock("json", `{"data":{},"ret":["SUCCESS::调用成功"],"v":"1.0"}`, 200)
 request if ${app_taobao} == true && ${url} ~= /^https:\/\/acs\.m\.taobao\.com\/gw\/mtop\.alimama\.etao\.config\.query\/.+?etao_advertise/i then reject_dict(200)
@@ -105,17 +118,15 @@ response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api
 response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/order_detail_group\?/i && ${response.status} == 200 then response.json.delete("data.goods_list")
 response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/order\//i && ${response.status} == 200 then response.json.delete(["marketing_banner_vo", "shipping.banner_above_recommend"])
 response if ${app_pdd} == true && ${url} ~= /^https:\/\/api\.pinduoduo\.com\/api\/aristotle\/order_list_v4\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.orders |= map(.order_buttons |= map(del(.order_growth_tip)))) // $orig) catch $orig) end`)
-request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.sg\.queryinnerpage\//i then reject_dict(200)
-response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.queryindexpage\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if .data.pageType == "1" then .data.scenes |= map(select(.bizCode == "three_row_circle")) else . end) // $orig) catch $orig) end`)
-response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querytabfeedstream\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if .data.pageType == "5" then .data.scenes |= map(select(.sceneType == "100028")) else . end) // $orig) catch $orig) end`)
-response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/(mtop\.wdk\.render\.querychannelpage|mtop\.wdk\.render\.querysinglepage)\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if .data.pageType == "216" then .data.scenes |= map(select(.bizCode == "shop_walk_top_picture" or .bizCode == "shop_walk_shop_util" or .bizCode == "shop_walk_bistro")) else . end) // $orig) catch $orig) end`)
-request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.sg\.querysinglescene\//i then reject_dict(200)
-request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.melon\.collocation\//i then reject_dict(200)
-request if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.fc\.recommend\.feedscommondservice\//i then reject_dict(200)
-response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querymypage\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.scenes |= map(select(.sceneType | IN("400029", "400005", "400010", "400002", "400004", "400015")))) // $orig) catch $orig) end`)
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.queryindexpage\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data.pageType?|tostring) == "1" then .data.scenes |= map(select(.bizCode == "three_row_circle")) else . end) // $orig) catch $orig) end`)
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querytabfeedstream\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data.pageType?|tostring) == "5" then .data.scenes |= map(select((.sceneType?|tostring) == "100028")) else . end) // $orig) catch $orig) end`)
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/(mtop\.wdk\.render\.querychannelpage|mtop\.wdk\.render\.querysinglepage)\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data.pageType?|tostring) == "216" then .data.scenes |= map(select(.bizCode == "shop_walk_top_picture" or .bizCode == "shop_walk_shop_util" or .bizCode == "shop_walk_bistro")) else . end) // $orig) catch $orig) end`)
+response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.querymypage\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.scenes |= map(select((.sceneType?|tostring) | IN("400029", "400005", "400010", "400002", "400004", "400015")))) // $orig) catch $orig) end`)
 response if ${app_hema} == true && ${url} ~= /^https:\/\/acs-m\.freshippo\.com\/gw\/(mtop\.wdk\.lbs\.location\.shopdecideapi\.decideformain|mtop\.wdk\.lbs\.location\.shopdecideapi\.decidebygeocode)\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.groupList |= map(.ext.tabConfig |= (.normalTabList = (.normalTabList | map(select(.code as $c | ["HOME", "CLASSIFY", "CART", "MY"] | any(. == $c)))) | .normalTabListB = (.normalTabListB | map(select(.code as $c | ["HOME", "CLASSIFY", "CART", "MY"] | any(. == $c))))))) // $orig) catch $orig) end`)
 
 [Script]
+request if ${url} ~= /^https?:\/\/acs-m\.freshippo\.com\/gw\/(?:mtop\.wdk\.crm\.platform\.bhv\.(?:loadapprule|uploadruletrigger|uploadadtrigger|uploadmtoplog)|mtop\.wdk\.sg\.(?:queryinnerpage|querysinglescene)|mtop\.wdk\.melon\.collocation|mtop\.wdk\.fc\.recommend\.feedscommondservice|mtop\.alibaba\.advertisementservice\.getadv)(?:\/|\?|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/hema-adblock.js?v=20261230a") with enable=${app_hema}, tag="盒马开屏与CRM弹窗0ms协议秒回", timeout=5
+response if ${url} ~= /^https?:\/\/acs-m\.freshippo\.com\/gw\/(?:mtop\.wdk\.crm\.platform\.bhv\.loadapprule|mtop\.wdk\.render\.(?:queryindexpage|querysinglepage|querychannelpage|querytabfeedstream|querymypage)|mtop\.wdk\.butler\.query|mtop\.wdk\.hippotown\.tabbar\.info)(?:\/|\?|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/hema-adblock.js?v=20261230a") with enable=${app_hema}, tag="盒马首页与单页弹窗横幅净化", timeout=10, requires_body=true
 response if ${url} ~= /^https:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.(cloudvideo\.video\.query|wireless\.home\.splash\.awesome\.get)/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js") with enable=${app_taobao}, tag="移除淘宝开屏广告", timeout=10, requires_body=true
 response if ${url} ~= /^https:\/\/poplayer\.template\.alibaba\.com\/\w+\.json/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js") with enable=${app_taobao}, tag="移除淘宝开屏广告", timeout=10, requires_body=true
 response if ${url} ~= /^https:\/\/m\.pinduoduo\.net\/mdkd\/package\?from_app_scan/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/PinDuoDuo/PinDuoDuo_remove_ads.js") with enable=${app_pdd}, tag="移除扫码取件页面商品推荐及弹窗", timeout=10, requires_body=true

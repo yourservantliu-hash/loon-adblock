@@ -83,13 +83,22 @@
     "flashsale_card_1222",                // H5 限时闪购卖卡弹窗
     "salecard_test_1012",                 // H5 卖卡测试弹窗
     "unlock_after_buy_card_0627",         // H5 购卡后弹窗
+    "mb_pop_opt_0218",                    // 单车弹窗策略实验
+    "mb_wx_pop_opt_0218",                 // 微信端弹窗策略实验
+    "mb_temp_popup_standard_0522",        // 临时标准弹窗实验
+    "mb_map_pendent_opt_1112",            // 地图营销挂件实验
+    "mb_order_sign_cancel_keep_goods_1013",// 订单页挽留卖卡实验
+    "wx_subscribe_card_0115",             // 订阅买卡推广实验
+    "renew_open_0721",                    // H5 续费推广实验
+    "renew_new_goods_0706",               // H5 续费新品推广实验
+    "evaluate_swiper_autoplay_0525",      // 订单评价轮播自动播放实验
   ]);
 
   // 正常骑行安全与运营公告白名单（绝不误删禁停区/服务区/停车点/头盔锁提示）
   const SAFE_OPS_NOTICE_RE = /禁停|违停|停车点|停车区|还车区|运营区|服务区|头盔|故障|安全提示|扣费说明|调度费/;
 
   // 商业外投广告 + 美团骑车自营还车买券/立减金/租电动车补贴弹窗特征
-  const AD_PROMO_RE = /美团买药|滋补券|骑行福利|立即领取|立减金|福利金|现金券|膨胀金|限时补贴|新人专享|租金低至|月租券|通勤月租|超值租|租电动车|特惠购卡|骑行卡|周卡|月卡|次卡|买券|打车券|限时领|专属|五折|折起|立即抢购|领券|红包|抽奖|特惠券|补贴券|神券|外卖券|美食|优惠券|优惠福利|点击查看|目的地的人也喜欢/;
+  const AD_PROMO_RE = /美团买药|滋补券|骑行福利|立即领取|立减金|福利金|现金券|膨胀金|限时补贴|新人专享|租金低至|月租券|通勤月租|超值租|租电动车|特惠购卡|骑行卡|周卡|月卡|次卡|买券|打车券|限时领|专属|五折|折起|日本菜|粤菜|立即抢购|领券|红包|抽奖|特惠券|补贴券|神券|外卖券|美食|优惠券|优惠福利|点击查看|我知道了|满\d+可用|目的地的人也喜欢/;
 
   const AD_SLOT_KEY_RE = /^(?:ads?|adInfo|adList|adBanner|adPopup|adSlot|adSlots|adsMission|adsResource|adsHomeBannerS|adsHomeBannerAd|adsHomeBannerPremium|adsHomeBannerDaily|marketingSale|bannerAd|bannerAds|popupAd|popupAds|popWindow|popupWindow|popupInfo|popupList|modalAd|dialogAd|marketingPopup|marketingBanner|marketingSlot|marketingInfo|operationPopup|couponPopup|subsidyPopup|recommendAds|recommendModules|guessYouLike|destinationRecommend|dspAd|platinumAd|midasAd|cpmAd|cpcAd)$/i;
 
@@ -559,13 +568,13 @@
         }
       }
       // 关闭美团单车 Horn 云控插屏/买卡挽留弹窗与卖卡悬浮挂件
-      for (const k of ["closeCardAutoEffectDialog", "closeWxRidingInsertAd"]) {
+      for (const k of ["closeCardAutoEffectDialog", "closeWxRidingInsertAd", "closeOrderAd", "closeOrderPopup", "closeRidingInsertAd"]) {
         if (typeof node[k] === "boolean" && node[k] === false) {
           node[k] = true;
           hit = true;
         }
       }
-      for (const k of ["marketingKeepDialogTest", "showOrderPendantImage"]) {
+      for (const k of ["marketingKeepDialogTest", "showOrderPendantImage", "enableOrderAd", "showOrderAd", "orderPopupEnable"]) {
         if (typeof node[k] === "boolean" && node[k] === true) {
           node[k] = false;
           hit = true;
@@ -629,17 +638,55 @@
       return hit;
     }
 
-    if (walkMsc(root, 0, /from=(?:bike_mp_config|mtbike_switch)|mall_wxapp_init_config|bike-exp\.meituan\.net/i.test(url))) {
+    if (
+      walkMsc(
+        root,
+        0,
+        /from=(?:bike_mp_config|mtbike_switch)|mall_wxapp_init_config|bike-exp\.meituan\.net|mtbike\/order/i.test(url) ||
+          (!url && isPlainObject(root) && ("customer" in root || "bike_mp_config" in root))
+      )
+    ) {
       changed = true;
     }
     return changed;
   }
 
+  function looksLikeAbtestArray(val) {
+    return (
+      Array.isArray(val) &&
+      val.length > 0 &&
+      val.some((it) => isPlainObject(it) && ("factorTag" in it || "abtestExp" in it || ("tag" in it && "groups" in it)))
+    );
+  }
+
+  function looksLikeHornOrMscConfig(val) {
+    if (!isPlainObject(val)) return false;
+    if (
+      "mscApps" in val ||
+      "bike_mp_config" in val ||
+      "customer" in val ||
+      "disAbleXXShark" in val ||
+      "targetPathPrefetch" in val ||
+      "closeCardAutoEffectDialog" in val ||
+      "closeWxRidingInsertAd" in val
+    ) {
+      return true;
+    }
+    return isPlainObject(val.data) && ("bike_mp_config" in val.data || "mscApps" in val.data);
+  }
+
   let modified = false;
   try {
-    if (/bike-exp\.meituan\.net\/appconfig\/(?:h5\/)?experimentConfigs_(?:wx|ios|h5)\.json/i.test(url)) {
+    // 兼容超长 >2KB 查询串导致 Loon $request.url 为空串 "" 的场景（如 #1529689 portal-portm.meituan.com/horn?pageUrl=...）
+    if (
+      /bike-exp\.meituan\.net\/appconfig\/(?:h5\/)?experimentConfigs_(?:wx|ios|h5)\.json/i.test(url) ||
+      looksLikeAbtestArray(obj)
+    ) {
       modified = cleanAbtestExperiments(obj);
-    } else if (/(?:portal-portm\.meituan\.com\/horn|(?:dd\.meituan\.com|ddplus\.meituan\.net)\/config\/msc\/)/i.test(url)) {
+    } else if (
+      /(?:portal-portm\.meituan\.com\/horn|(?:dd\.meituan\.com|ddplus(?:-backup)?\.meituan\.net)\/config\/msc\/)/i.test(url) ||
+      (!url && looksLikeHornOrMscConfig(obj))
+    ) {
       modified = disableBikeMscSharkAndDialogs(obj);
     } else if (/\/recommend\/home(?:[\/?]|$)/i.test(url)) {
       modified = cleanHomeRecommend(obj);
