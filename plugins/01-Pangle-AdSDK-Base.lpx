@@ -237,7 +237,6 @@ DOMAIN-SUFFIX,ads-twitter.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,doubleclick.net,REJECT-NO-DROP
 DOMAIN-SUFFIX,googlesyndication.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,googleadservices.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,adservice.google.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,2mdn.net,REJECT-NO-DROP
 DOMAIN-SUFFIX,app-measurement.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,scorecardresearch.com,REJECT-NO-DROP

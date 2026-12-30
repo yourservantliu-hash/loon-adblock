@@ -329,6 +329,16 @@ def main():
             )
         overlap = set(conf_rules_list) & set(all_rules)
         assert not overlap, f"Cross-file overlap with Tianshu-Yufeng-NoCA.conf: {overlap}"
+        # Ensure local Tianshu-Yufeng-NoCA.conf [Rule] (excluding FINAL) never shadows any plugin REJECT rule!
+        for pr in all_rules:
+            pps = [p.strip() for p in pr.split(",")]
+            if pps[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX") and len(pps) >= 3 and pps[2].upper().startswith("REJECT"):
+                phost = pps[1].lower()
+                for cr in conf_rules_list[:-1]:
+                    cpol = rule_matches_tcp(cr, phost)
+                    assert not (cpol and not cpol.startswith("REJECT")), (
+                        f"Local conf rule '{cr}' prematurely shadows plugin REJECT rule '{pr}'!"
+                    )
 
     print(
         f"ALL INVARIANTS & CANONICAL LINE ORDERS PASSED: 13 plugins | {len(all_hosts)} hosts | {len(all_rules)} rules | "
