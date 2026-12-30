@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/13/b6/64/13b664fa-1df4-1a5c-c137-5cfdabd647dc/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.6
-#!date = 2026-12-30 12:42
+#!version = 2026.12.30.8
+#!date = 2026-12-30 15:15
 
 [Host]
 1rtb.net = 127.0.0.1
@@ -235,6 +235,11 @@ DOMAIN-SUFFIX,iadsdk.apple.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,atm.youku.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,ads-twitter.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,doubleclick.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,googlesyndication.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,googleadservices.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,adservice.google.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,2mdn.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,app-measurement.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,scorecardresearch.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,app-ads-services.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,mobrtb.com,REJECT-NO-DROP
