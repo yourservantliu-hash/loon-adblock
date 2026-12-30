@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Automated invariant, canonical line-order & cross-plugin shadowing verifier for the Tianshu-Yufeng 12+1 Modular Loon Plugin Suite."""
-import glob, os, re, subprocess, sys
+import glob, ipaddress, os, re, subprocess, sys
 
 REPO_AD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_CONF = os.path.join(os.path.dirname(REPO_AD), "loon-config-private")
@@ -171,6 +171,7 @@ def main():
         args = {l.split("=")[0].strip() for l in extract_sec(txt, "[Argument]")}
         used = set(re.findall(r"\$\{(app_[a-z0-9_]+)\}", txt))
         assert used <= args, f"{b} uses undeclared args: {used - args}"
+        app_switches = {a for a in args if a.startswith("app_")}
 
         hosts = extract_sec(txt, "[Host]")
         rules = extract_sec(txt, "[Rule]")
@@ -194,6 +195,8 @@ def main():
         assert sc_tiers == sorted(sc_tiers), f"[{b}] [Script] violates canonical 2-tier line ordering (request scripts must precede response scripts)!"
 
         for rw in rws:
+            if app_switches:
+                assert any(f"${{{sw}}}" in rw for sw in app_switches), f"[{b}] Ungated [Rewrite] rule (must respect [Argument] switch): {rw}"
             if rw.startswith("response if ") and " then response.json." in rw:
                 assert "${response.status} == 200" in rw, f"Missing status==200 in {b}: {rw}"
             if "response.json.jq(" in rw:
@@ -214,6 +217,8 @@ def main():
                 )
 
         for sc in scs:
+            if app_switches:
+                assert any(f"enable=${{{sw}}}" in sc for sw in app_switches), f"[{b}] Ungated [Script] rule (must respect [Argument] switch): {sc}"
             if sc.startswith("response if ") and " then script(" in sc:
                 assert "${response.status} == 200" in sc, f"Missing status==200 on response script in {b}: {sc}"
             assert "timeout=" in sc, f"Missing explicit timeout= on script in {b}: {sc}"
@@ -242,6 +247,23 @@ def main():
         all_rules.extend(rules)
         all_rw.extend(rws)
         all_sc.extend(scs)
+
+    # Intra-plugin & cross-plugin rule shadowing check (no earlier DOMAIN-SUFFIX/DOMAIN-KEYWORD may shadow any later DOMAIN/DOMAIN-SUFFIX)
+    seen_domain_rules = []
+    for bi, ri in per_plugin_rules:
+        for r in ri:
+            parts = [p.strip() for p in r.split(",")]
+            op = parts[0].upper()
+            if op in ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD") and len(parts) >= 3:
+                val, pol = parts[1].lower(), parts[2].upper()
+                for p_bi, p_op, p_val, p_pol, p_r in seen_domain_rules:
+                    shadowed = (
+                        (p_op == "DOMAIN-SUFFIX" and (val == p_val or val.endswith("." + p_val)))
+                        or (p_op == "DOMAIN-KEYWORD" and p_val in val)
+                        or (p_op == "DOMAIN" and op == "DOMAIN" and val == p_val)
+                    )
+                    assert not shadowed, f"Rule shadowing detected: [{bi}] '{r}' is dead/shadowed by earlier [{p_bi}] '{p_r}'!"
+                seen_domain_rules.append((bi, op, val, pol, r))
 
     # Cross-plugin priority shadowing check: earlier plugin REJECT must never kill later plugin MITM/DIRECT
     for i in range(len(per_plugin_rules)):
@@ -289,6 +311,15 @@ def main():
         conf_rules_list = extract_sec(conf_txt, "[Rule]")
         assert conf_rules_list[0] == "DOMAIN-SUFFIX,local,DIRECT", "LAN/Loopback DIRECT block must sit at top (#1) of Tianshu-Yufeng-NoCA.conf [Rule]!"
         assert conf_rules_list[-1] == "FINAL,HK-Auto", "FINAL,HK-Auto must sit at bottom of Tianshu-Yufeng-NoCA.conf [Rule]!"
+        seen_conf_cidrs = []
+        for cr in conf_rules_list:
+            cps = [p.strip() for p in cr.split(",")]
+            if cps[0].upper() in ("IP-CIDR", "IP-CIDR6"):
+                net = ipaddress.ip_network(cps[1], strict=False)
+                for p_net, p_cr in seen_conf_cidrs:
+                    if net.version == p_net.version:
+                        assert not net.subnet_of(p_net), f"[Tianshu-Yufeng-NoCA.conf] Redundant/shadowed CIDR '{cr}' already covered by '{p_cr}'!"
+                seen_conf_cidrs.append((net, cr))
         gist_conf = os.path.join(REPO_GIST, "Tianshu-Yufeng-NoCA.conf")
         if os.path.exists(gist_conf):
             assert open(gist_conf, "rb").read() == open(conf_path, "rb").read(), (

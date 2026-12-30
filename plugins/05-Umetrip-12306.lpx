@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/b3/ba/4a/b3ba4ab4-a90f-cb99-266f-1801ac7d8c8a/AppIcon-0-0-1x_U007emarketing-0-7-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.5
-#!date = 2026-12-30 12:18
+#!version = 2026.12.30.7
+#!date = 2026-12-30 12:55
 
 [Argument]
 app_umetrip = switch,true,tag=航旅纵横,desc=去除开屏广告、活动推广并净化首页信息流
@@ -28,8 +28,7 @@ request if ${app_umetrip} == true && ${url} ~= /^https?:\/\/(?:(?:discardrp|star
 request if ${app_umetrip} == true && ${url} ~= /^https?:\/\/oss\.umetrip\.com(?::(?:80|443))?\/fs\/advert\/polite\/.*\.(?:gif|png|jpe?g|webp|bmp|svg|avif|mp4|mov)(?:[?#]|$)/i then reject(404)
 request if ${app_umetrip} == true && ${url} ~= /^https?:\/\/oss\.umetrip\.com(?::(?:80|443))?\/fs\/advert\/polite(?:[\/?]|$)/i then reject_dict(200)
 request if ${app_umetrip} == true && ${url} ~= /^https?:\/\/sensors\.umetrip\.com\.cn(?::\d+)?\//i then reject_dict(200)
-request if ${app_12306} == true && ${url} ~= /^https?:\/\/mobile\.12306\.cn\/otsmobile\/app\/mas\/loggw\/logUpload\.do/i then reject_dict(200)
-request if ${app_12306} == true && ${url} ~= /^https?:\/\/mobile\.12306\.cn\/wxxcx\/openplatform-inner\/miniprogram\/wifiapps\/(?:appFrontEnd\/v2\/lounge\/open-smooth-common\/(?:qrCode\/getAdvInfo$|carService\/getCivilzedSlogan)|tourism\/tourismBase\/api\/scenic\/getThemeProduct)/i then reject_dict(200)
+request if ${app_12306} == true && ${url} ~= /^https?:\/\/mobile\.12306\.cn\/(?:otsmobile\/app\/mas\/loggw\/logUpload\.do|wxxcx\/openplatform-inner\/miniprogram\/wifiapps\/(?:appFrontEnd\/v2\/lounge\/open-smooth-common\/(?:qrCode\/getAdvInfo$|carService\/getCivilzedSlogan)|tourism\/tourismBase\/api\/scenic\/getThemeProduct))/i then reject_dict(200)
 request if ${app_umetrip} == true && ${url} ~= /^https?:\/\/(?:umestartup|umerp|home|umehome|opactivity)\.umetrip\.com(?:\.cn)?(?::(?:80|443))?\/gateway\/api\/umetrip\/native/i then request.header.del("If-None-Match")
 request if ${app_umetrip} == true && ${url} ~= /^https?:\/\/(?:umestartup|umerp|home|umehome|opactivity)\.umetrip\.com(?:\.cn)?(?::(?:80|443))?\/gateway\/api\/umetrip\/native/i then request.header.del("If-Modified-Since")
 response if ${app_umetrip} == true && ${url} ~= /^https?:\/\/(?:umestartup|bkclient|umerp|home|umehome|opactivity|sns|oss)\.umetrip\.com(?:\.cn)?(?::(?:80|443))?\//i then response.header.del("Alt-Svc")

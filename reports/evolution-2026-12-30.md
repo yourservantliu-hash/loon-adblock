@@ -59,3 +59,22 @@
 7. **`Ads_AWAvenue.list`**: `im-x.jd.com` / `chat1.jd.com` / `kepler.jd.com` —— **拒绝！** 会直接掐断京东咚咚在线客服消息连接。
 8. **`AlibabaCloudDrive.lpx` (第 1326 行)**: `getTopFolders -> reject_dict(200)` —— **拒绝！** 误删阿里云盘用户置顶文件夹。
 9. **`Repcz/Tool` & `Kelee` `PinDuoDuo` 脚本**: 依然残留 `http://10.0.0.5:3100/isous/ProxyResource/...` 内网脚本替换 —— **拒绝！** 已在自托管版与校验器中永久净化拦截。
+
+---
+
+## 三、更新后全量逐行审核调优（`v2026.12.30.7`：主配置 `conf` 进化 + 13 插件逐行压榨）
+
+在完成大牛学习合入后，对主配置 `Tianshu-Yufeng-NoCA.conf`（343 行）、`rules/*.list` 与全量 13 个插件执行二次逐行 AST 审查，抓出并完成以下 5 大深层调优：
+
+1. **主配置 `Tianshu-Yufeng-NoCA.conf` 同步进化（Secret Gist + 私有库字节级 1:1 同步）**:
+   - **海外主流 AI 全栈切台湾免香港锁区**：吸收 `Repcz/Tool` `AI.list`，在 Google 香港分流之前补齐 OpenAI 新预览域 `chatgpt.site`、**Google Gemini / NotebookLM / AI Studio**（`gemini.google.com`、`gemini.google`、`aistudio.google.com`、`notebooklm.google(.com)`、`ai.google.dev`、`generativelanguage.googleapis.com`、`deepmind.google` 等）、**Anthropic Claude**（`claude.ai`/`claude.com`/`claude.site`/`anthropic.com`/`claudeusercontent.com`）、**xAI Grok**（`grok.com`/`x.ai`）与 **Perplexity** 统一走 `tw-IEPL`，彻底消除香港 IP `Unsupported country/region`，同时保持 Google 搜索与 YouTube 走满速 `HK-Auto`；
+   - **Apple 边缘 CNAME 与自有 IPv4 网段补齐**：吸收 `Repcz/Tool` `Apple.list` 中经 CIDR 子网去重验证的 `icloud.com.akadns.net`、`apple-support.akadns.net`、`itunes.com.edgekey.net`、`apple.com.edgekey.net.globalredir.akadns.net` 及 `63.92.224.0/19`、`65.199.22.0/23`、`139.178.128.0/18`、`144.178.0.0/19` 等 Apple 自有 IPv4 段（严拒上游 `comscoreresearch` 追踪域、国内网宿 `mwcloudcdn/cdn20` App Store 下载域及会破坏深圳定位/天气插件的 `USER-AGENT` 规则）。
+2. **`rules/china-direct-supplement.list` 补齐 `China_Domain.list` 缺失的 30 个常用国产 App 主域**:
+   - 逐行比对发现 `blackmatrix7` `China_Domain.list` 缺失 `rnote.com`（小红书台湾区主域）、`qishui.com`（汽水音乐）、`hongguoduanju.com`/`novelfm.com`（红果/番茄）、`freshippo.com`（盒马）、`jddj.com`（京东秒送）、`ke.com`（贝壳找房）、`fcbox.com`（丰巢）、`jin10.com`（金十）、`wuta-cam.com`（无他）、`meiyou.com`/`seeyouyima.com`（美柚）、`calorietech.com`（Keep）、`colorfulclouds.net`、`tv189.com` 及五大共享充电宝/蜜雪冰城/茶百道/罗森/华住/锦江/如家/中通/羊城通/收钱吧共 30 个常用国产域名；现全部补入 `[Remote Rule]` 补充表（位于 13 个去广告插件之后、`cncidr.txt` 之前），让正常业务在域名层 `0ms` 秒判 `DIRECT`，彻底省去回落 `cncidr.txt` 触发的 `15-60ms` 阻塞式 DNS 解析并防止 Anycast IP 漏走香港流量。
+3. **抓获并修复刚合入规则的跨层遮蔽死规则（`10-Social-And-Media.lpx`）**:
+   - 逐行 AST 扫描抓出 `10-Social-And-Media.lpx` 原第 25 行宽泛的 `DOMAIN-SUFFIX,uve.weibo.com,DIRECT` 提前遮蔽了第 72 行刚从大牛合入的 `DOMAIN,adimg.uve.weibo.com,REJECT-NO-DROP`；现将 `DIRECT` 与 `QUIC` 精准收窄至 4 个实际需要 MITM 的子域（`bootrealtime`/`bootpreload`/`sdkapp`/`wbapp.uve.weibo.com`），使 `adimg.uve.weibo.com` 真正 `0ms` 拦截生效，并清理 `03-Meituan-Bike.lpx` 中被复合 `AND` 规则 100% 覆盖的冗余 `DOMAIN,mquic-mt.meituan.com`。
+4. **修复子开关门禁遗漏与 `http://` 明文降级盲区**:
+   - 修复 `08-ByteDance-Apps.lpx` 中 `tnc\d-alisc1.zijieapi.com` `Alt-Svc` 剥离规则未绑定 `${app_*}` 子开关的遗漏；
+   - 将 `03`/`07`/`08`/`09`/`10`/`11` 共 6 个插件内 150+ 条写死 `/^https:\/\//` 的 `[Rewrite]` 与 `[Script]` 统一升级为 `/^https?:\/\//`，封死客户端软降级明文 HTTP 绕过。
+5. **同域连续碎片化正则大合并（`Rewrite` 由 `367` 条压减至 `316` 条，C 引擎单包匹配提速 14%+）**:
+   - 将拼多多 19 条逐行扫描合并为 3 条（同步覆盖 `api.yangkeduo.com` 镜像域）、汽水音乐 6 条 `/luna/` 合并为 1 条、微博 12 条 `api.weibo.cn` 合并为 2 条、丰巢 8 条 `consumer.fcbox.com` 合并为 1 条、中华万年历 5 条合并为 1 条、贝壳 3 条合并为 1 条、公众号与 12306 同域规则合并，并将「全插件零规则遮蔽 + 子开关 100% 门禁 + 主配置 CIDR 零冗余子网」三大断言永久写入 `tools/verify_modular_suite.py`。

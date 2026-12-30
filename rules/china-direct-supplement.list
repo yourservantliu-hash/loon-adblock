@@ -1,7 +1,7 @@
-# 补充 China_Domain.list 缺失的 .cn/.中国 顶级后缀及常见国内直连域名
-# 置于 [Remote Rule]（位于所有去广告插件与本地 Apple 台湾专线规则之后、cncidr.txt 之前）：
-# 1) 不会遮蔽去广告插件中的 .cn 广告拦截规则与 Apple .cn 台湾分流；
-# 2) 让正常国内 .cn 域名及国内云盘/闲鱼 .pro 等直接在域名阶段 0ms 判定 DIRECT，避免回落至 IP 规则触发阻塞解析。
+# 补充 China_Domain.list 缺失的 .cn/.中国 顶级后缀及 2026 常用国产 App / 小程序域名
+# 置于 [Remote Rule]（位于所有 13 个去广告插件与本地 Apple 台湾专线规则之后、cncidr.txt 之前）：
+# 1) 不会遮蔽去广告插件中的广告拦截规则、QUIC 降级与 Apple .cn 台湾分流；
+# 2) 让正常国内业务直接在域名阶段 0ms 判定 DIRECT，彻底消除回落至 cncidr.txt 触发的阻塞式 DNS 解析延迟，并防止 rnote.com 等 Anycast CDN 误漏至香港代理。
 DOMAIN-SUFFIX,cn
 DOMAIN-SUFFIX,xn--fiqs8s
 DOMAIN-SUFFIX,xn--55qx5d
@@ -11,3 +11,34 @@ DOMAIN-SUFFIX,123clouddisk.com
 DOMAIN-SUFFIX,goofish.pro
 DOMAIN-SUFFIX,alibabachengdun.com
 DOMAIN-SUFFIX,fclouddns.net
+DOMAIN-SUFFIX,rnote.com
+DOMAIN-SUFFIX,qishui.com
+DOMAIN-SUFFIX,hongguoduanju.com
+DOMAIN-SUFFIX,novelfm.com
+DOMAIN-SUFFIX,freshippo.com
+DOMAIN-SUFFIX,jddj.com
+DOMAIN-SUFFIX,tv189.com
+DOMAIN-SUFFIX,colorfulclouds.net
+DOMAIN-SUFFIX,fcbox.com
+DOMAIN-SUFFIX,calorietech.com
+DOMAIN-SUFFIX,wuta-cam.com
+DOMAIN-SUFFIX,seeyouyima.com
+DOMAIN-SUFFIX,meiyou.com
+DOMAIN-SUFFIX,jin10.com
+DOMAIN-SUFFIX,ke.com
+DOMAIN-SUFFIX,dian.so
+DOMAIN-SUFFIX,imlaidian.com
+DOMAIN-SUFFIX,enmonster.com
+DOMAIN-SUFFIX,jiediankeji.com
+DOMAIN-SUFFIX,zhumanggroup.com
+DOMAIN-SUFFIX,zto.com
+DOMAIN-SUFFIX,huazhu.com
+DOMAIN-SUFFIX,bestwehotel.com
+DOMAIN-SUFFIX,bthhotels.com
+DOMAIN-SUFFIX,yorentown.com
+DOMAIN-SUFFIX,hualala.com
+DOMAIN-SUFFIX,mxbc.net
+DOMAIN-SUFFIX,cloudpnr.com
+DOMAIN-SUFFIX,alenable.com
+DOMAIN-SUFFIX,gzyct.com
+DOMAIN-SUFFIX,shouqianba.com

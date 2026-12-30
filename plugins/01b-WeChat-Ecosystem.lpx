@@ -5,8 +5,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f3/40/1f/f3401fb5-9ad1-23f8-4494-ab4cdf7931dc/AppIcon-0-0-1x_U007epad-0-1-0-0-sRGB-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.6
-#!date = 2026-12-30 12:42
+#!version = 2026.12.30.7
+#!date = 2026-12-30 12:55
 
 [Argument]
 app_wx_mp = switch,true,tag=微信公众号去广告,desc=0留白折叠公众号文中与底部流量主广告、剥离getappmsgext内嵌软广与CPS返佣商品卡（100%保留阅读量、点赞在看、朗读与精选留言）
@@ -66,8 +66,7 @@ DOMAIN,galileotelemetry.tencent.com,REJECT-NO-DROP
 DOMAIN,ios.bugly.qq.com,REJECT-NO-DROP
 
 [Rewrite]
-request if ${app_wx_mp} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/(?:cps_product_info|ad_biz_info|ad_comment|waad|appmsg_weapp_promotion|sponsor|getbizbanner|jsmonitor|masonryfeed_report)(?:\/|\?|$)/i then reject_dict(200)
-request if ${app_wx_mp} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/tp\/datareport\/report(?:\/|\?|$)/i then reject_dict(200)
+request if ${app_wx_mp} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/(?:mp\/(?:cps_product_info|ad_biz_info|ad_comment|waad|appmsg_weapp_promotion|sponsor|getbizbanner|jsmonitor|masonryfeed_report)|tp\/datareport\/report)(?:\/|\?|$)/i then reject_dict(200)
 request if ${app_wx_searchword} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/(?:relatedsearchword|searchkeywordreport)(?:\/|\?|$)/i then reject_dict(200)
 request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/ccmsupport-sz\.tenpay\.com\/cgi-bin\/common\/ccm_page_element\.cgi/i then reject_dict(200)
 request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/apis\.alenable\.com\/(?:mall\/v1\/api\/mall\/skin\/user\/get|ycx\/v1\/api\/adPut)/i then reject_dict(200)
