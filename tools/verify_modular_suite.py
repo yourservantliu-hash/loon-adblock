@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Automated invariant, canonical line-order & cross-plugin shadowing verifier for the Tianshu-Yufeng 12+1 Modular Loon Plugin Suite."""
-import glob, ipaddress, os, re, subprocess, sys
+import argparse, glob, ipaddress, os, re, subprocess, sys, urllib.request
 
 REPO_AD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_CONF = os.path.join(os.path.dirname(REPO_AD), "loon-config-private")
@@ -232,7 +232,105 @@ async function fuzz(rel, sc) {
     proc = subprocess.run(["node", "-e", node_fuzzer, REPO_AD], text=True, capture_output=True)
     assert proc.returncode == 0, f"JS VM $done single-call fuzzer failed:\n{proc.stderr or proc.stdout}"
 
+def run_online_routing_audit(conf_txt, conf_rules_list, per_plugin_rules, all_mitm_samples):
+    """Fetch live [Remote Rule] lists (including DOMAIN-SET China_Domain.list) and verify full-pipeline conf -> 13 plugins -> Remote Rules routing."""
+    remote_lists = []
+    for rl in extract_sec(conf_txt, "[Remote Rule]"):
+        parts = [x.strip() for x in rl.split(",")]
+        url = parts[0]
+        pol = [x.split("=")[1].strip() for x in parts[1:] if x.startswith("policy=")][0]
+        tag = [x.split("=")[1].strip() for x in parts[1:] if x.startswith("tag=")][0]
+        if url.startswith(SELF_RAW_PREFIX):
+            rel = url[len(SELF_RAW_PREFIX):].split("?", 1)[0]
+            body = open(os.path.join(REPO_AD, rel)).read()
+        else:
+            body = None
+            for _ in range(2):
+                try:
+                    req = urllib.request.Request(url, headers={"User-Agent": "Loon/932"})
+                    with urllib.request.urlopen(req, timeout=15) as resp:
+                        body = resp.read().decode("utf-8", errors="replace")
+                        break
+                except Exception:
+                    pass
+            if not body:
+                proc_c = subprocess.run(["curl", "-fsSL", "--retry", "2", "--max-time", "15", "-A", "Loon/932", url], text=True, capture_output=True)
+                assert proc_c.returncode == 0 and proc_c.stdout, f"Failed to fetch Remote Rule {url}: {proc_c.stderr}"
+                body = proc_c.stdout
+        parsed = []
+        for line in body.splitlines():
+            s = line.strip()
+            if not s or s.startswith("#"):
+                continue
+            if "," not in s:
+                if s.startswith("."):
+                    parsed.append(("DOMAIN-SUFFIX", s[1:].lower()))
+                elif re.match(r"^[a-z0-9.-]+\.[a-z]{2,}$", s.lower()):
+                    parsed.append(("DOMAIN", s.lower()))
+                continue
+            ps = [x.strip() for x in s.split(",")]
+            if ps[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD"):
+                parsed.append((ps[0].upper(), ps[1].lower()))
+        remote_lists.append((tag, pol, parsed))
+
+    def resolve_host_route(sh, proto="HTTPS"):
+        for cr in conf_rules_list[:-1]:
+            pol = rule_matches_proto(cr, sh, proto)
+            if pol:
+                return pol, f"conf:{cr}"
+        for pname, pr_list in per_plugin_rules:
+            for pr in pr_list:
+                pol = rule_matches_proto(pr, sh, proto)
+                if pol:
+                    return pol, f"{pname}:{pr}"
+        for rtag, rpol, ritems in remote_lists:
+            for rop, rval in ritems:
+                if (
+                    (rop == "DOMAIN" and sh == rval)
+                    or (rop == "DOMAIN-SUFFIX" and (sh == rval or sh.endswith("." + rval)))
+                    or (rop == "DOMAIN-KEYWORD" and rval in sh)
+                ):
+                    return rpol, f"Remote[{rtag}]"
+        return "HK-Auto", "FINAL"
+
+    # 1. Every domestic MITM host must resolve to DIRECT at domain level (0 fallthrough to cncidr/FINAL or HK-Auto)
+    for pb, orig_h, sh in all_mitm_samples:
+        pol, src = resolve_host_route(sh, "HTTPS")
+        if "spotify.com" in sh:
+            assert pol.upper() == "HK-AUTO" and src != "FINAL", f"[{pb}] Spotify MITM '{sh}' unexpected route {pol} ({src})"
+        elif "apple.com" in sh:
+            assert pol.upper() == "TW-IEPL" and src != "FINAL", f"[{pb}] Apple MITM '{sh}' unexpected route {pol} ({src})"
+        else:
+            assert pol.upper() == "DIRECT", f"[{pb}] Domestic MITM '{sh}' leaked to {pol} via {src} (add root domain to rules/china-direct-supplement.list)!"
+
+    # 2. No domain in china-direct-supplement.list may be prematurely shadowed by earlier gfw.txt / ProxyLite.list
+    supp_path = os.path.join(REPO_AD, "rules", "china-direct-supplement.list")
+    for line in open(supp_path).read().splitlines():
+        s = line.strip()
+        if not s or s.startswith("#") or "," not in s:
+            continue
+        d = s.split(",")[1].strip().lower()
+        if "." not in d:
+            continue
+        pol, src = resolve_host_route("www." + d, "HTTPS")
+        assert pol.upper() == "DIRECT", f"[china-direct-supplement.list] '{d}' is shadowed by earlier {src} -> {pol}!"
+
+    # 3. Core Apple & OpenAI/ChatGPT probes must route strictly via tw-IEPL (never leak to HK-Auto)
+    for probe in (
+        "api.openai.com", "chatgpt.com", "chatgptusercontent.com", "chat.com", "oaistatic.com",
+        "oaiusercontent.com", "sora.com", "livekit.cloud", "arkoselabs.com", "api.statsig.com",
+        "featuregates.org", "featureassets.org", "oai.azure.com", "openai.azure.com",
+        "guzzoni.apple.com", "api-siri-prod.apple.com", "apple-relay.fastly-edge.com",
+        "apple-relay.cloudflare.com", "apple-relay.apple.com", "mask-api.fe2.apple-dns.net",
+        "weatherkit.apple.com", "gateway.icloud.com", "apps.apple.com",
+    ):
+        pol, src = resolve_host_route(probe, "HTTPS")
+        assert pol.upper() == "TW-IEPL", f"Apple/ChatGPT probe '{probe}' leaked to {pol} via {src}!"
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--online", action="store_true", help="Also fetch live Remote Rules and run full-pipeline routing simulation")
+    args_cli = ap.parse_args()
     assert not os.path.exists(os.path.join(REPO_AD, "Custom-Ads-Block.lpx")), "Legacy Custom-Ads-Block.lpx is retired; maintain only pure modular plugins!"
     assert not os.path.exists(os.path.join(REPO_CONF, "Tianshu-Yufeng.conf")), "Legacy Tianshu-Yufeng.conf is retired; maintain only Tianshu-Yufeng-NoCA.conf!"
     conf_path = os.path.join(REPO_CONF, "Tianshu-Yufeng-NoCA.conf")
@@ -532,6 +630,9 @@ def main():
         jtxt = open(js_path).read()
         assert "48686860" not in jtxt, f"Hardcoded personal UID forbidden in {rel_js}"
         assert "http://10.0.0." not in jtxt and "http://192.168." not in jtxt, f"Private LAN IP hijack forbidden in {rel_js}"
+        assert "replaceRedIdWithFmz200" not in jtxt, f"Upstream comment red_id vandalism forbidden in {rel_js}"
+        assert "\\u767E\\u5E74\\u5927\\u4F1A\\u5458" not in jtxt and "百年大会员" not in jtxt, f"Fake Bilibili VIP spoofing forbidden in {rel_js}"
+        assert "vipLevel=7" not in jtxt, f"Fake NetEase VIP7 spoofing forbidden in {rel_js}"
         assert "try" in jtxt and "catch" in jtxt, f"Missing try/catch crash armor in {rel_js}"
         if rel_js.startswith("scripts/weatherkit/"):
             assert "TIANSHU_WEATHERKIT_V4_1" in jtxt and 'Algorithm:"WAQI_InstantCast_US"' in jtxt, (
@@ -617,11 +718,14 @@ def main():
                             assert not (cpol and not cpol.startswith("REJECT")), (
                                 f"Local conf rule '{cr}' ({cpol}) prematurely shadows plugin {proto} REJECT rule '{pr}' on '{phost}'!"
                             )
+        if args_cli.online:
+            run_online_routing_audit(conf_txt, conf_rules_list, per_plugin_rules, all_mitm_samples)
 
+    online_tag = " | 6 Remote Rules online-routed" if args_cli.online else ""
     print(
         f"ALL INVARIANTS & CANONICAL LINE ORDERS PASSED: 13 plugins | {len(all_hosts)} hosts | {len(all_rules)} rules | "
         f"{len(all_rw)} rewrites | {len(all_sc)} scripts | {len(js_files)} JS | {len(jq_files)} JQ | "
-        f"{total_mitm}/100% MITM<->QUIC & Alt-Svc symmetric | 100% self-hosted | 0 shadowing!"
+        f"{total_mitm}/100% MITM<->QUIC & Alt-Svc symmetric | 100% self-hosted | 0 shadowing{online_tag}!"
     )
 
 if __name__ == "__main__":

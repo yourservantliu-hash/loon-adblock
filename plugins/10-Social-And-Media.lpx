@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/3c/8f/8b/3c8f8b3c-0491-0c9d-33a4-fb476f08668b/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.13
-#!date = 2026-12-30 20:10
+#!version = 2026.12.30.14
+#!date = 2026-12-30 20:42
 
 [Argument]
 app_weibo = switch,true,tag=微博,desc=去除开屏、信息流、评论区、详情页、超话及发现页广告
@@ -176,7 +176,7 @@ request if ${url} ~= /^https?:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bil
 request if ${url} ~= /^https?:\/\/(?:grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(?:app\.viewunite\.v1\.View\/View|main\.community\.reply\.v1\.Reply\/MainList)$/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/vendor/Bilibili_proto_request_kokoryh.js?v=20261230a") with enable=${app_bilibili}, tag="请求处理", timeout=10, requires_body=true, binary_body_mode=true
 request if ${url} ~= /^https?:\/\/[a-z0-9.-]*spclient(?:\.wg)?\.spotify\.com(?::443)?\/(artistview\/v1\/artist|album-entity-view\/v2\/album)\//i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/vendor/spotify-json.js?v=20261230b") with enable=${app_spotify}, tag="Spotify歌手专辑修复", timeout=10
 response if ${url} ~= /^https?:\/\/(grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(app\.(show\.v1\.Popular\/Index|dynamic\.v2\.Dynamic\/DynAll|view(unite)?\.v1\.View\/(View|ViewProgress|RelatesFeed|AIRelateAsync)|playurl\.v1\.PlayURL\/PlayView|playerunite\.v1\.Player\/PlayViewUnite)|polymer\.app\.search\.v1\.Search\/SearchAll|community\.service\.dm\.v1\.DM\/DmView|main\.community\.reply\.v1\.Reply\/MainList|pgc\.gateway\.player\.v2\.PlayURL\/PlayView)$/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/vendor/Bilibili_proto_response_kokoryh.js?v=20261230a") with enable=${app_bilibili}, tag="ProtoBuf处理", timeout=10, requires_body=true, binary_body_mode=true
-response if ${url} ~= /^https?:\/\/api\.live\.bilibili\.com\/xlive\/(?:app-interface\/v2\/index\/feed|app-room\/v1\/index\/getInfoBy(?:Room|User))\?/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/vendor/Bilibili_json_kokoryh.js?v=20261230b") with enable=${app_bilibili}, tag="移除直播间广告", timeout=10, requires_body=true
+response if ${url} ~= /^https?:\/\/api\.live\.bilibili\.com\/xlive\/(?:app-interface\/v2\/index\/feed|app-room\/v1\/index\/getInfoBy(?:Room|User))\?/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/vendor/Bilibili_json_kokoryh.js?v=20261230c") with enable=${app_bilibili}, tag="移除直播间广告", timeout=10, requires_body=true
 response if ${url} ~= /^https?:\/\/api\.weibo\.cn\/2\/(?:checkin\/show|client\/publisher_list|push\/active)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/vendor/Weibo_remove_ads.js?v=20261230b") with enable=${app_weibo}, tag="移除首页推广", timeout=10, requires_body=true
 response if ${url} ~= /^https?:\/\/api\.weibo\.cn\/2\/groups\/allgroups\/v2\?/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/vendor/Weibo_remove_ads.js?v=20261230b") with enable=${app_weibo}, tag="移除首页顶部标签", timeout=10, requires_body=true
 response if ${url} ~= /^https?:\/\/api\.weibo\.cn\/2\/(?:cardlist|page)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/vendor/Weibo_remove_ads.js?v=20261230b") with enable=${app_weibo}, tag="移除信息流广告", timeout=10, requires_body=true
