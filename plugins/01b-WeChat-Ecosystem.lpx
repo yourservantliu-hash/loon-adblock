@@ -5,8 +5,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f3/40/1f/f3401fb5-9ad1-23f8-4494-ab4cdf7931dc/AppIcon-0-0-1x_U007epad-0-1-0-0-sRGB-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.5
-#!date = 2026-12-30 12:18
+#!version = 2026.12.30.6
+#!date = 2026-12-30 12:42
 
 [Argument]
 app_wx_mp = switch,true,tag=微信公众号去广告,desc=0留白折叠公众号文中与底部流量主广告、剥离getappmsgext内嵌软广与CPS返佣商品卡（100%保留阅读量、点赞在看、朗读与精选留言）
@@ -22,7 +22,7 @@ aedns.weixin.qq.com = 127.0.0.1
 [Rule]
 # 1. 1:1 阻断本模块所有 MITM 域名的 QUIC/HTTP3，确保 100% 走 HTTPS 解密清洗
 AND,((DOMAIN,mp.weixin.qq.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
-AND,((OR,((DOMAIN,ccmsupport-sz.tenpay.com),(DOMAIN,apis.alenable.com),(DOMAIN,r2.gzyct.com),(DOMAIN,chong.qq.com),(DOMAIN,wx.online-cmcc.cn),(DOMAIN,wx.10086.cn),(DOMAIN,saas-ad.cloudpnr.com),(DOMAIN,webapi.qmai.cn),(DOMAIN,api.mcd.cn),(DOMAIN,3pp.starbucks.com.cn),(DOMAIN,tm-api.pin-dao.cn),(DOMAIN,mxsa.mxbc.net),(DOMAIN,cbd-gateway-service-applets.hualala.com),(DOMAIN,aag.enmonster.com),(DOMAIN,s.jiediankeji.com),(DOMAIN,wxs-weixin.sd.zhumanggroup.com),(DOMAIN,smarket.dian.so),(DOMAIN,api.hellobike.com),(DOMAIN,htwkop.xiaojukeji.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((OR,((DOMAIN,ccmsupport-sz.tenpay.com),(DOMAIN,apis.alenable.com),(DOMAIN,r2.gzyct.com),(DOMAIN,chong.qq.com),(DOMAIN,wx.online-cmcc.cn),(DOMAIN,wx.10086.cn),(DOMAIN,saas-ad.cloudpnr.com),(DOMAIN,webapi.qmai.cn),(DOMAIN,api.mcd.cn),(DOMAIN,3pp.starbucks.com.cn),(DOMAIN,tm-api.pin-dao.cn),(DOMAIN,mxsa.mxbc.net),(DOMAIN,cbd-gateway-service-applets.hualala.com),(DOMAIN,aag.enmonster.com),(DOMAIN,s.jiediankeji.com),(DOMAIN,wxs-weixin.sd.zhumanggroup.com),(DOMAIN,smarket.dian.so),(DOMAIN,mobile-api.imlaidian.com),(DOMAIN,file.dian.so),(DOMAIN,api.hellobike.com),(DOMAIN,htwkop.xiaojukeji.com),(DOMAIN,ump.ems.com.cn),(DOMAIN,hdgateway.zto.com),(DOMAIN,customer-app.sto.cn),(DOMAIN,api-fouth-mem.huazhu.com),(DOMAIN,wxapp.bestwehotel.com),(DOMAIN,wx.bthhotels.com),(DOMAIN,mkt-gateway.tuhu.cn),(DOMAIN,lawsonapi.yorentown.com),(DOMAIN,fmapp.chinafamilymart.com.cn))),(PROTOCOL,QUIC)),REJECT-NO-DROP
 # 2. 封堵微信内置浏览器 HTTPDNS 裸 IP 绕过（严禁触碰 paydns.weixin.qq.com 保微信支付秒付！）
 DOMAIN,dns.weixin.qq.com,REJECT-NO-DROP
 DOMAIN,dns.weixin.qq.com.cn,REJECT-NO-DROP
@@ -41,9 +41,14 @@ DOMAIN-SUFFIX,l.qq.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,mdt.qq.com,REJECT-NO-DROP
 DOMAIN,amsweb-cdn-gz-1258344696.file.myqcloud.com,REJECT-NO-DROP
 DOMAIN,wallpaper-1258344696.file.myqcloud.com,REJECT-NO-DROP
-# 4. 线下扫码支付后广告、停车场小程序广告与微信/腾讯系隐私追踪遥测
+DOMAIN,1500020991.vodplayer.wxamedia.com,REJECT-NO-DROP
+DOMAIN,1500022744.vodplayer.wxamedia.com,REJECT-NO-DROP
+DOMAIN,1500026601.vodplayer.wxamedia.com,REJECT-NO-DROP
+# 4. 线下扫码支付后广告、停车场/票务/充电小程序广告与微信/腾讯系隐私追踪遥测
 DOMAIN,ads-shopping.shouqianba.com,REJECT-NO-DROP
 DOMAIN,e.jparking.cn,REJECT-NO-DROP
+DOMAIN,ad.maoyan.com,REJECT-NO-DROP
+DOMAIN,ad.xiaotucc.com,REJECT-NO-DROP
 DOMAIN,wetelemetry.weixin.qq.com,REJECT-NO-DROP
 DOMAIN,hkreport.weixin.qq.com,REJECT-NO-DROP
 DOMAIN,report.trade.weixin.qq.com,REJECT-NO-DROP
@@ -72,9 +77,14 @@ request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/htwkop\.xiaoj
 request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:wx\.online-cmcc\.cn\/contactpoint\/customer\/api\/list\?|wx\.10086\.cn\/qwhdhub\/activity\/info|saas-ad\.cloudpnr\.com\/huifuad-base-api\/api\/tactics\/ad(?:$|\?))/i then reject_dict(200)
 request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/webapi\.qmai\.cn\/web\/(?:catering\/advertising\/|cmk-center\/marketing\/canvas\/advert-reach)/i then reject_dict(200)
 request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:api\.mcd\.cn\/bff\/portal\/home\/hotActivity|3pp\.starbucks\.com\.cn\/wxmem\/(?:popup|index\/banner|index\/global)|tm-api\.pin-dao\.cn\/home\/api\/(?:index\/activeConfig\/v2|resource\/config\/homeBannerNodes)|mxsa\.mxbc\.net\/api\/v1\/adinfo\/adplace\/query|cbd-gateway-service-applets\.hualala\.com\/arch\/api\/banner\/QueryBannerImgList)/i then reject_dict(200)
-request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:aag\.enmonster\.com\/apa\/index\/advert\/skin|s\.jiediankeji\.com\/adv|wxs-weixin\.sd\.zhumanggroup\.com\/api\/v2\/ad|smarket\.dian\.so\/)/i then reject_dict(200)
+request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:aag\.enmonster\.com\/apa\/index\/advert\/skin|s\.jiediankeji\.com\/adv|wxs-weixin\.sd\.zhumanggroup\.com\/api\/v2\/ad|smarket\.dian\.so\/|mobile-api\.imlaidian\.com\/api\/args|file\.dian\.so\/c\/leto)/i then reject_dict(200)
+request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:ump\.ems\.com\.cn\/mailAd(?:$|\?)|hdgateway\.zto\.com\/(?:getAdInfo|listJumperShow)|customer-app\.sto\.cn\/api\/app\/banner\/banner)/i then reject_dict(200)
+request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:api-fouth-mem\.huazhu\.com\/api\/rights\/bannerList|wxapp\.bestwehotel\.com\/gw3\/app-mini\/trip-hotel-banner\/activity\/getActivityInfo|wx\.bthhotels\.com\/miniapp\/weixin\/v1\/home\/index_banner|mkt-gateway\.tuhu\.cn\/mkt-scene-marketing-service\/api\/scene\/queryScheme)/i then reject_dict(200)
 response if ${app_wx_mp} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\//i then response.header.del("Alt-Svc")
 response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/chong\.qq\.com\/tws\/usernumberinfo\/GetUserInfo\?/i && ${response.status} == 200 then response.json.delete(["data.request.number.markSeat.servicehallOperList", "data.request.number.servicehallOperList"])
+response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/htwkop\.xiaojukeji\.com\/gateway\?api=hm\.fa\.combineHomepageInfo/i && ${response.status} == 200 then response.json.delete("data.bannerInfoConfig")
+response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/lawsonapi\.yorentown\.com\/app\/v\d+\/home\/getConfigInfo/i && ${response.status} == 200 then response.json.delete(["data.homeButtonList", "data.dysmorphismPictureList"])
+response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/fmapp\.chinafamilymart\.com\.cn\/api\/app\/market\/home\/page/i && ${response.status} == 200 then response.json.delete("data.topBanner")
 response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/chong\.qq\.com\/tws\/wxmobile\/GetProduct4App\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((del(.respInfo.reserveProductList) | if (.respInfo.shortcut? | type) == "array" then .respInfo.shortcut |= map(select(.name != "领话费券")) else . end) // $orig) catch $orig) end`)
 response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/chong\.qq\.com\/tws\/wxmobile4app\/GetSecondProduct\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((del(.respInfo.productList) | if (.respInfo.shortcut? | type) == "array" then .respInfo.shortcut |= map(select(.name != "领话费券")) else . end) // $orig) catch $orig) end`)
 
@@ -83,4 +93,4 @@ request if ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad(?:\/|\?|$
 response if ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgext(?:\/|\?|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/wechat-adblock.js?v=20261229a") with enable=${app_wx_mp}, tag="公众号getappmsgext软广剥离保阅读量", timeout=5, requires_body=true
 
 [MITM]
-hostname = mp.weixin.qq.com, ccmsupport-sz.tenpay.com, apis.alenable.com, r2.gzyct.com, chong.qq.com, wx.online-cmcc.cn, wx.10086.cn, saas-ad.cloudpnr.com, webapi.qmai.cn, api.mcd.cn, 3pp.starbucks.com.cn, tm-api.pin-dao.cn, mxsa.mxbc.net, cbd-gateway-service-applets.hualala.com, aag.enmonster.com, s.jiediankeji.com, wxs-weixin.sd.zhumanggroup.com, smarket.dian.so, api.hellobike.com, htwkop.xiaojukeji.com
+hostname = mp.weixin.qq.com, ccmsupport-sz.tenpay.com, apis.alenable.com, r2.gzyct.com, chong.qq.com, wx.online-cmcc.cn, wx.10086.cn, saas-ad.cloudpnr.com, webapi.qmai.cn, api.mcd.cn, 3pp.starbucks.com.cn, tm-api.pin-dao.cn, mxsa.mxbc.net, cbd-gateway-service-applets.hualala.com, aag.enmonster.com, s.jiediankeji.com, wxs-weixin.sd.zhumanggroup.com, smarket.dian.so, mobile-api.imlaidian.com, file.dian.so, api.hellobike.com, htwkop.xiaojukeji.com, ump.ems.com.cn, hdgateway.zto.com, customer-app.sto.cn, api-fouth-mem.huazhu.com, wxapp.bestwehotel.com, wx.bthhotels.com, mkt-gateway.tuhu.cn, lawsonapi.yorentown.com, fmapp.chinafamilymart.com.cn

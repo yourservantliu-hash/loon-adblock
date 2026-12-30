@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/0a/f4/72/0af4720f-38c5-b67d-568e-f270b31227da/AppIcon-pro-0-0-1x_U007epad-0-1-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.5
-#!date = 2026-12-30 12:18
+#!version = 2026.12.30.6
+#!date = 2026-12-30 12:42
 
 [Argument]
 app_caiyun = switch,true,tag=彩云天气（含 SVIP）,desc=解锁 SVIP 会员权益并去除活动页与活动图
@@ -30,7 +30,7 @@ AND,((DOMAIN,swdlcdn.eastmoney.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((DOMAIN,emdcadvertisepj.eastmoney.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((DOMAIN,emdcadvertise.eastmoney.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((OR,((DOMAIN,api.alipan.com),(DOMAIN,bizapi.alipan.com),(DOMAIN,member.alipan.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
-AND,((OR,((DOMAIN,ccsp-egmas.sf-express.com),(DOMAIN,ucmp.sf-express.com),(DOMAIN,ucmp-static.sf-express.com),(DOMAIN,consumer.fcbox.com),(DOMAIN,webchatapp.fcbox.com),(DOMAIN,dsp.fcbox.com),(DOMAIN,config-service.seeyouyima.com),(DOMAIN,ad.seeyouyima.com),(DOMAIN,apps.api.ke.com),(DOMAIN,jad-api.jin10.com),(DOMAIN,common-open-api.jin10.com),(DOMAIN,search-open-api.jin10.com),(DOMAIN,cdn.jin10.com),(DOMAIN-SUFFIX,z3c.jin10.com),(DOMAIN,api-release.wuta-cam.com),(DOMAIN,v0-client-lz.rili.cn),(DOMAIN,client-lz.rili.cn),(DOMAIN,pc.suishenyun.net),(DOMAIN,api.gotokeep.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((OR,((DOMAIN,ccsp-egmas.sf-express.com),(DOMAIN,ucmp.sf-express.com),(DOMAIN,ucmp-static.sf-express.com),(DOMAIN,consumer.fcbox.com),(DOMAIN,webchatapp.fcbox.com),(DOMAIN,dsp.fcbox.com),(DOMAIN,config-service.seeyouyima.com),(DOMAIN,ad.seeyouyima.com),(DOMAIN,apps.api.ke.com),(DOMAIN,jad-api.jin10.com),(DOMAIN,common-open-api.jin10.com),(DOMAIN,search-open-api.jin10.com),(DOMAIN,cdn.jin10.com),(DOMAIN-SUFFIX,z3c.jin10.com),(DOMAIN,api-release.wuta-cam.com),(DOMAIN,res-release.wuta-cam.com),(DOMAIN,v0-client-lz.rili.cn),(DOMAIN,client-lz.rili.cn),(DOMAIN,pc.suishenyun.net),(DOMAIN,api.gotokeep.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
 DOMAIN,probe.eastmoney.com,DIRECT
 DOMAIN,ad.cyapi.cn,REJECT-NO-DROP
 DOMAIN,abyss.cyapi.cn,REJECT-NO-DROP
@@ -51,6 +51,12 @@ DOMAIN,kad.gotokeep.com,REJECT-NO-DROP
 DOMAIN,httpdns.calorietech.com,REJECT-NO-DROP
 DOMAIN,sdk.ad.sfys365.com,REJECT-NO-DROP
 DOMAIN,ubs.sf-express.com,REJECT-NO-DROP
+DOMAIN,client-dmp.suishenyun.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,same.eastmoney.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,bduserlog.eastmoney.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,ad.51wnl.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,ad.51wnl-cq.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,adextra.51wnl-cq.com,REJECT-NO-DROP
 
 [Rewrite]
 request if ${app_caiyun} == true && ${url} ~= /^https?:\/\/biz\.cyapi\.cn\/(?:p\/v1\/(?:entries|trial_card\/info)|v2\/product)(?:[\/?]|$)/i then reject_dict(200)
@@ -58,7 +64,8 @@ request if ${app_caiyun} == true && ${url} ~= /^https?:\/\/cdn-w\.caiyunapp\.com
 request if ${app_eastmoney} == true && ${url} ~= /^https?:\/\/probe\.eastmoney\.com(?::\d+)?\//i then reject_dict(200)
 request if ${app_eastmoney} == true && ${url} ~= /^https:\/\/swdlcdn\.eastmoney\.com(?::443)?\/app\/adimg\//i then reject_img(200)
 request if ${app_meiyou} == true && ${url} ~= /^https?:\/\/ad\.seeyouyima\.com(?::\d+)?(?:\/|\?|$)/i then reject_dict(200)
-request if ${app_sf} == true && ${url} ~= /^https:\/\/ccsp-egmas\.sf-express\.com\/cx-app-base\/base\/app\/ad\//i then reject_dict(200)
+request if ${app_sf} == true && ${url} ~= /^https:\/\/ccsp-egmas\.sf-express\.com\/cx-app-(?:base\/base\/app\/(?:ad\/|bms\/queryRecommend)|video\/video\/app\/video\/labelClusterList)/i then reject_dict(200)
+request if ${app_sf} == true && ${url} ~= /^https:\/\/ucmp-static\.sf-express\.com\/proxy\/wxbase\/wxTicket\/wxLiveStreamInfo/i then reject_dict(200)
 request if ${app_sf} == true && ${url} ~= /^https:\/\/ucmp\.sf-express\.com\/proxy\/esgcempcore\/memberGoods\/pointMallService\/goodsList$/i then reject_dict(200)
 request if ${app_sf} == true && ${url} ~= /^https:\/\/ucmp\.sf-express\.com\/proxy\/operation-platform\/info-flow-adver\/(?:query|queryWithCity)(?:\?|$)/i then reject_dict(200)
 request if ${app_sf} == true && ${url} ~= /^https:\/\/ucmp\.sf-express\.com\/proxy\/(?:esgcempcore\/(?:memberManage\/memberEquity\/queryRecommendEquity(?:Timeout)?|memberActLengthy\/fullGiveActivityService\/fullGiveInfo)|member\/memberNonactivity\/ladderActivityService\/queryChannelConfigs)(?:\?|$)/i then reject_dict(200)
@@ -88,7 +95,8 @@ request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/liz
 request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/jujia\/flow\?/i then reject_dict(200)
 request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/album\/hl_card\?/i then reject_dict(200)
 request if ${app_rili} == true && ${url} ~= /^https:\/\/client-lz\.rili\.cn\/lizhi\/api\/fortune\/overview\?/i then reject_dict(200)
-request if ${app_keep} == true && ${url} ~= /^https:\/\/api\.gotokeep\.com\/(?:op-engine-webapp\/v1\/ad\/|guide-webapp\/v1\/popup\/getPopUp\?|search\/(?:v6\/default\/keyword|v5\/hotCourse|v4\/hotHashtag|v4\/hotword)\/list|twins\/union\/feed\/function\?)/i then reject_dict(200)
+request if ${app_wuta} == true && ${url} ~= /^https:\/\/res-release\.wuta-cam\.com\/json\/ads_component_cache\.json/i then reject(404)
+request if ${app_keep} == true && ${url} ~= /^https:\/\/api\.gotokeep\.com\/(?:op-engine-webapp\/v1\/ad\/|guide-webapp\/v1\/popup\/getPopUp\?|kprime\/v\d+\/popups\/primeGuide|ads\/v\d+\/ads\/preload|cauchy\/growth\/init|training\/box\/config|search\/(?:v6\/default\/keyword|v5\/hotCourse|v4\/hotHashtag|v4\/hotword)\/list|twins\/union\/feed\/function\?)/i then reject_dict(200)
 request if ${app_caiyun} == true && ${url} ~= /^https?:\/\/(?:wrapper\.cyapi\.cn|api\.caiyunapp\.com|cdn-w\.caiyunapp\.com)\/v1\/activity/i then request.header.del("If-None-Match")
 request if ${app_caiyun} == true && ${url} ~= /^https?:\/\/(?:wrapper\.cyapi\.cn|api\.caiyunapp\.com|cdn-w\.caiyunapp\.com)\/v1\/activity/i then request.header.del("If-Modified-Since")
 request if ${app_eastmoney} == true && ${url} ~= /^https:\/\/emdcadvertise(?:pj)?\.eastmoney\.com(?::443)?\/infoService/i then request.header.del("If-None-Match")
@@ -118,10 +126,10 @@ response if ${app_rili} == true && ${url} ~= /^https:\/\/v0-client-lz\.rili\.cn\
 response if ${app_rili} == true && ${url} ~= /^https?:\/\/pc\.suishenyun\.net\/peacock\/api\/adspool\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data |= map((.layout |= map(select(.key_name == "实用工具" or .key_name == "会员下icon" or .key_name == "天气页面_右上角图标" or .key_name == "天气页面_24小时" or .key_name == "天气页面_15日" or .key_name == "每日插屏" or .key_name == "下拉屏保" or .key_name == "星座Tab（黄历页）"))) | select(.layout | length > 0))) // $orig) catch $orig) end`)
 
 [Script]
-request if ${url} ~= /^https?:\/\/(?:biz\.cyapi\.cn\/(?:operation\/(?:homefeatures|banners|cards)|campaigns)|starplucker\.cyapi\.cn\/v\d+\/(?:operation\/(?:homefeatures|banners|cards)|campaigns|config\/cypage|notification\/message_center))(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/caiyun-adblock.js?v=20261230b") with enable=${app_caiyun}, tag="彩云天气横幅弹窗0ms秒空", timeout=5
-response if ${url} ~= /^https?:\/\/(?:biz\.cyapi\.cn\/(?:api\/v\d+\/user_detail|v2\/user|operation\/(?:homefeatures|banners|cards|feeds|features)|campaigns)|starplucker\.cyapi\.cn\/v\d+\/(?:operation\/(?:homefeatures|banners|cards|feeds|features)|campaigns|config\/cypage|notification\/message_center)|(?:wrapper\.cyapi\.cn|api\.caiyunapp\.com|cdn-w\.caiyunapp\.com)\/v1\/activity)(?:[\/?]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/caiyun-adblock.js?v=20261230b") with enable=${app_caiyun}, tag="彩云天气SVIP与横幅净化", timeout=10, requires_body=true
+request if ${url} ~= /^https?:\/\/(?:biz\.cyapi\.cn\/(?:operation\/(?:homefeatures|banners|cards)|campaigns)|starplucker\.cyapi\.cn\/v\d+\/(?:operation\/(?:homefeatures|banners|cards)|campaigns|config\/cypage|notification\/message_center))(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/caiyun-adblock.js?v=20261230c") with enable=${app_caiyun}, tag="彩云天气横幅弹窗0ms秒空", timeout=5
+response if ${url} ~= /^https?:\/\/(?:biz\.cyapi\.cn\/(?:api\/v\d+\/user_detail|(?:api\/)?v1\/vip_info|v2\/user|operation\/(?:homefeatures|banners|cards|feeds|features)|campaigns)|starplucker\.cyapi\.cn\/v\d+\/(?:operation\/(?:homefeatures|banners|cards|feeds|features)|campaigns|config\/cypage|notification\/message_center)|(?:wrapper\.cyapi\.cn|api\.caiyunapp\.com|cdn-w\.caiyunapp\.com)\/v1\/activity)(?:[\/?]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/caiyun-adblock.js?v=20261230c") with enable=${app_caiyun}, tag="彩云天气SVIP与横幅净化", timeout=10, requires_body=true
 response if ${url} ~= /^https:\/\/(biz)?api\.alipan\.com\/apps\/v\d\/users?\/home\/(news|widgets)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/vendor/AliYunDrive_remove_ads.js?v=20261230a") with enable=${app_alipan}, tag="移除阿里云盘广告", timeout=10, requires_body=true
 response if ${url} ~= /^https:\/\/member\.alipan\.com\/v1\/users\/onboard_list/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/vendor/AliYunDrive_remove_ads.js?v=20261230a") with enable=${app_alipan}, tag="移除阿里云盘广告", timeout=10, requires_body=true
 
 [MITM]
-hostname = biz.cyapi.cn, starplucker.cyapi.cn, wrapper.cyapi.cn, api.caiyunapp.com, cdn-w.caiyunapp.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, probe.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, ccsp-egmas.sf-express.com, ucmp.sf-express.com, ucmp-static.sf-express.com, consumer.fcbox.com, webchatapp.fcbox.com, dsp.fcbox.com, api.alipan.com, member.alipan.com, bizapi.alipan.com, apps.api.ke.com, jad-api.jin10.com, common-open-api.jin10.com, search-open-api.jin10.com, cdn.jin10.com, *.z3c.jin10.com, api-release.wuta-cam.com, v0-client-lz.rili.cn, client-lz.rili.cn, pc.suishenyun.net, api.gotokeep.com
+hostname = biz.cyapi.cn, starplucker.cyapi.cn, wrapper.cyapi.cn, api.caiyunapp.com, cdn-w.caiyunapp.com, emdcadvertise.eastmoney.com, emdcadvertisepj.eastmoney.com, swdlcdn.eastmoney.com, probe.eastmoney.com, config-service.seeyouyima.com, ad.seeyouyima.com, ccsp-egmas.sf-express.com, ucmp.sf-express.com, ucmp-static.sf-express.com, consumer.fcbox.com, webchatapp.fcbox.com, dsp.fcbox.com, api.alipan.com, member.alipan.com, bizapi.alipan.com, apps.api.ke.com, jad-api.jin10.com, common-open-api.jin10.com, search-open-api.jin10.com, cdn.jin10.com, *.z3c.jin10.com, api-release.wuta-cam.com, res-release.wuta-cam.com, v0-client-lz.rili.cn, client-lz.rili.cn, pc.suishenyun.net, api.gotokeep.com

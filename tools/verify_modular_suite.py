@@ -155,6 +155,9 @@ def main():
         assert "wxsnsdy" not in non_comment and "vweixinf" not in non_comment, f"WeChat Moments video false-positive domain forbidden in {b}"
         assert "DOMAIN-SUFFIX,wxs.qq.com" not in non_comment.replace(" ", ""), f"Broad wxs.qq.com block forbidden in {b}"
         assert "sis.jpush.io" not in non_comment, f"JPush SIS bootstrap block forbidden in {b}"
+        assert "paydns.wechatpay.cn" not in non_comment and "paydns.weixin.qq.com" not in non_comment, f"WeChat Pay HTTPDNS block forbidden in {b}"
+        assert "tthr.apple.com" not in non_comment and "tether.edge.apple" not in non_comment, f"Apple Personal Hotspot tethering block forbidden in {b}"
+        assert "im-x.jd.com" not in non_comment and "chat1.jd.com" not in non_comment, f"JD customer service live chat block forbidden in {b}"
 
         sec_ord = extract_sec_order(txt)
         expected_sec_ord = [c for c in canonical_secs if c in sec_ord]
@@ -220,6 +223,7 @@ def main():
 
         m = re.search(r"^hostname\s*=\s*(.+)$", txt, re.M)
         mitms = [h.strip() for h in m.group(1).split(",") if h.strip() and not h.strip().startswith("-")] if m else []
+        assert "cdn.wup.huya.com" not in mitms, f"[{b}] cdn.wup.huya.com forbidden in [MITM] (breaks :443 Tars/WUP live socket)!"
         for h in mitms:
             assert any(rule_covers_quic(r, h) for r in rules), f"[{b}] MITM host {h} lacks (PROTOCOL,QUIC),REJECT-NO-DROP!"
         total_mitm += len(mitms)
@@ -265,7 +269,11 @@ def main():
             assert proc.returncode == 0, f"JQ file runtime error in jq/{jq_b}: {proc.stderr}"
 
     # Validate all custom + vendored JS files with node --check & privacy/private-IP guards
-    js_files = sorted(glob.glob(os.path.join(REPO_AD, "scripts", "*.js")) + glob.glob(os.path.join(REPO_AD, "scripts", "vendor", "*.js")))
+    js_files = sorted(
+        glob.glob(os.path.join(REPO_AD, "scripts", "*.js"))
+        + glob.glob(os.path.join(REPO_AD, "scripts", "vendor", "*.js"))
+        + glob.glob(os.path.join(REPO_AD, "scripts", "weatherkit", "*.js"))
+    )
     for js_path in js_files:
         rel_js = os.path.relpath(js_path, REPO_AD)
         jtxt = open(js_path).read()

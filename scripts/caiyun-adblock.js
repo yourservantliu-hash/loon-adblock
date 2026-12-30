@@ -127,12 +127,17 @@
     ) {
       if (obj.result && typeof obj.result === "object") {
         obj.result.is_vip = 1;
+        obj.result.is_xy_vip = true;
+        obj.result.svip_given = 730;
         obj.result.svip_expired_at = EXPIRES_2099;
         obj.result.vip_expired_at = EXPIRES_2099;
+        obj.result.xy_svip_expire = EXPIRES_2099;
+        obj.result.xy_vip_expire = EXPIRES_2099;
         obj.result.svip_take_effect = 1;
         obj.result.vip_take_effect = 1;
         obj.result.vip_type = "s";
         if (obj.result.wt && typeof obj.result.wt === "object") {
+          obj.result.wt.svip_given = 730;
           obj.result.wt.svip_expired_at = EXPIRES_2099;
           obj.result.wt.vip_expired_at = EXPIRES_2099;
           if (obj.result.wt.vip && typeof obj.result.wt.vip === "object") {
@@ -148,11 +153,24 @@
 
     if (url.includes("user_detail") || (!url && obj.vip_info && typeof obj.vip_info === "object")) {
       if (obj.vip_info && typeof obj.vip_info === "object") {
+        obj.vip_info.show_upcoming_renewal = false;
         for (const k of ["svip", "vip"]) {
           if (obj.vip_info[k] && typeof obj.vip_info[k] === "object") {
             obj.vip_info[k].expires_time = String(EXPIRES_2099);
             obj.vip_info[k].is_auto_renewal = true;
           }
+        }
+      }
+      $done({ body: JSON.stringify(obj) });
+      return;
+    }
+
+    if (url.includes("/v1/vip_info") || (!url && (obj.svip || obj.vip) && "show_upcoming_renewal" in obj)) {
+      obj.show_upcoming_renewal = false;
+      for (const k of ["svip", "vip"]) {
+        if (obj[k] && typeof obj[k] === "object") {
+          obj[k].expires_time = String(EXPIRES_2099);
+          obj[k].is_auto_renewal = true;
         }
       }
       $done({ body: JSON.stringify(obj) });

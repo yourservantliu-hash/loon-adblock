@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/3c/8f/8b/3c8f8b3c-0491-0c9d-33a4-fb476f08668b/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.5
-#!date = 2026-12-30 12:18
+#!version = 2026.12.30.6
+#!date = 2026-12-30 12:42
 
 [Argument]
 app_weibo = switch,true,tag=微博,desc=去除开屏、信息流、评论区、详情页、超话及发现页广告
@@ -29,7 +29,15 @@ DOMAIN,httpdns.xiaohongshu.com,REJECT-NO-DROP
 DOMAIN,httpdns.rnote.com,REJECT-NO-DROP
 DOMAIN,httpdns.music.163.com,REJECT-NO-DROP
 DOMAIN,httpdns.n.netease.com,REJECT-NO-DROP
+DOMAIN,yyapp-httpdns.gslb.yy.com,REJECT-NO-DROP
+DOMAIN,union-httpdns.gslb.yy.com,REJECT-NO-DROP
+DOMAIN,httpdns-v6.gslb.yy.com,REJECT-NO-DROP
 DOMAIN,ads-i8.xhscdn.com,REJECT-NO-DROP
+DOMAIN,ads-img-qc.xhscdn.com,REJECT-NO-DROP
+DOMAIN,ads-video-al.xhscdn.com,REJECT-NO-DROP
+DOMAIN,ads-video-qc.xhscdn.com,REJECT-NO-DROP
+DOMAIN,t-ads.xiaohongshu.com,REJECT-NO-DROP
+DOMAIN,t-ads.rnote.com,REJECT-NO-DROP
 DOMAIN,apm-native.rnote.com,REJECT-NO-DROP
 DOMAIN,crash.rnote.com,REJECT-NO-DROP
 DOMAIN,business.msstatic.com,REJECT-NO-DROP
@@ -61,10 +69,15 @@ DOMAIN,ipv4.music.163.com,REJECT-NO-DROP
 DOMAIN,ipv6.music.163.com,REJECT-NO-DROP
 DOMAIN,aet.spotify.com,REJECT-NO-DROP
 DOMAIN,netapm.music.163.com,REJECT-NO-DROP
+DOMAIN,adimg.uve.weibo.com,REJECT-NO-DROP
+DOMAIN,adpinpai.video.weibocdn.com,REJECT-NO-DROP
+DOMAIN,zymo.mps.weibo.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,3dm.huya.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,v1d.szbdyd.com,REJECT-NO-DROP
 IP-CIDR,59.111.179.213/32,REJECT-NO-DROP,no-resolve
 DOMAIN-SUFFIX,biz.weibo.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,alitui.weibo.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,wax.weibo.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,samplicio.us,REJECT-NO-DROP
 
 [Rewrite]
@@ -94,6 +107,7 @@ request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.(?:xiaohon
 request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/www\.(?:xiaohongshu|rnote)\.com\/api\/marketing\/box\/trigger\?/i then reject_dict(200)
 request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/(?:v2\/guide\/user_banner|v3\/note\/guide)/i then reject_dict(200)
 request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/www\.(?:xiaohongshu|rnote)\.com\/api\/sns\/(?:v1\/ads\/resource|v2\/hey\/\w+\/hey_gallery)/i then reject_dict(200)
+request if ${app_xiaohongshu} == true && ${url} ~= /^https:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/note\/detailfeed\/preload\?/i then reject_dict(200)
 request if ${app_netease} == true && ${url} ~= /^http:\/\/\d+(?:\.\d+){3}(?::\d+)?\/x?e?api\/(ocpc\/)?ad\//i then reject_dict(200)
 request if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/x?eapi\/(?:delivery\/(batch-)?deliver|moment\/tab\/info\/|side-bar\/mini-program\/music-service\/account|yunbei\/account\/entrance\/)/i then reject_dict(200)
 request if ${app_netease} == true && ${url} ~= /^https?:\/\/interface\d?\.music\.163\.com\/x?eapi\/(?:community\/friends\/fans-group\/artist\/group\/|mine\/applet\/redpoint|music\/songshare\/text\/recommend\/|resniche\/position\/play\/new\/|resniche\/tspopup\/show|resource\/comments?\/musiciansaid\/|user\/sub\/artist)/i then reject_dict(200)

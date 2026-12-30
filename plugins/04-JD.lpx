@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c8/bd/b9/c8bdb98a-7a65-0296-8359-5bc479668328/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.5
-#!date = 2026-12-30 12:18
+#!version = 2026.12.30.6
+#!date = 2026-12-30 12:42
 
 [Host]
 *.jddebug.com = 127.0.0.1
@@ -29,6 +29,10 @@ DOMAIN,blackhole.m.jd.com,REJECT-NO-DROP
 DOMAIN,anti-sdk-report.m.jd.com,REJECT-NO-DROP
 DOMAIN,minilog.m.jd.com,REJECT-NO-DROP
 DOMAIN,jpushsc.m.jd.com,REJECT-NO-DROP
+DOMAIN,addata.jd.com,REJECT-NO-DROP
+DOMAIN,uranus.jd.com,REJECT-NO-DROP
+DOMAIN,wn.x.jd.com,REJECT-NO-DROP
+DOMAIN,orbit.jd.com,REJECT-NO-DROP
 IP-CIDR,101.124.19.122/32,REJECT-NO-DROP,no-resolve
 IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
 DOMAIN-SUFFIX,jddebug.com,REJECT-NO-DROP

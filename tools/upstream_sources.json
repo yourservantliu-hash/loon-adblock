@@ -124,16 +124,25 @@
     { "app": "顺丰速运", "target_plugin": "plugins/11-Life-Finance-Tools.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/SFExpress_remove_ads.lpx" },
     { "app": "丰巢", "target_plugin": "plugins/11-Life-Finance-Tools.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/FCBox_remove_ads.lpx" },
     { "app": "东方财富", "target_plugin": "plugins/11-Life-Finance-Tools.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/EastMoney_remove_ads.lpx" },
-    { "app": "Keep", "target_plugin": "plugins/11-Life-Finance-Tools.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/Keep_remove_ads.lpx" }
+    { "app": "Keep", "target_plugin": "plugins/11-Life-Finance-Tools.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/Keep_remove_ads.lpx" },
+    { "app": "微信小程序聚合 (墨鱼/fmz200)", "target_plugin": "plugins/01b-WeChat-Ecosystem.lpx", "url": "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Loon/plugin/WeChatMiniAds.plugin" },
+    { "app": "全局HTTPDNS聚合 (fmz200)", "target_plugin": "plugins/01-Pangle-AdSDK-Base.lpx", "url": "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Loon/plugin/Block_HTTPDNS.plugin" },
+    { "app": "虎牙直播 (奶思/fmz200)", "target_plugin": "plugins/10-Social-And-Media.lpx", "url": "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Loon/plugin/split/partC/HuyaLive.lpx" },
+    { "app": "小红书 (RuCu6/fmz200)", "target_plugin": "plugins/10-Social-And-Media.lpx", "url": "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Loon/plugin/split/partB/XiaoHongShu.lpx" },
+    { "app": "微博 (fmz200)", "target_plugin": "plugins/10-Social-And-Media.lpx", "url": "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Loon/plugin/split/partB/WeiBo.lpx" },
+    { "app": "盒马 (fmz200)", "target_plugin": "plugins/09-Ecommerce-Taobao-Goofish-PDD-Hema.lpx", "url": "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Loon/plugin/split/partB/Hema.lpx" },
+    { "app": "闲鱼 (fmz200)", "target_plugin": "plugins/09-Ecommerce-Taobao-Goofish-PDD-Hema.lpx", "url": "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Loon/plugin/split/partB/XianYu.lpx" },
+    { "app": "顺丰速运 (fmz200)", "target_plugin": "plugins/11-Life-Finance-Tools.lpx", "url": "https://raw.githubusercontent.com/fmz200/wool_scripts/main/Loon/plugin/split/partC/ShunFengSuYun.lpx" },
+    { "app": "秋风广告规则 (Repcz/AWAvenue)", "target_plugin": "plugins/01-Pangle-AdSDK-Base.lpx", "url": "https://raw.githubusercontent.com/Repcz/Tool/X/Loon/Rules/Ads_AWAvenue.list" }
   ],
   "github_guru_repos": [
-    { "name": "Repcz/Tool (Loon/Surge 模块化去广告每日更新库)", "api": "https://api.github.com/repos/Repcz/Tool/commits?per_page=5" },
-    { "name": "fmz200/wool_scripts (墨鱼/RuCu6/大厂去广告聚合主库)", "api": "https://api.github.com/repos/fmz200/wool_scripts/commits?per_page=5" },
-    { "name": "NSRingo/WeatherKit (VirgilClyne 苹果天气增强)", "api": "https://api.github.com/repos/NSRingo/WeatherKit/commits?per_page=5" },
-    { "name": "Loyalsoldier/surge-rules (GFW/CNCIDR 每日构建源)", "api": "https://api.github.com/repos/Loyalsoldier/surge-rules/commits?per_page=5" },
-    { "name": "your98k/Rule-Hub (Spotify Protobuf/Loon规则)", "api": "https://api.github.com/repos/your98k/Rule-Hub/commits?per_page=5" },
-    { "name": "Cats-Team/AdRules (国内广告域名/HTTPDNS上游)", "api": "https://api.github.com/repos/Cats-Team/AdRules/commits?per_page=5" },
-    { "name": "luestr/ProxyResource (可莉 Loon 插件与脚本源)", "api": "https://api.github.com/repos/luestr/ProxyResource/commits?per_page=5" },
-    { "name": "blackmatrix7/ios_rule_script (分流与去广告规则总库)", "api": "https://api.github.com/repos/blackmatrix7/ios_rule_script/commits?per_page=5" }
+    { "name": "Repcz/Tool (Loon/Surge 模块化去广告每日更新库)", "repo": "Repcz/Tool", "branch": "X", "api": "https://api.github.com/repos/Repcz/Tool/commits?per_page=5" },
+    { "name": "fmz200/wool_scripts (墨鱼/RuCu6/大厂去广告聚合主库)", "repo": "fmz200/wool_scripts", "branch": "main", "api": "https://api.github.com/repos/fmz200/wool_scripts/commits?per_page=5" },
+    { "name": "NSRingo/WeatherKit (VirgilClyne 苹果天气增强)", "repo": "NSRingo/WeatherKit", "branch": "main", "api": "https://api.github.com/repos/NSRingo/WeatherKit/commits?per_page=5" },
+    { "name": "Loyalsoldier/surge-rules (GFW/CNCIDR 每日构建源)", "repo": "Loyalsoldier/surge-rules", "branch": "release", "api": "https://api.github.com/repos/Loyalsoldier/surge-rules/commits?per_page=5" },
+    { "name": "your98k/Rule-Hub (Spotify Protobuf/Loon规则)", "repo": "your98k/Rule-Hub", "branch": "main", "api": "https://api.github.com/repos/your98k/Rule-Hub/commits?per_page=5" },
+    { "name": "Cats-Team/AdRules (国内广告域名/HTTPDNS上游)", "repo": "Cats-Team/AdRules", "branch": "main", "api": "https://api.github.com/repos/Cats-Team/AdRules/commits?per_page=5" },
+    { "name": "luestr/ProxyResource (可莉 Loon 插件与脚本源)", "repo": "luestr/ProxyResource", "branch": "main", "api": "https://api.github.com/repos/luestr/ProxyResource/commits?per_page=5" },
+    { "name": "blackmatrix7/ios_rule_script (分流与去广告规则总库)", "repo": "blackmatrix7/ios_rule_script", "branch": "master", "api": "https://api.github.com/repos/blackmatrix7/ios_rule_script/commits?per_page=5" }
   ]
 }

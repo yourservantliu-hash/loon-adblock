@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/13/b6/64/13b664fa-1df4-1a5c-c137-5cfdabd647dc/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.5
-#!date = 2026-12-30 12:18
+#!version = 2026.12.30.6
+#!date = 2026-12-30 12:42
 
 [Host]
 1rtb.net = 127.0.0.1
@@ -98,6 +98,7 @@ DOMAIN,httpdns-api.aliyuncs.com,REJECT-NO-DROP
 DOMAIN,httpdns-sc.aliyuncs.com,REJECT-NO-DROP
 DOMAIN,httpdns.alicdn.com,REJECT-NO-DROP
 DOMAIN,dig.bdurl.net,REJECT-NO-DROP
+DOMAIN,dig.zjurl.cn,REJECT-NO-DROP
 DOMAIN,httpdns.volcengineapi.com,REJECT-NO-DROP
 DOMAIN,httpdns.baidubce.com,REJECT-NO-DROP
 DOMAIN,httpdns.baidu.com,REJECT-NO-DROP
@@ -162,6 +163,16 @@ DOMAIN,smartop-sdk.jiguang.cn,REJECT-NO-DROP
 DOMAIN,junion.jiguang.cn,REJECT-NO-DROP
 DOMAIN,logs.yiworld.com,REJECT-NO-DROP
 DOMAIN,sealine.youku.com,REJECT-NO-DROP
+DOMAIN,ykad-gateway.youku.com,REJECT-NO-DROP
+DOMAIN,hc-ssp.sm.cn,REJECT-NO-DROP
+DOMAIN,tunion-api.m.taobao.com,REJECT-NO-DROP
+DOMAIN,simba.m.taobao.com,REJECT-NO-DROP
+DOMAIN,audid-api.taobao.com,REJECT-NO-DROP
+DOMAIN,cpro.baidustatic.com,REJECT-NO-DROP
+DOMAIN,pos.baidu.com,REJECT-NO-DROP
+DOMAIN,cbjs.baidu.com,REJECT-NO-DROP
+DOMAIN,eclick.baidu.com,REJECT-NO-DROP
+DOMAIN,nsclick.baidu.com,REJECT-NO-DROP
 DOMAIN,a.rdt.tfogc.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT-NO-DROP
 IP-CIDR,106.75.39.16/30,REJECT-NO-DROP,no-resolve
@@ -191,10 +202,32 @@ DOMAIN-SUFFIX,sigmob.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,anythinktech.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,tradplusad.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,adscope.com.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,ad-scope.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,ad-scope.com.cn,REJECT-NO-DROP
 DOMAIN-SUFFIX,beizi.biz,REJECT-NO-DROP
 DOMAIN-SUFFIX,rayjump.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,mintegral.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,mobvista.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,aiclk.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,hubcloud.com.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,fancyapi.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,shenshiads.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,richmob.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,adcanvas.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,adintl.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,simba.taobao.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,applovin.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,applvn.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,unityads.unity3d.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,vungle.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,liftoff.io,REJECT-NO-DROP
+DOMAIN-SUFFIX,liftoff-creatives.io,REJECT-NO-DROP
+DOMAIN-SUFFIX,chinaliftoff.io,REJECT-NO-DROP
+DOMAIN-SUFFIX,chinaliftoff-creatives.io,REJECT-NO-DROP
+DOMAIN-SUFFIX,inmobi.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,inmobicdn.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,adcolony.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,tapjoyads.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,ad.gameley.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,xlqeai.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,lingjuad.com,REJECT-NO-DROP

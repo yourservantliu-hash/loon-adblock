@@ -10,7 +10,7 @@ Features:
    ByteDance/Telecom SPKI-pinned MITM, Cainiao parcel gateway MITM, private LAN IP hijacks, and headerless MTOP mocks).
 3. Persists SHA-256 baseline state in tools/.upstream_state.json and writes an actionable Markdown diff report.
 """
-import argparse, concurrent.futures, datetime, glob, hashlib, json, os, re, urllib.request
+import argparse, concurrent.futures, datetime, glob, hashlib, html, json, os, re, subprocess, urllib.request
 
 REPO_AD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES_FILE = os.path.join(REPO_AD, "tools", "upstream_sources.json")
@@ -20,14 +20,17 @@ UA = "Loon/932 CFNetwork/3826.500.111.2.2 Darwin/24.4.0"
 
 REDLINE_FORBIDDEN_PATTERNS = [
     (r"REJECT-DROP", "Red Line #5: REJECT-DROP causes 300s socket hang & SQLite retry storm"),
-    (r"wxsnsdy|vweixinf|DOMAIN-SUFFIX,\s*wxs\.qq\.com|paydns\.weixin\.qq\.com", "WeChat Moments video / chat image / WeChat Pay collateral"),
+    (r"wxsnsdy|vweixinf|DOMAIN-SUFFIX,\s*wxs\.qq\.com|paydns\.(?:weixin\.qq\.com|wechatpay\.cn)|safebrowsing\.urlsec\.qq\.com", "WeChat Moments video / chat image / WeChat Pay / URL safety collateral"),
     (r"shark-[a-z0-9.*-]*\.meituan\.com.*REJECT", "Red Line #8: Blocks Meituan Bike QR unlock Shark TCP"),
-    (r"(?:caps-mtop|gguser-mtop|cnt-app-uic-mtop)\.cainiao\.com", "Red Line #8: Breaks Cainiao parcel list sync"),
+    (r"(?:caps-mtop|gguser-mtop|cnt-app-uic-mtop)\.cainiao\.com|cncommunity\.my\.station\.query", "Red Line #8: Breaks Cainiao parcel list / station sync"),
     (r"appgoad[a-z0-9.*-]*\.189\.cn", "Telecom hardware SPKI SSL Pinning (must stay out of MITM)"),
-    (r"(?:tnc\d*-(?:aliec|bjlgy)|dcarapi\.com|snssdk\.com)", "ByteDance SPKI SSL Pinning / Cronet retry trap"),
+    (r"(?:tnc\d*-(?:aliec|bjlgy)|dcarapi\.com|snssdk\.com|mon\.zijieapi\.com|ad\.zijieapi\.com)", "ByteDance SPKI SSL Pinning / Cronet retry trap"),
     (r"sis\.jpush\.io", "JPush SIS push notification bootstrap collateral"),
+    (r"(?:im-x|chat1|mapi\.m|kepler)\.jd\.com", "JD customer service live chat / mobile gateway collateral"),
+    (r"tthr\.apple\.com|tether\.edge\.apple", "iOS Personal Hotspot tethering entitlement collateral"),
+    (r"getTopFolders", "Alibaba Cloud Drive pinned top folders collateral"),
     (r"http://(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)", "Upstream author private LAN IP leak"),
-    (r"apple-relay\.[a-z0-9.-]+.*QUIC.*REJECT", "Red Line #3: Breaks Apple Intelligence MASQUE QUIC"),
+    (r"apple-relay\.[a-z0-9.-]+.*QUIC.*REJECT|IP-ASN,\s*(?:714|6185).*QUIC", "Red Line #3: Breaks Apple Intelligence MASQUE QUIC"),
 ]
 
 def check_redline(line):
@@ -66,9 +69,54 @@ def collect_existing_tokens():
                 existing_domains.add(d)
     return existing_domains, existing_lines
 
+def fetch_repo_head(meta):
+    """Fetch latest commit via GitHub Atom feed (zero REST API 60/hr rate limit), falling back to git ls-remote."""
+    repo = meta.get("repo", "")
+    branch = meta.get("branch", "main")
+    if repo:
+        atom_url = f"https://github.com/{repo}/commits/{branch}.atom"
+        res = fetch_url(atom_url, False)
+        if res["ok"]:
+            m_entry = re.search(r"<entry>(.*?)</entry>", res["body"], re.S)
+            if m_entry:
+                ent = m_entry.group(1)
+                m_sha = re.search(r"Commit/([0-9a-f]{7,40})", ent)
+                m_upd = re.search(r"<updated>([^<]+)</updated>", ent)
+                m_tit = re.search(r"<title>\s*(.*?)\s*</title>", ent, re.S)
+                if m_sha:
+                    title = html.unescape(m_tit.group(1)).splitlines()[0].strip()[:80] if m_tit else ""
+                    date_s = m_upd.group(1)[:10] if m_upd else ""
+                    return {"ok": True, "sha": m_sha.group(1)[:7], "date": date_s, "msg": title}
+        try:
+            proc = subprocess.run(
+                ["git", "ls-remote", f"https://github.com/{repo}.git", f"refs/heads/{branch}"],
+                text=True, capture_output=True, timeout=12
+            )
+            if proc.returncode == 0 and proc.stdout.strip():
+                sha = proc.stdout.strip().split()[0][:7]
+                return {"ok": True, "sha": sha, "date": datetime.date.today().isoformat(), "msg": f"HEAD@{branch} (git ls-remote)"}
+        except Exception:
+            pass
+    api_res = fetch_url(meta["api"], True)
+    if api_res["ok"]:
+        try:
+            commits = json.loads(api_res["body"])
+            if isinstance(commits, list) and commits:
+                top = commits[0]
+                return {
+                    "ok": True,
+                    "sha": top.get("sha", "")[:7],
+                    "date": top.get("commit", {}).get("committer", {}).get("date", "")[:10],
+                    "msg": top.get("commit", {}).get("message", "").splitlines()[0][:80],
+                }
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+    return {"ok": False, "error": api_res.get("error", "unreachable")}
+
 def parse_lpx_candidates(body):
     sec = ""
     rules, rewrites, mitms = [], [], []
+    is_plain_list = "[Rule]" not in body and "[Rewrite]" not in body and "[MITM]" not in body
     for raw in body.splitlines():
         s = raw.strip()
         if s.startswith("[") and s.endswith("]"):
@@ -76,8 +124,14 @@ def parse_lpx_candidates(body):
             continue
         if not s or s.startswith("#"):
             continue
-        if sec == "[Rule]":
-            rules.append(s)
+        if is_plain_list and s.startswith(("DOMAIN,", "DOMAIN-SUFFIX,", "DOMAIN-KEYWORD,", "IP-CIDR,", "IP-CIDR6,")):
+            parts = [p.strip() for p in s.split(",")]
+            rules.append(f"{parts[0]},{parts[1]},REJECT-NO-DROP" if len(parts) == 2 else s)
+        elif sec in ("[Rule]", "[URL Rewrite]"):
+            if sec == "[Rule]":
+                rules.append(s)
+            else:
+                rewrites.append(s)
         elif sec == "[Rewrite]":
             rewrites.append(s)
         elif sec == "[MITM]" and s.startswith("hostname"):
@@ -102,7 +156,7 @@ def main():
         for item in cfg["guru_plugins"]:
             tasks[("plugin", item["url"])] = (item, ex.submit(fetch_url, item["url"], False))
         for item in cfg["github_guru_repos"]:
-            tasks[("repo", item["name"])] = (item, ex.submit(fetch_url, item["api"], True))
+            tasks[("repo", item["name"])] = (item, ex.submit(fetch_repo_head, item))
 
     asset_changes, asset_ok = [], 0
     plugin_findings, plugin_ok = [], 0
@@ -131,6 +185,13 @@ def main():
             changed_flag = (old_sha is not None and old_sha != sha)
             rules, rws, mitms = parse_lpx_candidates(res["body"])
             new_safe_rules = []
+            for h in mitms:
+                if "cdn.wup.huya.com" in h.lower():
+                    blocked_redlines.append((meta["app"], f"[MITM] hostname = {h}", "Red Line: Breaks Huya :443 binary Tars/WUP live stream socket"))
+            for rw in rws:
+                rl = check_redline(rw)
+                if rl:
+                    blocked_redlines.append((meta["app"], rw[:100], rl))
             for r in rules:
                 if "REJECT" not in r.upper():
                     continue
@@ -155,21 +216,15 @@ def main():
                 })
         elif kind == "repo":
             if not res["ok"]:
-                repo_summaries.append((meta["name"], "API 暂不可达或限流", "", ""))
+                repo_summaries.append((meta["name"], "暂不可达", "", res.get("error", "")[:60]))
                 continue
-            try:
-                commits = json.loads(res["body"])
-                if isinstance(commits, list) and commits:
-                    top = commits[0]
-                    c_sha = top.get("sha", "")[:7]
-                    c_date = top.get("commit", {}).get("committer", {}).get("date", "")[:10]
-                    c_msg = top.get("commit", {}).get("message", "").splitlines()[0][:80]
-                    old_c = prev_state.get("repos", {}).get(key)
-                    is_new = "🆕 " if (old_c and old_c != c_sha) else ""
-                    next_state["repos"][key] = c_sha
-                    repo_summaries.append((meta["name"], f"{is_new}`{c_sha}`", c_date, c_msg))
-            except Exception as e:
-                repo_summaries.append((meta["name"], f"解析异常: {e}", "", ""))
+            c_sha = res["sha"]
+            c_date = res["date"]
+            c_msg = res["msg"]
+            old_c = prev_state.get("repos", {}).get(key)
+            is_new = "🆕 " if (old_c and old_c != c_sha) else ""
+            next_state["repos"][key] = c_sha
+            repo_summaries.append((meta["name"], f"{is_new}`{c_sha}`", c_date, c_msg))
 
     if args.update_state or not os.path.exists(STATE_FILE):
         json.dump(next_state, open(STATE_FILE, "w"), ensure_ascii=False, indent=2)
