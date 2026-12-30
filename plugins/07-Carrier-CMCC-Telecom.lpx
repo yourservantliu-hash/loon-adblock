@@ -1,11 +1,11 @@
 #!name = 中国移动与中国电信
-#!desc = 【运营商全栈开关】采用本地 119.29.29.29 智能多节点容灾解析（彻底根除单固定 IP 高峰期 502/429 导致的 15s 白屏卡顿），净化移动开屏/弹窗/底栏「领话费」红标与 AES 密文推广，阻断电信启动热更开屏(appupdates/appgoad*免证书钉扎重试)并拦截星播客 4.5MB 直播浮窗与数字人挂件。
+#!desc = 【运营商全栈开关】采用本地多 DNS 智能容灾解析（彻底根除单固定 IP 高峰期 502 与 H2->HTTP/1.1 突发并发触发 OpenResty 429/15s 限流白屏），0ms 本地短路移动启动期 12 路冗余埋点/挽留/Toast/预加载请求，净化开屏/弹窗/底栏「领话费」红标与 AES 密文推广，阻断电信启动热更开屏并拦截星播客 4.5MB 直播浮窗与数字人挂件。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/a9/fe/f0/a9fef059-ed0e-f7af-9b88-d91e6011c45d/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.1
-#!date = 2026-12-30 09:20
+#!version = 2026.12.30.2
+#!date = 2026-12-30 10:00
 
 [Argument]
 app_cmcc = switch,true,tag=中国移动（10086）,desc=去除开屏广告、掉落广告、弹窗悬浮球、首页底栏推广及 139 广告接口
@@ -17,11 +17,6 @@ jiguang.coc.10086.cn = 127.0.0.1
 apm.app.coc.10086.cn = 127.0.0.1
 apm.clientaccess.10086.cn = 127.0.0.1
 dc.cmicapm.com = 127.0.0.1
-client.app.coc.10086.cn = server:119.29.29.29
-h.app.coc.10086.cn = server:119.29.29.29
-clientaccess.10086.cn = server:119.29.29.29
-app.10086.cn = server:119.29.29.29
-touch.10086.cn = server:119.29.29.29
 
 [Rule]
 AND,((DOMAIN-KEYWORD,appkefu),(DOMAIN-SUFFIX,189.cn),(PROTOCOL,QUIC)),REJECT-NO-DROP
@@ -73,8 +68,8 @@ DOMAIN,da.mmarket.com,REJECT-NO-DROP
 DOMAIN,senlog.cmpassport.com,REJECT-NO-DROP
 
 [Rewrite]
-request if ${app_cmcc} == true && ${url} ~= /^https?:\/\/(?:client\.app\.coc|app)\.10086\.cn\/biz-orange\/DN\/(?:init\/startInit|explorePage\/getAdverList|emotionMarket)(?:\/|\?|$)/i then reject_dict(200)
-request if ${app_cmcc} == true && ${url} ~= /^https?:\/\/(?:client\.app\.coc|app)\.10086\.cn\/biz-orange\/(?:DN\/(?:dropsAdverService\/getDropsAdverNew|homepagePopup\/getSortInfo|toast\/getToastRule)|DH\/toast\/august\/getToast|DA\/liveSuspension\/getPageCode)(?:\/|\?|$)/i then reject_dict(200)
+request if ${app_cmcc} == true && ${url} ~= /^https?:\/\/(?:client\.app\.coc|app)\.10086\.cn\/biz-orange\/DN\/(?:init\/startInit|explorePage\/getAdverList|emotionMarket|careVersion\/filialPietyCard|detainment\/august\/getPages|dataReport\/getSwitchSetupInformation|webCache\/cacheCleanUp)(?:\/|\?|$)/i then reject_dict(200)
+request if ${app_cmcc} == true && ${url} ~= /^https?:\/\/(?:client\.app\.coc|app)\.10086\.cn\/(?:biz-orange\/(?:DN\/(?:dropsAdverService\/getDropsAdverNew|homepagePopup\/getSortInfo|toast\/getToastRule)|DH\/toast\/august\/(?:getToast|getPages)|DA\/(?:liveSuspension\/getPageCode|shortcut\/getTouchList)|MPCA\/account\/getAppletPreloadInfo|UN\/message\/pushMessage|SHS\/unifiedSearch\/secondMonitorControl)|cache_server\/api\/cache\/encrypt\/reportV2)(?:\/|\?|$)/i then reject_dict(200)
 request if ${app_189} == true && ${url} ~= /^https?:\/\/(?:zt-app\.go189\.cn(?::\d+)?\/zt-app\/welcome|cloud\.189\.cn(?::\d+)?\/include\/splash)\/.*\.(?:mp4|mov|m4v|webm|m3u8)(?:[?#]|$)/i then reject_video(200)
 request if ${app_189} == true && ${url} ~= /^https?:\/\/(?:zt-app\.go189\.cn(?::\d+)?\/zt-app\/welcome|cloud\.189\.cn(?::\d+)?\/include\/splash)\/(?:.*Animation|.*\.(?:gif|png|jpe?g|webp|bmp|svg|avif|zip)(?:[?#]|$))/i then reject_img(200)
 request if ${app_189} == true && ${url} ~= /^http:\/\/14\.215\.122\.17:8092\/mssapi\//i then reject_dict(200)

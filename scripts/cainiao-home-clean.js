@@ -72,15 +72,90 @@
   captureSelfUidLocally();
 
   const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
+  const reqHeaders =
+    typeof $request !== "undefined" && $request && $request.headers && typeof $request.headers === "object"
+      ? $request.headers
+      : {};
+
+  function getReqHeaderCI(targetLower) {
+    for (const hk of Object.keys(reqHeaders)) {
+      if (hk.toLowerCase() === targetLower && reqHeaders[hk] != null) {
+        return String(reqHeaders[hk]).trim();
+      }
+    }
+    return "";
+  }
+
+  function makeForbidSplashItem(pitKey) {
+    return {
+      id: "69791",
+      pitId: String(pitKey || "553"),
+      materialContentMapper: {
+        adxContentTag: "invalid_preloaded_ads",
+        forbidSplashAdInfo: {
+          reason: null,
+          forbid: "true",
+          class: "com.cainiao.adx.api.domain.response.ForbidSplashAdInfo",
+        },
+      },
+    };
+  }
+
+  function makeBiddingOffSlots() {
+    return {
+      "1789": [{ pitId: "1789", materialContentMapper: { biddingSwitch: "false" } }],
+      "1802": [{ pitId: "1802", materialContentMapper: { isForbid: "true" } }],
+      "2643": [{ pitId: "2643", materialContentMapper: { clientBiddingEnabled: "false" } }],
+    };
+  }
+
+  function makeSplashAndBiddingControlMap() {
+    return Object.assign(
+      {
+        "553": [makeForbidSplashItem("553")],
+        "555": [makeForbidSplashItem("555")],
+      },
+      makeBiddingOffSlots()
+    );
+  }
 
   const DIRECT_MOCK_EMPTY_RE =
     /\/(?:gw|h5)\/(?:mtop\.com\.cainiao\.(?:cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent)|mtop\.cnactivitycenter\.feedsactivity\.queryexpandprogress|mtop\.cainiao\.(?:nbmensa\.research\.researchservice\.(?:acquire|event|close)|nbopen\.miniapp\.recommend\.cpc|nbpresentation\.tabbar\.marketing\.get|app\.home\.tabbar\.marketing\.get|nbpushcenter\.package\.homepage\.pop|tdbuyer\.(?:user\.vip88\.guide\.material\.get|agent\.activity\.title\.config)|school\.homedelivery\.app\.home\.entry\.bubble))/i;
 
-  // 请求阶段（0ms 本地短路 + 完整 MTOP x-retcode: SUCCESS 协议头）：
-  // 修复 Loon C 引擎 response.body.mock 抢占 [Script] 且缺失 x-retcode: SUCCESS 响应头导致 MTOPSDK 拒收 553 禁播指令与 1789/1802/2643 竞价关闭指令的严重回归！
+  // 请求阶段（0ms 本地短路 + 完整 MTOP x-retcode: SUCCESS 协议头 + 无 x-bin-length 长度冲突）：
+  // 兼容 >2KB 超长 CAID URL 导致 Loon $request.url === "" 的场景（直接从 nbnetflow-scene / nbnetflow-pit 请求头识别 mshow / show）
   if (typeof $response === "undefined") {
+    const hdrSceneRaw = getReqHeaderCI("nbnetflow-scene");
+    let reqScene = hdrSceneRaw ? hdrSceneRaw.split("#")[0] : "";
+    if (!reqScene && url.includes("data=")) {
+      try {
+        const ms = url.match(/[?&]data=([^&]+)/);
+        if (ms && ms[1]) {
+          const parsedData = JSON.parse(decodeURIComponent(ms[1]));
+          if (parsedData && parsedData.scene != null) reqScene = String(parsedData.scene).trim();
+        }
+      } catch (_) {}
+    }
+    if (!reqScene && typeof $request !== "undefined" && $request && typeof $request.body === "string" && $request.body) {
+      try {
+        const mb = $request.body.match(/(?:^|&)data=([^&]+)/);
+        const rawBodyJson = mb && mb[1] ? decodeURIComponent(mb[1].replace(/\+/g, "%20")) : $request.body.trim();
+        if (rawBodyJson.startsWith("{")) {
+          const parsedBody = JSON.parse(rawBodyJson);
+          if (parsedBody && parsedBody.scene != null) reqScene = String(parsedBody.scene).trim();
+        }
+      } catch (_) {}
+    }
+
+    const isMshowReq =
+      /\/(?:gw|h5)\/mtop\.cainiao\.guoguo\.nbnetflow\.ads\.mshow/i.test(url) || Boolean(reqScene);
     const apiMatch = url.match(/\/(?:gw|h5)\/(mtop\.[a-z0-9._]+)\//i);
-    const apiName = apiMatch && apiMatch[1] ? apiMatch[1] : "mtop.cainiao.guoguo.nbnetflow.ads.show.cn";
+    const apiName =
+      apiMatch && apiMatch[1]
+        ? apiMatch[1]
+        : isMshowReq
+          ? "mtop.cainiao.guoguo.nbnetflow.ads.mshow.cn"
+          : "mtop.cainiao.guoguo.nbnetflow.ads.show.cn";
 
     function replyMtopData(dataObj) {
       $done({
@@ -103,6 +178,22 @@
 
     function replyMockResult(resultArr) {
       replyMtopData({ result: resultArr });
+    }
+
+    // 0. nbnetflow.ads.mshow（标准版 + CAMPUS 校园版）：
+    // - scene=50 为冷/热启动开屏 S2S 竞价总入口：0ms 本地主动下发 553+555 invalid_preloaded_ads 清除磁盘预加载开屏缓存并强制 forbid="true"，同时下发 1789/1802/2643 关闭客户端五家 RTB 竞价 SDK！
+    // - scene=88888909 / 88888916 为首页及校园版首页 74KB/21KB 营销资源池：0ms 本地秒回竞价关闭槽位（绝不影响“我的/设置”页 1329/1287 功能菜单场景）！
+    if (isMshowReq) {
+      if (reqScene === "50") {
+        replyMtopData(makeSplashAndBiddingControlMap());
+        return;
+      }
+      if (reqScene === "88888909" || reqScene === "88888916") {
+        replyMtopData(makeBiddingOffSlots());
+        return;
+      }
+      $done({});
+      return;
     }
 
     // 1. 独立广告索引、飞猪/穿山甲兜底、淘客 CPS 浮层、搜索热词推广、曝光回执与纯营销弹窗接口：0ms 返回带 x-retcode: SUCCESS 的标准 MTOP 空成功包
@@ -136,9 +227,7 @@
     }
 
     // 2. nbnetflow.ads.show（含 .login / .cn）：解析坑位 ID
-    const hdrs = (typeof $request !== "undefined" && $request && $request.headers && typeof $request.headers === "object")
-      ? $request.headers
-      : {};
+    const hdrs = reqHeaders;
     let reqPit = "";
     let isMultiPit = false;
 
@@ -458,6 +547,11 @@
   function handleNbnetflowAds() {
     if (routeKey.includes("nbnetflow.ads.index")) {
       obj.data = { result: [] };
+      return true;
+    }
+    const respScene = getReqHeaderCI("nbnetflow-scene").split("#")[0];
+    if (respScene === "50" || /[?&]data=[^&]*%22scene%22%3A%2250%22/i.test(url)) {
+      obj.data = makeSplashAndBiddingControlMap();
       return true;
     }
     if (!obj.data || typeof obj.data !== "object") return false;
@@ -811,7 +905,21 @@
       modified = handleLegacyEndpoints();
     }
     if (modified) {
-      $done({ body: JSON.stringify(obj) });
+      const outBody = JSON.stringify(obj);
+      const rawRespHdrs = ($response && $response.headers && typeof $response.headers === "object") ? $response.headers : null;
+      if (rawRespHdrs) {
+        const cleanHeaders = {};
+        for (const hk of Object.keys(rawRespHdrs)) {
+          const lk = hk.toLowerCase();
+          if (lk === "x-bin-length" || lk === "content-length" || lk === "content-md5" || lk === "x-content-md5") {
+            continue;
+          }
+          cleanHeaders[hk] = rawRespHdrs[hk];
+        }
+        $done({ headers: cleanHeaders, body: outBody });
+      } else {
+        $done({ body: outBody });
+      }
       return;
     }
   } catch (_) {}

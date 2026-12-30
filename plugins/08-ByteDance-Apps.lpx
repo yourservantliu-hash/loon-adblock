@@ -4,11 +4,11 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/b9/88/54/b98854d0-5cfb-2220-77a1-fb5dc9335f61/AppIcon-News-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.1
-#!date = 2026-12-30 09:20
+#!version = 2026.12.30.2
+#!date = 2026-12-30 10:00
 
 [Argument]
-app_toutiao = switch,true,tag=今日头条,desc=过滤推荐流与短视频硬广/商城带货软广、彻底清除「图标+发视频赢奖励/标记一个地址/优惠团购/音乐链接/剪映/拍同款/发文有奖」全部悬浮锚点与激励栏、文章评论区贴片广告及大促挂件
+app_toutiao = switch,true,tag=今日头条,desc=过滤推荐流与短视频硬广/商城带货软广、禁用「我们非常重视您的意见/五星好评」应用市场评分弹窗、彻底清除「图标+发视频赢奖励/标记一个地址/优惠团购/音乐链接/剪映/拍同款/发文有奖」全部悬浮锚点与激励栏并完整保留推荐流「小视频」横滑列表
 app_hongguo = switch,true,tag=红果短剧 / 番茄系,desc=去除推荐流穿插抖音直播推广卡片、消除穿山甲 ads-normal 205ms 代理重试风暴与 300s 挂死连接池阻塞，零误伤漫剧/真人剧播放
 app_dongchedi = switch,true,tag=懂车帝,desc=拦截巨量引擎投放(OceanEngine)、v*-dcar-ad.dcarvod.com 视频开屏广告、营销活动挂件与开屏打包图床(dcar-activity/pack/ad)及秒针/CTR品牌曝光监测（主站启用SPKI证书钉扎免MITM保选车/3D看车零断网）
 app_soda = switch,true,tag=汽水音乐,desc=去除开屏、v2 激励广告/会员弹窗、视频流推荐及抖音看过悬浮窗
@@ -46,8 +46,9 @@ response if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:
 response if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/taman\/resources\//i then response.body.mock("text", "{\"base_resp\":{\"status_code\":0,\"status_message\":\"\"},\"files\":[],\"slots\":{}}", 200)
 response if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/banner_api\/infos\/v\d+\//i then response.body.mock("text", "{\"code\":0,\"data\":[]}", 200)
 response if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/api\/mall\/bff\/top_tab(?:\?|$)/i then response.body.mock("text", "{\"top_tab_list\":[],\"status_code\":0,\"status_message\":\"success\"}", 200)
-request if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/(?:api\/(?:banner\/refresh\/v\d+|bubble\/v\d+\/(?:get_bubble|report_bubble))\/|ugc\/bubble\/)/i then reject_dict(200)
+request if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/(?:api\/(?:banner\/refresh\/v\d+|bubble\/v\d+\/(?:get_bubble|report_bubble))\/|ugc\/bubble\/|(?:api\/)?(?:market_feedback|praise_guide|app_store_star|rate_guide)(?:\/|\?|$))/i then reject_dict(200)
 request if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/luckycat\//i then reject_dict(200)
+response if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/service\/settings\/v\d+\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data?.settings?|type)=="object" then .data.settings |= ((if has("market_feedback_dialog_config") then .market_feedback_dialog_config = (if (.market_feedback_dialog_config|type)=="string" then "{\"market_feedback_dialog_enable\":0,\"enable\":0}" else {"market_feedback_dialog_enable":0,"enable":0} end) else . end) | (if has("tt_app_store_star_config") then .tt_app_store_star_config = {} else . end) | (if has("tt_media_dialog_config") then .tt_media_dialog_config = (if (.tt_media_dialog_config|type)=="string" then "{\"enable\":0}" else {"enable":0} end) else . end) | (if (.tt_push_permission_guide_dialog?|type)=="object" then .tt_push_permission_guide_dialog.enable = false else . end)) else . end) // $orig) catch $orig) end`)
 response if ${app_soda} == true && ${url} ~= /^https:\/\/tnc\d-alisc1\.zijieapi\.com\/get_domains\/v\d+\/\?(?:[^#]*&)?(?:aid=8478|app_name=luna)(?:&|$)/i && ${response.status} == 200 then response.json.replace(["data.opaque_data_enabled", "data.ttnet_http_dns_enabled", "data.ttnet_quic_enabled", "data.ttnet_tt_http_dns"], [0, 0, 0, 0])
 response if ${app_soda} == true && ${url} ~= /^https:\/\/tnc\d-alisc1\.zijieapi\.com\/get_domains\/v\d+\/\?(?:[^#]*&)?(?:aid=8478|app_name=luna)(?:&|$)/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data.ttnet_dispatch_actions? | type) == "array" then .data.ttnet_dispatch_actions |= map(select(.action != "dispatch" and .action != "tc")) else . end) // $orig) catch $orig) end`)
 request if ${app_soda} == true && ${url} ~= /^https?:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/(ads|advert)\//i then reject_dict(200)
@@ -63,7 +64,7 @@ response if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\
 response if ${app_soda} == true && ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/more-panel\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.blocks |= map(select(.type != "related_video"))) // $orig) catch $orig) end`)
 
 [Script]
-response if ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/(?!(?:passport|service\/settings|ies\/speed|cloudpush|client_impr|bcs\/notice|location\/info|api\/ad|taman\/resources|banner_api|api\/mall\/bff\/top_tab|api\/banner\/refresh|api\/bubble|ugc\/bubble|luckycat)\/)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/toutiao-feed-adblock.js?v=20261230a") with enable=${app_toutiao}, tag="头条信息流与短视频去广告", timeout=10, requires_body=true
+response if ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/(?!(?:passport|service\/settings|ies\/speed|cloudpush|client_impr|bcs\/notice|location\/info|api\/ad|taman\/resources|banner_api|api\/mall\/bff\/top_tab|api\/banner\/refresh|api\/bubble|ugc\/bubble|luckycat)\/)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/toutiao-feed-adblock.js?v=20261230b") with enable=${app_toutiao}, tag="头条信息流与短视频去广告", timeout=10, requires_body=true
 response if ${url} ~= /^https:\/\/(beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\/luna\/me\/recently-played-media\?/i && ${response.status} == 200 then script("https://kelee.one/Resource/JavaScript/SodaMusic/SodaMusic_remove_ads.js") with enable=${app_soda}, tag="移除播放页面视频流", timeout=10, requires_body=true
 
 [MITM]
