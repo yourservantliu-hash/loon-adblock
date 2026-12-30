@@ -15,9 +15,9 @@
 
   const BLACKLIST_PITS = new Set([
     "10", "52", "177", "205", "328", "366", "369", "469", "481", "498",
-    "615", "616", "618", "629", "690", "727", "793", "894", "899", "954",
-    "958", "1018", "1028", "1137", "1140", "1162", "1235", "1273", "1275",
-    "1308", "1316", "1332", "1340", "1354", "1371", "1372", "1391", "1410",
+    "600", "615", "616", "618", "629", "690", "727", "793", "894", "899", "954",
+    "958", "1018", "1028", "1137", "1140", "1149", "1162", "1223", "1235", "1273", "1275",
+    "1308", "1316", "1332", "1340", "1354", "1371", "1372", "1391", "1399", "1410",
     "1428", "1431", "1471", "1498", "1524", "1525", "1555", "1562", "1638",
     "1788", "1827", "1852", "1856", "1893", "1910", "1933", "1938", "2008",
     "2069", "2090", "2114", "2115", "2117", "2121", "2125", "2163", "2166",
@@ -27,9 +27,9 @@
     "2748", "2756", "2781", "2787", "2788", "2794", "2823", "2832", "2833",
   ]);
 
-  // 严格白名单机制：nbnetflow.ads 体系中仅 1329（我的/设置页列表，materialId=39017）与 1287（设置页子项）为正常功能配置，
-  // 其余所有坑位（除 553/555 开屏禁播指令与 1789/1802/2643 竞价关闭开关外）一律清空，彻底封死未知坑位（如 555 预加载开屏）写入磁盘缓存！
-  const WHITELIST_FUNC_PITS = new Set(["1329", "1287"]);
+  // 已知核心功能菜单坑位（1329 我的/设置页列表 materialId=39017、1287 设置页子项、2834 功能提示）：100% 保护；
+  // 已知广告黑名单坑位请求阶段 0ms 本地秒空；未知新增坑位放行至响应阶段，按广告物料特征识别过滤、非广告功能配置默认安全透传。
+  const WHITELIST_FUNC_PITS = new Set(["1329", "1287", "2834"]);
   const UID_STORE_KEY = "tianshu.cainiao.uids.v1";
 
   function captureSelfUidLocally() {
@@ -63,7 +63,7 @@
       }
       if (!list.includes(uid)) {
         list.push(uid);
-        if (list.length > 10) list = list.slice(-10);
+        if (list.length > 3) list = list.slice(-3);
         $persistentStore.write(JSON.stringify(list), UID_STORE_KEY);
       }
     } catch (_) {}
@@ -315,8 +315,8 @@
       return;
     }
 
-    // 严格白名单对齐：除 1329 / 1287（我的/设置页功能菜单）外，其余所有单坑位广告请求（含校园版 1149/1223/1399 等新坑位）全部在请求阶段 0ms 本地置空，零远端发包！
-    if (reqPit && (/^\d+$/.test(reqPit) || BLACKLIST_PITS.has(reqPit)) && !WHITELIST_FUNC_PITS.has(reqPit)) {
+    // 请求阶段仅对已核实纯广告黑名单坑位做 0ms 本地置空，未知新增坑位放行至响应阶段智能鉴别（防新版新增功能坑位误伤）
+    if (reqPit && BLACKLIST_PITS.has(reqPit) && !WHITELIST_FUNC_PITS.has(reqPit)) {
       replyMockResult([]);
       return;
     }
@@ -378,8 +378,22 @@
     if (!m || typeof m !== "object") return false;
     if (
       m.adItemDetail ||
+      m.advInfo ||
+      m.adInfo ||
+      m.splashAdInfo ||
+      m.forbidSplashAdInfo ||
+      m.adxContentTag ||
+      m.countdown != null ||
+      m.skipText != null ||
+      m.clickTrackingUrl ||
+      m.exposureTrackingUrl ||
+      m.impUrls ||
+      m.clickUrls ||
       (m.bgImg && m.advRecGmtModifiedTime) ||
       FORBID_GROUP_IDS.has(String(m.group_id || "")) ||
+      /(?:splash|banner|popup|modal|float|advert|bidding|rtb|cpc|cps|couponPopup|redPacket)/i.test(
+        `${item.pitTypeName || ""} ${item.bizType || ""} ${m.bizType || ""} ${m.subBizType || ""}`
+      ) ||
       m.bizType === "popup" ||
       m.subBizType === "couponPopup" ||
       m.subBizType === "venueMultiPool" ||
@@ -436,12 +450,13 @@
       }
       return [ctrl];
     }
-    // 严格白名单：仅放行设置页 / 我的页正常菜单项（1329 / 1287 / materialId=39017），其余所有 mshow / batch.show 预加载与营销槽位一律置空！
     const filtered = arr.filter((it) => {
       if (!it || typeof it !== "object") return false;
       const p = pitOf(it) || slotKey;
-      const isFuncWhitelisted = WHITELIST_FUNC_PITS.has(p) || String(it.materialId || "") === "39017";
-      if (!isFuncWhitelisted) return false;
+      if (WHITELIST_FUNC_PITS.has(p) || String(it.materialId || "") === "39017") {
+        return !isAdMaterial(it);
+      }
+      if (BLACKLIST_PITS.has(p) || TDWX_BLACKLIST_PITS.has(p)) return false;
       return !isAdMaterial(it);
     });
     for (const it of filtered) {
@@ -471,8 +486,10 @@
         }
         continue;
       }
-      const isFuncWhitelisted = WHITELIST_FUNC_PITS.has(p) || String(it.materialId || "") === "39017";
-      if (!isFuncWhitelisted || isAdMaterial(it)) continue;
+      if (!WHITELIST_FUNC_PITS.has(p) && String(it.materialId || "") !== "39017" && (BLACKLIST_PITS.has(p) || TDWX_BLACKLIST_PITS.has(p))) {
+        continue;
+      }
+      if (isAdMaterial(it)) continue;
       if (it?.materialContentMapper?.show_tips_content) {
         it.materialContentMapper.show_tips_content = "";
       }
@@ -516,7 +533,7 @@
           const ctrl = buildControlPitItem(slot);
           if (ctrl) {
             targetMap[key] = ctrl;
-          } else if (!WHITELIST_FUNC_PITS.has(slot) || isAdMaterial(val)) {
+          } else if (BLACKLIST_PITS.has(slot) || TDWX_BLACKLIST_PITS.has(slot) || isAdMaterial(val)) {
             delete targetMap[key];
           }
           touched = true;
@@ -531,12 +548,12 @@
         const ctrl = buildControlPitItem(slot);
         if (ctrl) {
           targetMap[key] = trimmed.startsWith("[") ? JSON.stringify([ctrl]) : trimmed.startsWith("{") ? JSON.stringify(ctrl) : [ctrl];
-        } else if (WHITELIST_FUNC_PITS.has(slot) && trimmed.startsWith("[")) {
+        } else if (trimmed.startsWith("[")) {
           try {
             const parsed = JSON.parse(trimmed);
             if (Array.isArray(parsed)) targetMap[key] = JSON.stringify(cleanNbSlotArray(slot, parsed));
           } catch (_) {}
-        } else if (!WHITELIST_FUNC_PITS.has(slot)) {
+        } else if (BLACKLIST_PITS.has(slot) || TDWX_BLACKLIST_PITS.has(slot)) {
           delete targetMap[key];
         }
         touched = true;

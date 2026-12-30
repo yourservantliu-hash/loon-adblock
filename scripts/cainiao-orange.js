@@ -75,7 +75,7 @@
       }
       if (!list.includes(uid)) {
         list.push(uid);
-        if (list.length > 10) list = list.slice(-10);
+        if (list.length > 3) list = list.slice(-3);
         $persistentStore.write(JSON.stringify(list), UID_STORE_KEY);
       }
     } catch (_) {}

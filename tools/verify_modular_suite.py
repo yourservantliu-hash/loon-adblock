@@ -159,6 +159,8 @@ def main():
         assert "paydns.wechatpay.cn" not in non_comment and "paydns.weixin.qq.com" not in non_comment, f"WeChat Pay HTTPDNS block forbidden in {b}"
         assert "tthr.apple.com" not in non_comment and "tether.edge.apple" not in non_comment, f"Apple Personal Hotspot tethering block forbidden in {b}"
         assert "im-x.jd.com" not in non_comment and "chat1.jd.com" not in non_comment, f"JD customer service live chat block forbidden in {b}"
+        assert "ugsdk.cn" not in non_comment, f"zlink.ugsdk.cn (Volcano DeepLink SDK) hijack/MITM forbidden in {b}!"
+        assert "[^\\/]+\\/amdc\\/mobileDispatch" not in non_comment, f"Wildcard-host /amdc/mobileDispatch forbidden in {b}; restrict to bare IPv4/IPv6 literals!"
 
         sec_ord = extract_sec_order(txt)
         expected_sec_ord = [c for c in canonical_secs if c in sec_ord]
@@ -321,7 +323,11 @@ def main():
     if os.path.exists(conf_path):
         conf_txt = open(conf_path).read()
         assert "ca-p12 = MIIJgg" in conf_txt and "ca-passphrase = 1XR6T57K" in conf_txt, "Missing fixed MITM ca-p12 in Tianshu-Yufeng-NoCA.conf!"
-        assert "REJECT-DROP" not in "\n".join(l for l in conf_txt.splitlines() if not l.strip().startswith("#")), "REJECT-DROP forbidden in Tianshu-Yufeng-NoCA.conf!"
+        assert "*.qpic.cn" in conf_txt and "*.qlogo.cn" in conf_txt, "Missing *.qpic.cn / *.qlogo.cn in real-ip & skip-proxy (prevents ::ffff:198.18.x.x WeChat image leak)!"
+        conf_non_comment = "\n".join(l for l in conf_txt.splitlines() if not l.strip().startswith("#"))
+        assert "REJECT-DROP" not in conf_non_comment, "REJECT-DROP forbidden in Tianshu-Yufeng-NoCA.conf!"
+        for bad_v6 in ("2408::/16", "2409::/16", "240c::/16", "240e::/16", "2600::/12", "2a00::/12", "64:ff9b::/96"):
+            assert bad_v6 not in conf_non_comment, f"Over-broad IPv6 / NAT64 prefix {bad_v6} forbidden in Tianshu-Yufeng-NoCA.conf!"
         conf_rules_list = extract_sec(conf_txt, "[Rule]")
         assert conf_rules_list[0] == "DOMAIN-SUFFIX,local,DIRECT", "LAN/Loopback DIRECT block must sit at top (#1) of Tianshu-Yufeng-NoCA.conf [Rule]!"
         assert conf_rules_list[-1] == "FINAL,HK-Auto", "FINAL,HK-Auto must sit at bottom of Tianshu-Yufeng-NoCA.conf [Rule]!"

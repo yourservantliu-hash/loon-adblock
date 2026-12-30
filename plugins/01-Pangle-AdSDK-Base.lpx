@@ -1,19 +1,17 @@
 #!name = 全能广告联盟与SDK底座
-#!desc = 【底层托底守门员】置于全部专款 App 插件之后、远程大陆直连规则之前（先专后通，零遮蔽且免除高频请求陪跑百条通用规则）：接管穿山甲/字节联盟(ads-normal/pangolin/ctobsnssdk/ugsdk)、美数1RTB、秒针/CTR及ndcpp本地 127.0.0.1 + MITM 0ms 返回 HTTP 200 无广告包，同时兜底封堵阿里 AMDC（含裸 IP 回退节点）与快手/百青藤/Tanx/Sigmob/TopOn/极光统计等跨App通用广告联盟。
+#!desc = 【底层托底守门员】置于全部专款 App 插件之后、远程大陆直连规则之前（先专后通，零遮蔽且免除高频请求陪跑百条通用规则）：接管穿山甲/字节联盟(ads-normal/pangolin/ctobsnssdk)、美数1RTB、秒针/CTR及ndcpp本地 127.0.0.1 + MITM 0ms 返回 HTTP 200 无广告包（已剥离 zlink.ugsdk.cn 保字节分享链接深跳零报错），同时精准封堵阿里 AMDC（含裸 IP 回退节点）与快手/百青藤/Tanx/Sigmob/TopOn/极光统计等跨App通用广告联盟。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/13/b6/64/13b664fa-1df4-1a5c-c137-5cfdabd647dc/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.9
-#!date = 2026-12-30 15:22
+#!version = 2026.12.30.11
+#!date = 2026-12-30 18:48
 
 [Host]
 1rtb.net = 127.0.0.1
 *.1rtb.net = 127.0.0.1
 1rtb.com = 127.0.0.1
 *.1rtb.com = 127.0.0.1
-ugsdk.cn = 127.0.0.1
-*.ugsdk.cn = 127.0.0.1
 ctobsnssdk.com = 127.0.0.1
 *.ctobsnssdk.com = 127.0.0.1
 webcast-open.douyin.com = 127.0.0.1
@@ -57,7 +55,7 @@ tianwenca.com = 127.0.0.1
 *.tianwenca.com = 127.0.0.1
 
 [Rule]
-AND,((OR,((DOMAIN,ad.zijieapi.com),(DOMAIN,pangolin.snssdk.com),(DOMAIN-KEYWORD,pangolin-sdk-toutiao),(DOMAIN-SUFFIX,ctobsnssdk.com),(DOMAIN-SUFFIX,ugsdk.cn),(DOMAIN-SUFFIX,miaozhen.com),(DOMAIN-SUFFIX,ctrmi.cn),(DOMAIN-SUFFIX,ctrmi.com),(DOMAIN-SUFFIX,1rtb.net),(DOMAIN-SUFFIX,1rtb.com),(DOMAIN,app-alpha.bytedance.net))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((OR,((DOMAIN,ad.zijieapi.com),(DOMAIN,pangolin.snssdk.com),(DOMAIN-KEYWORD,pangolin-sdk-toutiao),(DOMAIN-SUFFIX,ctobsnssdk.com),(DOMAIN-SUFFIX,miaozhen.com),(DOMAIN-SUFFIX,ctrmi.cn),(DOMAIN-SUFFIX,ctrmi.com),(DOMAIN-SUFFIX,1rtb.net),(DOMAIN-SUFFIX,1rtb.com),(DOMAIN,app-alpha.bytedance.net))),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((OR,((DOMAIN-KEYWORD,ads),(DOMAIN-KEYWORD,minigame))),(DOMAIN-KEYWORD,-normal),(DOMAIN-SUFFIX,zijieapi.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((DOMAIN-KEYWORD,webcast),(DOMAIN-KEYWORD,-open),(NOT,((DOMAIN-KEYWORD,-ws-open))),(DOMAIN-SUFFIX,douyin.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((DOMAIN,lf-cdn-tos.bytescm.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
@@ -65,7 +63,6 @@ DOMAIN,ad.zijieapi.com,DIRECT
 DOMAIN,pangolin.snssdk.com,DIRECT
 DOMAIN-KEYWORD,pangolin-sdk-toutiao,DIRECT
 DOMAIN-SUFFIX,ctobsnssdk.com,DIRECT
-DOMAIN-SUFFIX,ugsdk.cn,DIRECT
 DOMAIN-SUFFIX,miaozhen.com,DIRECT
 DOMAIN-SUFFIX,ctrmi.cn,DIRECT
 DOMAIN-SUFFIX,ctrmi.com,DIRECT
@@ -275,10 +272,10 @@ request if ${url} ~= /^https?:\/\/(?:webcast\d*-open(?:-[a-z0-9-]+)?\.douyin\.co
 request if ${url} ~= /^https?:\/\/lf-cdn-tos\.bytescm\.com\/obj\/static\/ad\/.*\.(?:mp4|mov|m4v)(?:\?|$)/i then reject_video(200)
 request if ${url} ~= /^https?:\/\/lf-cdn-tos\.bytescm\.com\/obj\/static\/ad\/.*\.(?:png|jpe?g|gif|webp|avif)(?:\?|$)/i then reject_img(200)
 request if ${url} ~= /^https?:\/\/lf-cdn-tos\.bytescm\.com\/obj\/static\/ad\/(?!.*\.(?:mp4|mov|m4v|png|jpe?g|gif|webp|avif)(?:\?|$))/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/[^\/]+\/amdc\/mobileDispatch(?:\?|$)/i then reject(404)
+request if ${url} ~= /^https?:\/\/(?:(?:\d{1,3}\.){3}\d{1,3}|\[[0-9a-f:]+\])(?::\d+)?\/amdc\/mobileDispatch(?:\?|$)/i then reject(404)
 
 [Script]
-request if ${url} ~= /^https?:\/\/(?:(?:ad|(?:ads|minigame)\d*-normal(?:-[a-z0-9-]+)?)\.zijieapi\.com|pangolin\.snssdk\.com|[a-z0-9.-]*pangolin-sdk-toutiao[a-z0-9-]*\.com|[a-z0-9.-]*ctobsnssdk\.com|[a-z0-9.-]*ugsdk\.cn|[a-z0-9.-]*miaozhen\.com|[a-z0-9.-]*ctrmi\.(?:cn|com))(?::\d+)?\//i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/pangolin-adblock.js?v=20261230b") with tag="穿山甲与字节联盟0ms无广告回包", timeout=5
+request if ${url} ~= /^https?:\/\/(?:(?:ad|(?:ads|minigame)\d*-normal(?:-[a-z0-9-]+)?)\.zijieapi\.com|pangolin\.snssdk\.com|[a-z0-9.-]*pangolin-sdk-toutiao[a-z0-9-]*\.com|[a-z0-9.-]*ctobsnssdk\.com|[a-z0-9.-]*miaozhen\.com|[a-z0-9.-]*ctrmi\.(?:cn|com))(?::\d+)?\//i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/pangolin-adblock.js?v=20261230c") with tag="穿山甲与字节联盟0ms无广告回包", timeout=5
 
 [MITM]
-hostname = webcast*-open*.douyin.com, lf-cdn-tos.bytescm.com, app-alpha.bytedance.net, ad.zijieapi.com, ads*-normal*.zijieapi.com, minigame*-normal*.zijieapi.com, *.pangolin-sdk-toutiao.com, *.pangolin-sdk-toutiao1.com, *.pangolin-sdk-toutiao-b.com, pangolin.snssdk.com, *.ctobsnssdk.com, *.ugsdk.cn, *.miaozhen.com, *.ctrmi.cn, *.ctrmi.com, 1rtb.net, *.1rtb.net, 1rtb.com, *.1rtb.com
+hostname = webcast*-open*.douyin.com, lf-cdn-tos.bytescm.com, app-alpha.bytedance.net, ad.zijieapi.com, ads*-normal*.zijieapi.com, minigame*-normal*.zijieapi.com, *.pangolin-sdk-toutiao.com, *.pangolin-sdk-toutiao1.com, *.pangolin-sdk-toutiao-b.com, pangolin.snssdk.com, *.ctobsnssdk.com, *.miaozhen.com, *.ctrmi.cn, *.ctrmi.com, 1rtb.net, *.1rtb.net, 1rtb.com, *.1rtb.com

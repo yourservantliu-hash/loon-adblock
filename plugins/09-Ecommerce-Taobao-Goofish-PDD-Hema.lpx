@@ -1,16 +1,16 @@
 #!name = 电商购物（淘宝/闲鱼/拼多多/盒马）
-#!desc = 【电商全栈开关】破除阿里系 MTOP Zstd 字典压缩，淘宝/闲鱼/盒马 MTOP 标准 x-retcode:SUCCESS 空包防解析重试、根治盒马双连发开屏与「盒马好礼」CRM 巨型弹窗（拦截 loadapprule 与 wdk-unity 1.96MB 素材包）、闲鱼全页面精简、拼多多开屏弹窗与底栏精简。
+#!desc = 【电商全栈开关】破除阿里系 MTOP Zstd 字典压缩，淘宝/闲鱼/盒马 MTOP 标准 x-retcode:SUCCESS 空包防解析重试、根治盒马双连发开屏与「盒马好礼」CRM 巨型弹窗（拦截 loadapprule 与 wdk-unity 1.96MB 素材包）、闲鱼全页面精简、拼多多轻量无损去开屏弹窗与营销横幅（100%保留百亿补贴入口与底栏导航）。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/ad/3a/7e/ad3a7ee2-b3c3-b25a-d3fa-4e7a38bfacea/AppIcon-0-0-1x_U007emarketing-0-10-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.7
-#!date = 2026-12-30 12:55
+#!version = 2026.12.30.11
+#!date = 2026-12-30 18:48
 
 [Argument]
 app_taobao = switch,true,tag=淘宝,desc=去除开屏广告、二楼弹窗及广告推广位
 app_goofish = switch,true,tag=闲鱼,desc=去除开屏、首页/搜索/同城/圈子信息流广告并精简我的页面
-app_pdd = switch,true,tag=拼多多,desc=去除首页横幅/热搜/推荐流/订单页推广及扫码取件弹窗
+app_pdd = switch,true,tag=拼多多,desc=轻量无损去除开屏广告、全局弹窗、首页异形横幅/热搜推广、订单页横幅及扫码取件弹窗（完整保留百亿补贴金刚区与底栏Tab）
 app_hema = switch,true,tag=盒马,desc=去除冷启动连发开屏、首页「盒马好礼」CRM大弹窗、搜索/推荐流广告并精简底栏与我的页面
 
 [Rule]
@@ -72,10 +72,10 @@ response if ${app_hema} == true && ${url} ~= /^https?:\/\/acs-m\.freshippo\.com\
 response if ${app_pdd} == true && ${url} ~= /^https?:\/\/(?:api\.(?:pinduoduo|yangkeduo)\.com|m\.pinduoduo\.net)\//i then response.header.del("Alt-Svc")
 response if ${app_goofish} == true && ${url} ~= /^https?:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.magic\.home\.page\.list\//i && ${response.status} == 200 then response.json.delete("data.topList")
 response if ${app_goofish} == true && ${url} ~= /^https?:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\//i && ${response.status} == 200 then response.json.delete("data.resultPrefixBar")
-response if ${app_pdd} == true && ${url} ~= /^https?:\/\/api\.pinduoduo\.com\/api\/alexa\/homepage\/hub\?/i && ${response.status} == 200 then response.json.delete(["result.dy_module.irregular_banner_dy", "result.icon_set", "result.search_bar_hot_query"])
+response if ${app_pdd} == true && ${url} ~= /^https?:\/\/api\.pinduoduo\.com\/api\/alexa\/homepage\/hub\?/i && ${response.status} == 200 then response.json.delete(["result.dy_module.irregular_banner_dy", "result.search_bar_hot_query"])
 response if ${app_pdd} == true && ${url} ~= /^https?:\/\/api\.pinduoduo\.com\/search\?/i && ${response.status} == 200 then response.json.delete("expansion")
-response if ${app_pdd} == true && ${url} ~= /^https?:\/\/api\.pinduoduo\.com\/api\/philo\/personal\/hub\?/i && ${response.status} == 200 then response.json.delete(["monthly_card_entrance", "personal_center_style_v2_vo", "icon_set.icons", "icon_set.top_personal_icons", "personal_banner"])
-response if ${app_pdd} == true && ${url} ~= /^https?:\/\/api\.pinduoduo\.com\/api\/oak\/integration\/render\?/i && ${response.status} == 200 then response.json.delete(["bottom_section_list", "ui.bottom_section", "ui.live_section.float_info"])
+response if ${app_pdd} == true && ${url} ~= /^https?:\/\/api\.pinduoduo\.com\/api\/philo\/personal\/hub\?/i && ${response.status} == 200 then response.json.delete(["monthly_card_entrance", "personal_banner"])
+response if ${app_pdd} == true && ${url} ~= /^https?:\/\/api\.pinduoduo\.com\/api\/oak\/integration\/render\?/i && ${response.status} == 200 then response.json.delete("ui.live_section.float_info")
 response if ${app_pdd} == true && ${url} ~= /^https?:\/\/api\.pinduoduo\.com\/order\//i && ${response.status} == 200 then response.json.delete(["marketing_banner_vo", "shipping.banner_above_recommend"])
 response if ${app_goofish} == true && ${url} ~= /^https?:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.home\.nextfresh\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.homeTopList |= map(select(.sectionType == "kingkongDo")) | .data.sections |= map(select(.data.clickParam.args.cardType as $ct | $ct != "homeMultiBanner" and $ct != "mamaAD")) | .data.sections |= map(select((.template.name|type=="string")and(.template.name=="idlefish_home_new_commodity_card"or(.template.name|contains("fish_home_tags_item_card")))))) // $orig) catch $orig) end`)
 response if ${app_goofish} == true && ${url} ~= /^https?:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlehome\.widget\.refresh\.get\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.homeTopList |= map(select(.sectionType == "kingkongDo"))) // $orig) catch $orig) end`)
@@ -91,7 +91,6 @@ response if ${app_goofish} == true && ${url} ~= /^https?:\/\/acs\.m\.goofish\.co
 response if ${app_goofish} == true && ${url} ~= /^https?:\/\/g-acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.resultList |= map(if .data.item.main.exContent.dislikeFeedback.clickParam.args.bizType == "ad" then empty else . end)) // $orig) catch $orig) end`)
 response if ${app_goofish} == true && ${url} ~= /^https?:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.search\.discover\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.resultList |= map(select(.type != "MarketHotSpot"))) // $orig) catch $orig) end`)
 response if ${app_goofish} == true && ${url} ~= /^https?:\/\/acs\.m\.goofish\.com\/gw\/mtop\.taobao\.idlemtopsearch\.item\.search\.activate\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data.cardList |= map(if has("cardData") and (.cardData | has("hotwords")) then .cardData |= del(.hotwords) else . end)) // $orig) catch $orig) end`)
-response if ${app_pdd} == true && ${url} ~= /^https?:\/\/api\.pinduoduo\.com\/api\/alexa\/homepage\/hub\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.result.bottom_tabs? |= map(select(.link | IN("index.html", "chat_list.html", "personal.html"))) | .result.buffer_bottom_tabs? |= map(select(.link | IN("index.html", "chat_list.html", "personal.html"))) | .result.all_top_opts |= map(del(.selected_image, .image, .height, .width))) // $orig) catch $orig) end`)
 response if ${app_pdd} == true && ${url} ~= /^https?:\/\/api\.pinduoduo\.com\/api\/caterham\/v3\/query\/order_detail_group\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data.goods_list?|type)=="array" then .data.goods_list=[] else . end) // $orig) catch $orig) end`)
 response if ${app_pdd} == true && ${url} ~= /^https?:\/\/api\.pinduoduo\.com\/api\/aristotle\/order_list_v4\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.orders |= map(.order_buttons |= map(del(.order_growth_tip)))) // $orig) catch $orig) end`)
 response if ${app_hema} == true && ${url} ~= /^https?:\/\/acs-m\.freshippo\.com\/gw\/mtop\.wdk\.render\.queryindexpage\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data.pageType?|tostring) == "1" then .data.scenes |= map(select(.bizCode == "three_row_circle")) else . end) // $orig) catch $orig) end`)
