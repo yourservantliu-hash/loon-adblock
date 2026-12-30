@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/13/b6/64/13b664fa-1df4-1a5c-c137-5cfdabd647dc/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.3
-#!date = 2026-12-30 11:08
+#!version = 2026.12.30.4
+#!date = 2026-12-30 12:00
 
 [Host]
 1rtb.net = 127.0.0.1
@@ -103,7 +103,14 @@ DOMAIN,amdc-sibling.alipay.com.cn,REJECT-NO-DROP
 DOMAIN,amdc-thirdparty.alipay.com,REJECT-NO-DROP
 DOMAIN,amdc.m.taobao.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,httpdns.aliyuncs.com,REJECT-NO-DROP
+DOMAIN,httpdns-api.aliyuncs.com,REJECT-NO-DROP
+DOMAIN,httpdns-sc.aliyuncs.com,REJECT-NO-DROP
+DOMAIN,httpdns.alicdn.com,REJECT-NO-DROP
+DOMAIN,dig.bdurl.net,REJECT-NO-DROP
+DOMAIN,httpdns.volcengineapi.com,REJECT-NO-DROP
 DOMAIN,httpdns.baidubce.com,REJECT-NO-DROP
+DOMAIN,httpdns.baidu.com,REJECT-NO-DROP
+DOMAIN,httpsdns.baidu.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,yunxindns.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,e.kuaishou.com,REJECT-NO-DROP
 DOMAIN,gdfp.gifshow.com,REJECT-NO-DROP
@@ -144,6 +151,12 @@ DOMAIN-SUFFIX,sigmob.cn,REJECT-NO-DROP
 DOMAIN-SUFFIX,sigmob.com,REJECT-NO-DROP
 DOMAIN,sigcdn.oss-cn-beijing.aliyuncs.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,anythinktech.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,tradplusad.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,adscope.com.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,beizi.biz,REJECT-NO-DROP
+DOMAIN-SUFFIX,rayjump.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,aiclk.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,hubcloud.com.cn,REJECT-NO-DROP
 DOMAIN-SUFFIX,ad.gameley.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,xlqeai.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,lingjuad.com,REJECT-NO-DROP
@@ -187,7 +200,6 @@ DOMAIN-SUFFIX,app-ads-services.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,mobrtb.com,REJECT-NO-DROP
 DOMAIN,stats.jpush.cn,REJECT-NO-DROP
 DOMAIN,stats-ipv6.jpush.cn,REJECT-NO-DROP
-DOMAIN,sis.jpush.io,REJECT-NO-DROP
 DOMAIN,smartop-sdk.jiguang.cn,REJECT-NO-DROP
 DOMAIN,junion.jiguang.cn,REJECT-NO-DROP
 DOMAIN,logs.yiworld.com,REJECT-NO-DROP
@@ -203,7 +215,7 @@ request if ${url} ~= /^https?:\/\/lf-cdn-tos\.bytescm\.com\/obj\/static\/ad\/(?!
 request if ${url} ~= /^https?:\/\/[^\/]+\/amdc\/mobileDispatch(?:\?|$)/i then reject(404)
 
 [Script]
-request if ${url} ~= /^https?:\/\/(?:(?:ad|(?:ads|minigame)\d*-normal(?:-[a-z0-9-]+)?)\.zijieapi\.com|pangolin\.snssdk\.com|[a-z0-9.-]*pangolin-sdk-toutiao[a-z0-9-]*\.com|[a-z0-9.-]*ctobsnssdk\.com|[a-z0-9.-]*ugsdk\.cn|[a-z0-9.-]*miaozhen\.com|[a-z0-9.-]*ctrmi\.(?:cn|com))(?::\d+)?\//i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/pangolin-adblock.js?v=20261229e") with tag="穿山甲与字节联盟0ms无广告回包", timeout=5
+request if ${url} ~= /^https?:\/\/(?:(?:ad|(?:ads|minigame)\d*-normal(?:-[a-z0-9-]+)?)\.zijieapi\.com|pangolin\.snssdk\.com|[a-z0-9.-]*pangolin-sdk-toutiao[a-z0-9-]*\.com|[a-z0-9.-]*ctobsnssdk\.com|[a-z0-9.-]*ugsdk\.cn|[a-z0-9.-]*miaozhen\.com|[a-z0-9.-]*ctrmi\.(?:cn|com))(?::\d+)?\//i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/pangolin-adblock.js?v=20261230b") with tag="穿山甲与字节联盟0ms无广告回包", timeout=5
 
 [MITM]
 hostname = webcast*-open*.douyin.com, lf-cdn-tos.bytescm.com, app-alpha.bytedance.net, ad.zijieapi.com, ads*-normal*.zijieapi.com, minigame*-normal*.zijieapi.com, *.pangolin-sdk-toutiao.com, *.pangolin-sdk-toutiao1.com, *.pangolin-sdk-toutiao-b.com, pangolin.snssdk.com, *.ctobsnssdk.com, *.ugsdk.cn, *.miaozhen.com, *.ctrmi.cn, *.ctrmi.com, 1rtb.net, *.1rtb.net, 1rtb.com, *.1rtb.com

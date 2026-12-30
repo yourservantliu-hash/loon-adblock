@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/3c/8f/8b/3c8f8b3c-0491-0c9d-33a4-fb476f08668b/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.14
-#!date = 2026-12-29 18:15
+#!version = 2026.12.30.4
+#!date = 2026-12-30 12:00
 
 [Argument]
 app_weibo = switch,true,tag=微博,desc=去除开屏、信息流、评论区、详情页、超话及发现页广告
@@ -24,10 +24,14 @@ AND,((OR,((DOMAIN,cdnfile1.msstatic.com),(DOMAIN,cdnfile2.msstatic.com))),(PROTO
 AND,((DOMAIN-KEYWORD,spclient),(DOMAIN-SUFFIX,spotify.com),(PROTOCOL,QUIC)),REJECT-NO-DROP
 DOMAIN-SUFFIX,uve.weibo.com,DIRECT
 DOMAIN,dns.weibo.cn,REJECT-NO-DROP
+DOMAIN,httpdns.bilivideo.com,REJECT-NO-DROP
+DOMAIN,httpdns.xiaohongshu.com,REJECT-NO-DROP
+DOMAIN,httpdns.rnote.com,REJECT-NO-DROP
+DOMAIN,httpdns.music.163.com,REJECT-NO-DROP
+DOMAIN,httpdns.n.netease.com,REJECT-NO-DROP
 DOMAIN,ads-i8.xhscdn.com,REJECT-NO-DROP
 DOMAIN,apm-native.rnote.com,REJECT-NO-DROP
 DOMAIN,crash.rnote.com,REJECT-NO-DROP
-URL-REGEX,"^https?:\/\/cdn\.wup\.huya\.com\/launch\/queryHttpDns",REJECT-NO-DROP
 DOMAIN,business.msstatic.com,REJECT-NO-DROP
 DOMAIN,huyafile.msstatic.com,REJECT-NO-DROP
 AND,((DOMAIN-KEYWORD,livewebbs2),(DOMAIN-SUFFIX,msstatic.com)),REJECT-NO-DROP
@@ -51,8 +55,6 @@ DOMAIN,app.biliapi.com,REJECT-NO-DROP
 DOMAIN,api.biliapi.net,REJECT-NO-DROP
 DOMAIN,app.biliapi.net,REJECT-NO-DROP
 AND,((DOMAIN-SUFFIX,chat.bilibili.com),(OR,((DOMAIN-KEYWORD,stun),(DOMAIN-KEYWORD,tracker),(DOMAIN-KEYWORD,p2p)))),REJECT-NO-DROP
-URL-REGEX,"^http:\/\/api\.weibo\.cn\/\d+\/httpdns\/config",REJECT-NO-DROP
-URL-REGEX,"^http:\/\/api\.weibo\.cn\/httpdns\/config",REJECT-NO-DROP
 DOMAIN,huodong.weibo.cn,REJECT-NO-DROP
 DOMAIN-SUFFIX,biz.weibo.com,REJECT-NO-DROP
 DOMAIN,iadmat.nosdn.127.net,REJECT-NO-DROP
@@ -67,6 +69,15 @@ DOMAIN,netapm.music.163.com,REJECT-NO-DROP
 
 [Rewrite]
 request if ${app_weibo} == true && ${url} ~= /^https?:\/\/api\.weibo\.cn\/(?:\d+\/)?httpdns\/config/i then reject_dict(200)
+request if ${app_weibo} == true && ${url} ~= /^https?:\/\/(?:bootpreload|sdkapp|wbapp)\.uve\.weibo\.com\//i then request.header.del("If-None-Match")
+request if ${app_weibo} == true && ${url} ~= /^https?:\/\/(?:bootpreload|sdkapp|wbapp)\.uve\.weibo\.com\//i then request.header.del("If-Modified-Since")
+response if ${app_weibo} == true && ${url} ~= /^https?:\/\/(?:api\.weibo\.cn|(?:bootrealtime|bootpreload|sdkapp|wbapp)\.uve\.weibo\.com|card\.weibo\.com|weibo\.com)\//i then response.header.del("Alt-Svc")
+request if ${app_bilibili} == true && ${url} ~= /^https?:\/\/app\.bilibili\.com\/x\/(?:v2\/splash\/(?:show|list|event\/list2)|resource\/show\/tab\/v2)\?/i then request.header.del("If-None-Match")
+request if ${app_bilibili} == true && ${url} ~= /^https?:\/\/app\.bilibili\.com\/x\/(?:v2\/splash\/(?:show|list|event\/list2)|resource\/show\/tab\/v2)\?/i then request.header.del("If-Modified-Since")
+response if ${app_bilibili} == true && ${url} ~= /^https?:\/\/(?:app\.bilibili\.com|api\.bilibili\.com|api\.live\.bilibili\.com|grpc\.biliapi\.net)\//i then response.header.del("Alt-Svc")
+request if ${app_xiaohongshu} == true && ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/(?:v1\/system\/service\/ui\/config|v1\/system_service\/config|v2\/system_service\/splash_config)/i then request.header.del("If-None-Match")
+request if ${app_xiaohongshu} == true && ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/(?:v1\/system\/service\/ui\/config|v1\/system_service\/config|v2\/system_service\/splash_config)/i then request.header.del("If-Modified-Since")
+response if ${app_xiaohongshu} == true && ${url} ~= /^https?:\/\/(?:edith|rec|so|search|www|ci)\.(?:xiaohongshu|rnote)\.com\//i then response.header.del("Alt-Svc")
 response if ${app_bilibili} == true && ${url} ~= /^https:\/\/api\.bilibili\.com\/x\/pd-proxy\/tracker\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data[][]?="stun.chat.bilibili.com:3478") // $orig) catch $orig) end`)
 response if ${app_bilibili} == true && ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/(show|event\/list2)\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data |= with_entries(if .key | IN("show", "event_list") then .value = [] else . end)) // $orig) catch $orig) end`)
 response if ${app_bilibili} == true && ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/list\?/i then response.body.mock("text", "{\"code\":0,\"message\":\"OK\",\"ttl\":1,\"data\":{\"max_time\":0,\"min_interval\":31536000,\"pull_interval\":31536000,\"keep_ids\":[],\"show\":[],\"list\":[{}],\"splash_request_id\":\"\"}}", 200)

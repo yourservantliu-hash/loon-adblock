@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6b/ff/13/6bff139a-46ce-b6ef-4fd2-fce0adb49e58/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.11
-#!date = 2026-12-29 17:10
+#!version = 2026.12.30.4
+#!date = 2026-12-30 12:00
 
 [Host]
 dispatcher.is.autonavi.com = 127.0.0.1
@@ -27,6 +27,8 @@ DOMAIN,dualstack-logs.amap.com,REJECT-NO-DROP
 [Rewrite]
 request if ${url} ~= /^https?:\/\/awaken\.amap\.com\/ws\/h5_log/i then reject_dict(200)
 request if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/(?:shield\/dsp\/app\/home\/splash|faas\/amap-navigation\/main-page-splash|aos\/alimama\/splash_screen)/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/(?:valueadded\/alimama\/splash_screen|shield\/frogserver\/aocs\/updatable\/1)(?:\?|$)/i then request.header.del("If-None-Match")
+request if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/(?:valueadded\/alimama\/splash_screen|shield\/frogserver\/aocs\/updatable\/1)(?:\?|$)/i then request.header.del("If-Modified-Since")
 response if ${url} ~= /^https?:\/\/[a-z0-9-]+\.amap\.com\/ws\/valueadded\/alimama\/splash_screen/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data.ad?|type)=="array" then .data.ad |= map(if type=="object" then (if (.set.setting?|type)=="object" then .set.setting.display_time=0 else . end) | (if (.creative?|type)=="array" then .creative |= map(if type=="object" then .start_time=2240150400 | .end_time=2240150400 else . end) else . end) else . end) else . end) // $orig) catch $orig) end`)
 response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw|info|sns|center|ai)\.amap\.com\//i then response.header.del("Alt-Svc")
 response if ${url} ~= /^https?:\/\/(?:m5|dualstack-m5|m5-zb|amap-aos-info-nogw)\.amap\.com\/ws\/shield\/frogserver\/aocs\/updatable\/1(?:\?|$)/i && ${response.status} == 200 then response.json.delete(["data.adStatementConfig", "data.adCustomerRetainArchitecture", "data.adImEntryConfig", "data.adVenueConfig", "data.adPerfSwitch", "data.EndNaviC3AdCard", "data.infoCpcReport", "data.hotsaleConfig", "data.marketing_resource_config", "data.coupon_risk_asac", "data.commonCouponSceneLog", "data.sug_coupon_opt", "data.giftEntryConfig", "data.splashscreen", "data.SplashScreenControl", "data.splashview_config", "data.feedback_banner", "data.TrainOrderBanner", "data.nearby_business_popup", "data.shortcut_popup_frequency", "data.tel_retention_popup", "data.hotel_activity", "data.taxi_activity", "data.hotel_privilege", "data.sportsActivityConfig", "data.activity_qingke_contry_control", "data.920bestwishes", "data.custom_consultdata.widget_guide", "data.free_ride", "data.homepage_resource_config", "data.home_message_guide", "data.hotel_tipsicon", "data.sur_bar", "data.nearby_map_entry_guide", "data.comment_info", "data.small_biz_index", "data.small_biz_fun", "data.setpagesearch", "data.wallet"])

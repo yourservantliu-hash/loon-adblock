@@ -32,13 +32,22 @@
 
   try {
     var url = ($request && $request.url) || "";
+    var hdrs = ($request && $request.headers) || {};
+    var hostHdr = "";
+    for (var hk in hdrs) {
+      if (Object.prototype.hasOwnProperty.call(hdrs, hk) && hk.toLowerCase() === "host") {
+        hostHdr = String(hdrs[hk] || "");
+        break;
+      }
+    }
+    var probeTarget = url || hostHdr;
     var body = NO_AD_BODY;
 
     if (/\/(?:settings|get_config|mediation\/config|app_config)(?:\/|\?|$)/i.test(url)) {
       body = SETTINGS_EMPTY_BODY;
     } else if (
-      /(?:ctobsnssdk\.com|ugsdk\.cn|miaozhen\.com|ctrmi\.cn|ctrmi\.com)(?::\d+)?\/|^https?:\/\/log-api\.|\/(?:stats|batch|log|applog|monitor|app_log|device_register|log_settings)(?:\/|\?|$)/i.test(
-        url
+      /(?:ctobsnssdk\.com|ugsdk\.cn|miaozhen\.com|ctrmi\.cn|ctrmi\.com)(?::\d+)?(?:\/|$)|^https?:\/\/log-api\.|\/(?:stats|batch|log|applog|monitor|app_log|device_register|log_settings)(?:\/|\?|$)/i.test(
+        probeTarget
       )
     ) {
       body = LOG_OK_BODY;

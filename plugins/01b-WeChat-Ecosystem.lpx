@@ -5,8 +5,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f3/40/1f/f3401fb5-9ad1-23f8-4494-ab4cdf7931dc/AppIcon-0-0-1x_U007epad-0-1-0-0-sRGB-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.29.12
-#!date = 2026-12-29 17:22
+#!version = 2026.12.30.4
+#!date = 2026-12-30 12:00
 
 [Argument]
 app_wx_mp = switch,true,tag=微信公众号去广告,desc=0留白折叠公众号文中与底部流量主广告、剥离getappmsgext内嵌软广与CPS返佣商品卡（100%保留阅读量、点赞在看、朗读与精选留言）
@@ -67,7 +67,7 @@ DOMAIN,ios.bugly.qq.com,REJECT-NO-DROP
 # 1. 微信公众号：CPS带货商品卡、互选广告主名片、评论区夹带广告及阅读监控遥测（严保 appmsg_comment 精选留言与 relatedarticle 延伸阅读）
 request if ${app_wx_mp} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/(?:cps_product_info|ad_biz_info|ad_comment|waad|appmsg_weapp_promotion|sponsor|getbizbanner|jsmonitor|masonryfeed_report)(?:\/|\?|$)/i then reject_dict(200)
 request if ${app_wx_mp} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/tp\/datareport\/report(?:\/|\?|$)/i then reject_dict(200)
-response if ${app_wx_mp} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/getappmsgad(?:\/|\?|$)/i then response.body.mock("json", `{"base_resp":{"ret":0,"err_msg":"ok"},"advertisement_num":0,"advertisement_info":[],"ad_slot_list":[]}`, 200)
+response if ${app_wx_mp} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\//i then response.header.del("Alt-Svc")
 
 # 2. 微信公众号正文蓝字“搜一搜”跳链词（独立子开关控制）
 request if ${app_wx_searchword} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\/mp\/(?:relatedsearchword|searchkeywordreport)(?:\/|\?|$)/i then reject_dict(200)

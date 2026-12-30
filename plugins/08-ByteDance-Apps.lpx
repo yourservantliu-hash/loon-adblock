@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/b9/88/54/b98854d0-5cfb-2220-77a1-fb5dc9335f61/AppIcon-News-0-0-1x_U007emarketing-0-8-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.3
-#!date = 2026-12-30 11:08
+#!version = 2026.12.30.4
+#!date = 2026-12-30 12:00
 
 [Argument]
 app_toutiao = switch,true,tag=今日头条,desc=过滤推荐流与短视频硬广/商城带货软广、禁用「我们非常重视您的意见/五星好评」应用市场评分弹窗、彻底清除「图标+发视频赢奖励/标记一个地址/优惠团购/音乐链接/剪映/拍同款/发文有奖」全部悬浮锚点与激励栏并完整保留推荐流「小视频」横滑列表
@@ -48,6 +48,11 @@ response if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:
 response if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/api\/mall\/bff\/top_tab(?:\?|$)/i then response.body.mock("text", "{\"top_tab_list\":[],\"status_code\":0,\"status_message\":\"success\"}", 200)
 request if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/(?:api\/(?:banner\/refresh\/v\d+|bubble\/v\d+\/(?:get_bubble|report_bubble))\/|ugc\/bubble\/|(?:api\/)?(?:market_feedback|praise_guide|app_store_star|rate_guide)(?:\/|\?|$))/i then reject_dict(200)
 request if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/luckycat\//i then reject_dict(200)
+request if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/service\/settings\/v\d+\//i then request.header.del("If-None-Match")
+request if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/service\/settings\/v\d+\//i then request.header.del("If-Modified-Since")
+response if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\//i then response.header.del("Alt-Svc")
+response if ${url} ~= /^https?:\/\/tnc\d-alisc1\.zijieapi\.com\//i then response.header.del("Alt-Svc")
+response if ${app_soda} == true && ${url} ~= /^https?:\/\/(?:beta-luna\.douyin|api\d*-[a-z]+\.qishui|api\.qishui)\.com\//i then response.header.del("Alt-Svc")
 response if ${app_toutiao} == true && ${url} ~= /^https?:\/\/(?:api\d*-normal(?:-[a-z0-9-]+)?|api)\.toutiaoapi\.com\/service\/settings\/v\d+\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data?.settings?|type)=="object" then .data.settings |= ((if has("market_feedback_dialog_config") then .market_feedback_dialog_config = (if (.market_feedback_dialog_config|type)=="string" then "{\"market_feedback_dialog_enable\":0,\"enable\":0}" else {"market_feedback_dialog_enable":0,"enable":0} end) else . end) | (if has("tt_app_store_star_config") then .tt_app_store_star_config = {} else . end) | (if has("tt_media_dialog_config") then .tt_media_dialog_config = (if (.tt_media_dialog_config|type)=="string" then "{\"enable\":0}" else {"enable":0} end) else . end) | (if (.tt_push_permission_guide_dialog?|type)=="object" then .tt_push_permission_guide_dialog.enable = false else . end)) else . end) // $orig) catch $orig) end`)
 response if ${app_soda} == true && ${url} ~= /^https:\/\/tnc\d-alisc1\.zijieapi\.com\/get_domains\/v\d+\/\?(?:[^#]*&)?(?:aid=8478|app_name=luna)(?:&|$)/i && ${response.status} == 200 then response.json.replace(["data.opaque_data_enabled", "data.ttnet_http_dns_enabled", "data.ttnet_quic_enabled", "data.ttnet_tt_http_dns"], [0, 0, 0, 0])
 response if ${app_soda} == true && ${url} ~= /^https:\/\/tnc\d-alisc1\.zijieapi\.com\/get_domains\/v\d+\/\?(?:[^#]*&)?(?:aid=8478|app_name=luna)(?:&|$)/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data.ttnet_dispatch_actions? | type) == "array" then .data.ttnet_dispatch_actions |= map(select(.action != "dispatch" and .action != "tc")) else . end) // $orig) catch $orig) end`)

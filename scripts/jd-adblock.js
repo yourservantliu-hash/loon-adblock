@@ -58,7 +58,7 @@ function jdAdblock() {
   if (body.length < 10) return $done({});
 
   // 商品详情页（wareBusiness，约 200KB）：绝不整包 JSON 解析以免影响商品评价与加购性能，仅原样剪除底部红包过期黄条 BottomTipBar
-  if (fid === "wareBusiness") {
+  if (fid === "wareBusiness" || (!fid && body.indexOf('"wareInfo"') >= 0 && body.indexOf('"BottomTipBar"') >= 0)) {
     const cut = cutKey(body, "BottomTipBar");
     return $done(cut === body ? {} : { body: cut });
   }
@@ -96,7 +96,7 @@ function jdAdblock() {
   }
   if (!obj || typeof obj !== "object") return $done({});
 
-  // 针对裸 /client.action?（URL 未携带 functionId 参数）做响应结构自适应识别
+  // 针对裸 /client.action?（或超长 >2KB URL 置空未携带 functionId 参数）做响应结构自适应识别
   if (!fid) {
     if (Array.isArray(obj.images) || "showTimesDaily" in obj) {
       fid = "start";
@@ -106,6 +106,19 @@ function jdAdblock() {
       fid = "videoHb_newCustomerHbLayer";
     } else if (Array.isArray(obj.floatLayerList) && "floorList" in obj) {
       fid = "qryAppBabelFloors";
+    } else if (
+      Array.isArray(obj.floors) &&
+      obj.floors.some(
+        (f) => f && typeof f === "object" && /^(?:userinfo|orderId|walletId|bigSaleFloor|conciseBigSaleFloor|newBigSaleFloor|buyOften|plusFloor)$/i.test(String(f.mId || f.refId || ""))
+      )
+    ) {
+      fid = "personinfoBusiness";
+    } else if (obj.cartInfo && typeof obj.cartInfo === "object") {
+      fid = "cart";
+    } else if (obj.abtestResultMap && typeof obj.abtestResultMap === "object") {
+      fid = "msgConfig";
+    } else if (Array.isArray(obj.topTabList) && ("harmonyShowTabFeeds" in obj || "activityCard" in obj)) {
+      fid = "queryMessagesV1326";
     }
   }
 

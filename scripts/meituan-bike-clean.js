@@ -675,6 +675,23 @@
     return isPlainObject(val.data) && ("bike_mp_config" in val.data || "mscApps" in val.data);
   }
 
+  function looksLikeHomeRecommend(val) {
+    const d = isPlainObject(val) && isPlainObject(val.data) ? val.data : val;
+    return (
+      isPlainObject(d) &&
+      ("adsHomeBannerS" in d ||
+        "adsHomeBannerAd" in d ||
+        "adsHomeBannerPremium" in d ||
+        "adsHomeBannerDaily" in d ||
+        "marketingSale" in d)
+    );
+  }
+
+  function looksLikeSettleRecommend(val) {
+    const d = isPlainObject(val) && isPlainObject(val.data) ? val.data : null;
+    return Boolean(d && ("adsMission" in d || "destinationRecommend" in d || "guessYouLike" in d));
+  }
+
   let modified = false;
   try {
     // 兼容超长 >2KB 查询串导致 Loon $request.url 为空串 "" 的场景（如 #1529689 portal-portm.meituan.com/horn?pageUrl=...）
@@ -688,9 +705,9 @@
       (!url && looksLikeHornOrMscConfig(obj))
     ) {
       modified = disableBikeMscSharkAndDialogs(obj);
-    } else if (/\/recommend\/home(?:[\/?]|$)/i.test(url)) {
+    } else if (/\/recommend\/home(?:[\/?]|$)/i.test(url) || (!url && looksLikeHomeRecommend(obj))) {
       modified = cleanHomeRecommend(obj);
-    } else if (/\/recommend\/settle(?:[\/?]|$)/i.test(url)) {
+    } else if (/\/recommend\/settle(?:[\/?]|$)/i.test(url) || (!url && looksLikeSettleRecommend(obj))) {
       modified = cleanSettleRecommend(obj);
     } else if (/querySett?l?ePage/i.test(url)) {
       modified = cleanSettleOrderPage(obj);

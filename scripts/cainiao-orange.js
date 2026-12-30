@@ -849,16 +849,34 @@
 
   try {
     const url = reqObj && reqObj.url ? String(reqObj.url) : "";
-    if (!url) {
-      $done({});
-      return;
-    }
     if (MTOP_PROBE_RE.test(url)) {
       if (typeof respObj === "undefined") {
         handleMtopOrangeProbeRequest();
       } else {
         handleMtopOrangeProbeResponse();
       }
+      return;
+    }
+    if (!url) {
+      if (typeof respObj === "undefined") {
+        if (findHeaderKeyCI(reqHeaders, "a-orange-q")) {
+          handleMtopOrangeProbeRequest();
+          return;
+        }
+        $done({});
+        return;
+      }
+      const fallbackHdrs = respObj && respObj.headers && typeof respObj.headers === "object" ? respObj.headers : null;
+      if (findHeaderKeyCI(fallbackHdrs, "a-orange-p")) {
+        handleMtopOrangeProbeResponse();
+        return;
+      }
+      const fallbackBody = respObj && typeof respObj.body === "string" ? respObj.body : "";
+      if (fallbackBody && fallbackBody.includes('"mergedNamespaces"') && fallbackBody.includes(CN_APP_KEY)) {
+        handleIndexResponse(fallbackBody);
+        return;
+      }
+      $done({});
       return;
     }
     if (typeof respObj === "undefined") {

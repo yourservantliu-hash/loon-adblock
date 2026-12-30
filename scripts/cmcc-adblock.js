@@ -1245,13 +1245,22 @@
           )
         )
       );
-      $done({ body: JSON.stringify(rechargeEnvelope) });
+      var rechargeHeaders = {};
+      var origRechargeHeaders = $response.headers || {};
+      for (var rhName in origRechargeHeaders) {
+        if (Object.prototype.hasOwnProperty.call(origRechargeHeaders, rhName)) {
+          rechargeHeaders[rhName] = origRechargeHeaders[rhName];
+        }
+      }
+      var rechargeOutBody = JSON.stringify(rechargeEnvelope);
+      setHeader(rechargeHeaders, "content-length", String(utf8Encode(rechargeOutBody).length));
+      $done({ body: rechargeOutBody, headers: rechargeHeaders });
       return;
     }
 
     if (
-      /\/(?:DH\/(?:message_query\/message\/query\/list|myCardVoucher\/getBannerList)|DA\/(?:commonBoard\/getCommonBoard|baseServiceFunction\/getAdverList))(?:\?|$)/.test(url) &&
-      String(getHeader($response.headers, "x-pen")) === "1"
+      String(getHeader($response.headers, "x-pen")) === "1" &&
+      (/\/(?:DH\/(?:message_query\/message\/query\/list|myCardVoucher\/getBannerList)|DA\/(?:commonBoard\/getCommonBoard|baseServiceFunction\/getAdverList))(?:\?|$)/.test(url) || !url)
     ) {
       var messageEnvelope = JSON.parse(responseBody);
       if (!messageEnvelope || typeof messageEnvelope.body !== "string") {
@@ -1264,13 +1273,17 @@
         H5_AES_KEY,
         H5_AES_IV
       );
-      var h5Changed = /\/DH\/myCardVoucher\/getBannerList(?:\?|$)/.test(url)
-        ? filterCouponRecommendations(messagePayload)
-        : /\/DA\/commonBoard\/getCommonBoard(?:\?|$)/.test(url)
-          ? filterRechargeCommonBoard(messagePayload)
-          : /\/DA\/baseServiceFunction\/getAdverList(?:\?|$)/.test(url)
-            ? filterServicePages(messagePayload)
-            : filterMessageRecommendations(messagePayload);
+      var mRsp = messagePayload && messagePayload.rspBody;
+      var h5Changed = false;
+      if (/\/DH\/myCardVoucher\/getBannerList(?:\?|$)/.test(url) || (!url && mRsp && Array.isArray(mRsp.adverList))) {
+        h5Changed = filterCouponRecommendations(messagePayload);
+      } else if (/\/DA\/commonBoard\/getCommonBoard(?:\?|$)/.test(url) || (!url && mRsp && Array.isArray(mRsp.commonBoardDbList))) {
+        h5Changed = filterRechargeCommonBoard(messagePayload);
+      } else if (/\/DA\/baseServiceFunction\/getAdverList(?:\?|$)/.test(url) || (!url && mRsp && Array.isArray(mRsp.areaList))) {
+        h5Changed = filterServicePages(messagePayload);
+      } else if (/\/DH\/message_query\/message\/query\/list(?:\?|$)/.test(url) || (!url && mRsp && typeof mRsp === "object")) {
+        h5Changed = filterMessageRecommendations(messagePayload);
+      }
       if (!h5Changed) {
         $done({});
         return;
@@ -1296,7 +1309,16 @@
         return;
       }
       if (!filterStartInit(initObj)) { $done({}); return; }
-      $done({ body: JSON.stringify(initObj) });
+      var initHeaders = {};
+      var origInitHeaders = $response.headers || {};
+      for (var ihName in origInitHeaders) {
+        if (Object.prototype.hasOwnProperty.call(origInitHeaders, ihName)) {
+          initHeaders[ihName] = origInitHeaders[ihName];
+        }
+      }
+      var initOutBody = JSON.stringify(initObj);
+      setHeader(initHeaders, "content-length", String(utf8Encode(initOutBody).length));
+      $done({ body: initOutBody, headers: initHeaders });
       return;
     }
     if (String(getHeader($response.headers, "x-pen")) !== "14") {
@@ -1311,6 +1333,7 @@
 
     var payload = decryptJson(responseBody, AES_KEY, AES_IV);
     var changed = false;
+    var rspBody = payload && payload.rspBody;
 
     if (/\/DN\/init\/startInit(?:\?|$)/.test(url)) {
       changed = filterStartInit(payload);
@@ -1328,6 +1351,25 @@
       changed = filterSearchWords(payload);
     } else if (/\/DA\/baseServiceFunction\/getAdverList(?:\?|$)/.test(url)) {
       changed = filterServicePages(payload);
+    } else if (!url && rspBody && typeof rspBody === "object") {
+      // >2KB 长 URL 置空兜底：基于解密后的 rspBody 特征精准路由
+      if (rspBody.bnavigationService || rspBody.navigationList || rspBody.bottomNavigationList || rspBody.configProvinceList || rspBody.labelList) {
+        changed = filterNavigation(payload);
+      } else if (rspBody.provinceCodeChanage || Array.isArray(rspBody.popUpList) || "topPullSecond" in rspBody || "suspensionAdver" in rspBody) {
+        changed = filterAggregationData(payload);
+      } else if (Array.isArray(rspBody.searchWordList)) {
+        changed = filterSearchWords(payload);
+      } else if (Array.isArray(rspBody.areaList)) {
+        var hasMyArea = rspBody.areaList.some(function (a) { return /^2023072/.test(String(a && a.areaId)); });
+        var hasSvcArea = rspBody.pageCode !== undefined || rspBody.waterfall !== undefined || rspBody.areaList.some(function (a) { return /^(?:202305|202306|20260320)/.test(String(a && a.areaId)); });
+        if (hasMyArea) {
+          changed = filterMyPage(payload);
+        } else if (hasSvcArea) {
+          changed = filterServicePages(payload);
+        } else {
+          changed = filterHomePage(payload);
+        }
+      }
     }
 
     if (!changed) {

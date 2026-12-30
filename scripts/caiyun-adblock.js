@@ -6,16 +6,51 @@
 (() => {
   "use strict";
 
-  if (typeof $response === "undefined" || !$response || typeof $response.body !== "string" || !$response.body) {
+  const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
+  const EXPIRES_2099 = 4070880000;
+
+  function replyLocalJson(payloadObj) {
+    $done({
+      response: {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+        body: JSON.stringify(payloadObj),
+      },
+    });
+  }
+
+  // 请求阶段（0ms 本地秒回，省去外网 RTT 并彻底免疫 304 缓存）
+  if (typeof $response === "undefined") {
+    if (url.includes("/operation/homefeatures") || url.includes("/operation/banners") || url.includes("/operation/cards")) {
+      replyLocalJson({ data: [] });
+      return;
+    }
+    if (url.includes("/campaigns")) {
+      replyLocalJson({ campaigns: [] });
+      return;
+    }
+    if (url.includes("/notification/message_center")) {
+      replyLocalJson({ messages: [] });
+      return;
+    }
+    if (url.includes("/config/cypage")) {
+      replyLocalJson({ popups: [], actions: [] });
+      return;
+    }
     $done({});
     return;
   }
 
-  const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
-  const EXPIRES_2099 = 4070880000;
+  if (!$response || typeof $response.body !== "string" || !$response.body) {
+    $done({});
+    return;
+  }
 
   try {
-    // 1. 运营横幅、功能推荐流、弹窗与消息中心（starplucker.cyapi.cn / biz.cyapi.cn）
+    // 1. 运营横幅、功能推荐流、弹窗与消息中心（响应阶段双保险）
     if (url.includes("/operation/homefeatures") || url.includes("/operation/banners") || url.includes("/operation/cards")) {
       $done({ body: JSON.stringify({ data: [] }) });
       return;
@@ -39,8 +74,8 @@
       return;
     }
 
-    // 2. 首页与底栏活动横幅（wrapper.cyapi.cn / api.caiyunapp.com / cdn-w.caiyunapp.com 的 /v1/activity）
-    if (url.includes("/v1/activity")) {
+    // 2. 首页与底栏活动横幅（wrapper.cyapi.cn / api.caiyunapp.com / cdn-w.caiyunapp.com 的 /v1/activity，含 >2KB URL 置空结构识别）
+    if (url.includes("/v1/activity") || (!url && Array.isArray(obj.activities))) {
       if (/[?&]type_id=A03(?:&|$)/i.test(url)) {
         obj.interval = 2592000;
         if (url.includes("wrapper.cyapi.cn")) {
@@ -60,7 +95,10 @@
     }
 
     // 3. 资讯流与原生功能入口过滤
-    if (url.includes("/operation/feeds")) {
+    if (
+      url.includes("/operation/feeds") ||
+      (!url && Array.isArray(obj.data) && obj.data.some((e) => e && typeof e === "object" && "category_times_text" in e))
+    ) {
       if (Array.isArray(obj.data)) {
         obj.data = obj.data.filter(
           (e) => e && typeof e.category_times_text === "string" && e.category_times_text.indexOf("人查看") !== -1
@@ -69,7 +107,10 @@
       $done({ body: JSON.stringify(obj) });
       return;
     }
-    if (url.includes("/operation/features")) {
+    if (
+      url.includes("/operation/features") ||
+      (!url && Array.isArray(obj.data) && obj.data.some((e) => e && typeof e.url === "string" && e.url.indexOf("cy://") !== -1))
+    ) {
       if (Array.isArray(obj.data)) {
         obj.data = obj.data.filter(
           (e) => e && typeof e.url === "string" && e.url.indexOf("cy://") !== -1 && !/vip|mall|shop|ad|game|loan/i.test(e.url)
@@ -79,8 +120,11 @@
       return;
     }
 
-    // 4. 用户详情与 SVIP 会员免广告权益（biz.cyapi.cn）
-    if (url.includes("/v2/user")) {
+    // 4. 用户详情与 SVIP 会员免广告权益（biz.cyapi.cn，含 >2KB URL 置空结构识别）
+    if (
+      url.includes("/v2/user") ||
+      (!url && obj.result && typeof obj.result === "object" && ("svip_expired_at" in obj.result || "vip_type" in obj.result || "wt" in obj.result))
+    ) {
       if (obj.result && typeof obj.result === "object") {
         obj.result.is_vip = 1;
         obj.result.svip_expired_at = EXPIRES_2099;
@@ -102,7 +146,7 @@
       return;
     }
 
-    if (url.includes("user_detail")) {
+    if (url.includes("user_detail") || (!url && obj.vip_info && typeof obj.vip_info === "object")) {
       if (obj.vip_info && typeof obj.vip_info === "object") {
         for (const k of ["svip", "vip"]) {
           if (obj.vip_info[k] && typeof obj.vip_info[k] === "object") {

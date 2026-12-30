@@ -1,9 +1,10 @@
 /**
- * hema-adblock.js — 盒马 (Freshippo 8.15+) 全场景冷启动双连发开屏与首页「盒马好礼」CRM 巨型弹窗协议级净化引擎
- * 1. 请求阶段（0ms 本地短路 + 完整 MTOP x-retcode: SUCCESS 响应头，杜绝裸 {} 缺协议头触发 MTOPSDK 重试或兜底）：
- *    - 接管 mtop.wdk.crm.platform.bhv.loadapprule（83KB CRM 开屏与首页弹窗规则源头）返回标准空规则集；
- *    - 接管 uploadruletrigger / uploadadtrigger / uploadmtoplog 及 queryinnerpage / querysinglescene / collocation / feedscommondservice 秒回空成功包。
- * 2. 响应阶段（联合 $request.url + obj.api 路由，免疫 >2KB 长 URL 置空问题）：
+ * hema-adblock.js — 阿里系电商（盒马 / 淘宝 / 闲鱼）MTOP 协议级 0ms 空包与「盒马好礼」CRM 弹窗净化引擎
+ * 1. 请求阶段（0ms 本地短路 + 完整 MTOP x-retcode: SUCCESS 响应头，杜绝裸 {} / response.body.mock 缺协议头触发 MTOPSDK 重试或兜底）：
+ *    - 接管盒马 mtop.wdk.crm.platform.bhv.loadapprule（83KB CRM 开屏与首页弹窗规则源头）返回标准空规则集；
+ *    - 接管盒马/淘宝/闲鱼独立广告与开屏推广 MTOP 接口，动态回填 api 与 v 字段并返回 x-retcode: SUCCESS；
+ *    - 若超长 >2KB URL 导致 $request.url 置空且无法解析 api 名，自动放行至响应阶段由 obj.api 精准接管。
+ * 2. 响应阶段（联合 $request.url + obj.api 路由，免疫 >2KB 长 URL 置空，并自动剥离 x-bin-length/Content-MD5 防 MTOPSDK 长度校验丢包）：
  *    - 兜底清洗 loadapprule；
  *    - 深度剥离 queryindexpage / querysinglepage / querychannelpage / querytabfeedstream / querymypage / butler.query / hippotown.tabbar.info
  *      中的 popLayer / floatLayer / popup / dialog / splash / adInfo 等弹窗与浮层容器，100% 保留门店选择、搜索、金刚区分类与购物车。
@@ -14,9 +15,13 @@
   const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
 
   if (typeof $response === "undefined") {
-    const apiMatch = url.match(/\/gw\/(mtop\.[a-z0-9._]+)\//i);
-    const verMatch = url.match(/\/gw\/mtop\.[a-z0-9._]+\/([0-9.]+)(?:\/|\?|$)/i);
-    const apiName = apiMatch && apiMatch[1] ? apiMatch[1] : "mtop.wdk.crm.platform.bhv.loadapprule";
+    const apiMatch = url.match(/\/(?:gw|h5)\/(mtop\.[a-z0-9._]+)(?:\/|\?|$)/i);
+    if (!apiMatch || !apiMatch[1]) {
+      $done({});
+      return;
+    }
+    const verMatch = url.match(/\/(?:gw|h5)\/mtop\.[a-z0-9._]+\/([0-9.]+)(?:\/|\?|$)/i);
+    const apiName = apiMatch[1];
     const apiVer = verMatch && verMatch[1] ? verMatch[1] : "1.0";
 
     function replyMtop(dataObj) {
@@ -25,7 +30,7 @@
           status: 200,
           headers: {
             "Content-Type": "application/json;charset=UTF-8",
-            "Cache-Control": "no-cache",
+            "Cache-Control": "no-store",
             "x-retcode": "SUCCESS",
           },
           body: JSON.stringify({
@@ -38,7 +43,7 @@
       });
     }
 
-    if (/loadapprule/i.test(url)) {
+    if (/loadapprule/i.test(apiName)) {
       replyMtop({
         rules: [],
         ruleList: [],
@@ -50,7 +55,7 @@
       return;
     }
 
-    if (/upload(?:ruletrigger|adtrigger|mtoplog)/i.test(url)) {
+    if (/upload(?:ruletrigger|adtrigger|mtoplog)/i.test(apiName)) {
       replyMtop({ result: true });
       return;
     }
@@ -148,7 +153,21 @@
     }
 
     if (modified) {
-      $done({ body: JSON.stringify(obj) });
+      const outBody = JSON.stringify(obj);
+      const rawHdrs = $response && $response.headers && typeof $response.headers === "object" ? $response.headers : null;
+      if (rawHdrs) {
+        const cleanHeaders = {};
+        for (const hk of Object.keys(rawHdrs)) {
+          const lk = hk.toLowerCase();
+          if (lk === "x-bin-length" || lk === "content-length" || lk === "content-md5" || lk === "x-content-md5") {
+            continue;
+          }
+          cleanHeaders[hk] = rawHdrs[hk];
+        }
+        $done({ headers: cleanHeaders, body: outBody });
+      } else {
+        $done({ body: outBody });
+      }
       return;
     }
   } catch (_) {}

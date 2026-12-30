@@ -9,11 +9,20 @@
  */
 try {
   const url = ($request && $request.url) || "";
+  const headers = ($request && $request.headers) || {};
+  let headopt = "";
+  for (const hk of Object.keys(headers)) {
+    if (hk.toLowerCase() === "operation-type") {
+      headopt = String(headers[hk] || "");
+      break;
+    }
+  }
+  const reqBodyStr = ($request && typeof $request.body === "string" && $request.body) || "";
 
-  if (url.includes("/ad/ser/getAdList")) {
+  if (url.includes("/ad/ser/getAdList") || (!url && reqBodyStr.includes("placementNo"))) {
     let body = '{"code":"00","message":"无广告返回"}';
     try {
-      const obj = JSON.parse(($request && $request.body) || "{}");
+      const obj = JSON.parse(reqBodyStr || "{}");
       if (obj.placementNo === "0007") {
         body = JSON.stringify({
           code: "00",
@@ -37,14 +46,13 @@ try {
       response: {
         status: 200,
         headers: {
-          "Content-Type": "application/json;charset=UTF-8"
+          "Content-Type": "application/json;charset=UTF-8",
+          "Cache-Control": "no-store"
         },
         body: body
       }
     });
-  } else if (url.includes("/otsmobile/app/mgs/mgw.htm")) {
-    const headers = ($request && $request.headers) || {};
-    const headopt = headers["operation-type"] || headers["Operation-Type"] || "";
+  } else if (url.includes("/otsmobile/app/mgs/mgw.htm") || (!url && headopt)) {
     const blockList = [
       "com.cars.otsmobile.integration.activityBanner",
       "com.cars.otsmobile.memberInfo.getMemberQa",
@@ -56,7 +64,8 @@ try {
         response: {
           status: 200,
           headers: {
-            "Content-Type": "application/json;charset=UTF-8"
+            "Content-Type": "application/json;charset=UTF-8",
+            "Cache-Control": "no-store"
           },
           body: "{}"
         }

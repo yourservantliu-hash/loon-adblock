@@ -641,7 +641,7 @@
     var anyChanged = patchedStartup.changed;
 
     // umestartup device config has been zero-timeout patched; return immediately if matched on umestartup
-    if (/\/\/umestartup\.umetrip\.com/i.test(urlStr)) {
+    if (/\/\/umestartup\.umetrip\.com/i.test(urlStr) || /^umestartup\.umetrip\.com(?::|$)/i.test(getHeader("host").trim())) {
       $done(anyChanged ? { body: currentBody } : {});
       return;
     }

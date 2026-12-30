@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Automated invariant & cross-plugin shadowing verifier for the Tianshu-Yufeng 12+1 Modular Loon Plugin Suite."""
-import glob, os, re, sys
+import glob, os, re, subprocess, sys
 
 REPO_AD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_CONF = os.path.join(os.path.dirname(REPO_AD), "loon-config-private")
+REPO_GIST = os.path.join(os.path.dirname(REPO_AD), "gist-6f72719fb1ad6320ec68b871c04b1d16")
 
 def extract_sec(txt, target):
     out, sec = [], ""
@@ -132,6 +133,17 @@ def main():
                 assert "${response.status} == 200" in rw, f"Missing status==200 in {b}: {rw}"
             if "response.json.jq(" in rw:
                 assert ". as $orig" in rw and "catch $orig" in rw, f"Missing crash-proof JQ guard in {b}: {rw}"
+                jq_m = re.search(r"response\.json\.jq\(`(.+)`\)\s*$", rw)
+                assert jq_m, f"Malformed inline jq syntax in {b}: {rw}"
+                jq_expr = jq_m.group(1)
+                if os.path.exists("/usr/bin/jq"):
+                    test_inputs = "{}\n{\"data\":null}\n{\"data\":[]}\n[]\n\"str\"\n"
+                    proc = subprocess.run(["/usr/bin/jq", "-c", jq_expr], input=test_inputs, text=True, capture_output=True)
+                    assert proc.returncode == 0, f"JQ runtime error in {b}: {proc.stderr}\nRule: {rw}"
+            if re.search(r"\\/(?:gw|\(\?:gw\|h5\)|h5)\\/mtop\\\.", rw):
+                assert "reject_dict(" not in rw and "response.body.mock(" not in rw, (
+                    f"Headerless MTOP mock forbidden in [Rewrite] of {b} (lacks x-retcode: SUCCESS); use MTOP script responder: {rw}"
+                )
 
         for sc in scs:
             if sc.startswith("response if ") and " then script(" in sc:
@@ -175,9 +187,22 @@ def main():
     assert len(all_rw) == len(set(all_rw)), f"Duplicate [Rewrite] across plugins: {[r for r in set(all_rw) if all_rw.count(r)>1]}"
     assert len(all_sc) == len(set(all_sc)), f"Duplicate [Script] across plugins: {[s for s in set(all_sc) if all_sc.count(s)>1]}"
 
+    for js_path in sorted(glob.glob(os.path.join(REPO_AD, "scripts", "*.js"))):
+        jb = os.path.basename(js_path)
+        jtxt = open(js_path).read()
+        assert "48686860" not in jtxt, f"Hardcoded personal UID forbidden in scripts/{jb}"
+        chk = subprocess.run(["node", "--check", js_path], text=True, capture_output=True)
+        assert chk.returncode == 0, f"JS syntax error in scripts/{jb}: {chk.stderr}"
+
     if os.path.exists(os.path.join(REPO_CONF, "Tianshu-Yufeng-NoCA.conf")):
         conf_txt = open(os.path.join(REPO_CONF, "Tianshu-Yufeng-NoCA.conf")).read()
         assert "ca-p12 = MIIJgg" in conf_txt and "ca-passphrase = 1XR6T57K" in conf_txt, "Missing fixed MITM ca-p12 in Tianshu-Yufeng-NoCA.conf!"
+        assert "REJECT-DROP" not in "\n".join(l for l in conf_txt.splitlines() if not l.strip().startswith("#")), "REJECT-DROP forbidden in Tianshu-Yufeng-NoCA.conf!"
+        gist_conf = os.path.join(REPO_GIST, "Tianshu-Yufeng-NoCA.conf")
+        if os.path.exists(gist_conf):
+            assert open(gist_conf, "rb").read() == open(os.path.join(REPO_CONF, "Tianshu-Yufeng-NoCA.conf"), "rb").read(), (
+                "Byte mismatch between loon-config-private/Tianshu-Yufeng-NoCA.conf and Secret Gist Tianshu-Yufeng-NoCA.conf!"
+            )
         conf_rules = set(extract_sec(conf_txt, "[Rule]"))
         overlap = conf_rules & set(all_rules)
         assert not overlap, f"Cross-file overlap with Tianshu-Yufeng-NoCA.conf: {overlap}"
