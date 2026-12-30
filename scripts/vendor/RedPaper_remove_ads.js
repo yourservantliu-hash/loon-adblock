@@ -1,16 +1,31 @@
+(() => {
 try {
 /*
 引用地址 https://raw.githubusercontent.com/RuCu6/Loon/main/Scripts/xiaohongshu.js
 */
-// 2026-02-14 15:00
+// 2026-12-30 自托管加固版：消除双次 $done()、移除上游评论区 red_id->fmz200 破坏逻辑、修复子评论字段误写与持久化读取容错
 
-const url = $request.url;
-if (!$response.body) $done({});
+const readStoreJSON = (key) => {
+  try {
+    const raw = $persistentStore.read(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) {
+    return null;
+  }
+};
+
+const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
+if (!url || typeof $response === "undefined" || !$response || typeof $response.body !== "string" || !$response.body) {
+  return $done({});
+}
 let obj = JSON.parse($response.body);
+if (!obj || typeof obj !== "object") {
+  return $done({});
+}
 
 if (url.includes("/v1/interaction/comment/video/download")) {
   // 评论区实况照片保存请求
-  let commitsCache = JSON.parse($persistentStore.read("redBookCommentLivePhoto")); // 读取持久化存储
+  let commitsCache = readStoreJSON("redBookCommentLivePhoto"); // 读取持久化存储
   if (commitsCache) {
     let commitsRsp = commitsCache;
     if (commitsRsp?.livePhotos?.length > 0 && obj?.data?.video) {
@@ -80,7 +95,7 @@ if (url.includes("/v1/interaction/comment/video/download")) {
   }
 } else if (url.includes("/v1/note/live_photo/save")) {
   // 实况照片保存请求
-  let livePhoto = JSON.parse($persistentStore.read("redBookLivePhoto")); // 读取持久化存储
+  let livePhoto = readStoreJSON("redBookLivePhoto"); // 读取持久化存储
   if (obj?.data?.datas?.length > 0) {
     // 原始数据没问题 交换url数据
     if (livePhoto?.length > 0) {
@@ -223,7 +238,7 @@ if (url.includes("/v1/interaction/comment/video/download")) {
     }
     $persistentStore.write(JSON.stringify(newDatas), "redBookVideoFeed"); // 普通视频 写入持久化存储
   }
-  let videoFeedUnlock = JSON.parse($persistentStore.read("redBookVideoFeedUnlock")); // 禁止保存的视频 读取持久化存储
+  let videoFeedUnlock = readStoreJSON("redBookVideoFeedUnlock"); // 禁止保存的视频 读取持久化存储
   if (videoFeedUnlock?.gayhub === "rucu6") {
     if (obj?.data?.length > 0) {
       for (let item of obj.data) {
@@ -239,8 +254,7 @@ if (url.includes("/v1/interaction/comment/video/download")) {
     $persistentStore.write(JSON.stringify(unlockDatas), "redBookVideoFeedUnlock"); // 禁止保存的视频 写入持久化存储
   }
 } else if (url.includes("/v5/note/comment/list")) {
-  // 处理评论区实况照片
-  replaceRedIdWithFmz200(obj.data);
+  // 处理评论区实况照片（保留原始用户 red_id，不篡改评论人小红书号）
   let livePhotos = [];
   let note_id = "";
   if (obj?.data?.comments?.length > 0) {
@@ -255,8 +269,8 @@ if (url.includes("/v1/interaction/comment/video/download")) {
       }
       if (comment?.pictures?.length > 0) {
         for (const picture of comment.pictures) {
-          if (picture?.video_id) {
-            const picObj = JSON.parse(picture.video_info);
+          if (picture?.video_id && picture?.video_info) {
+            const picObj = typeof picture.video_info === "string" ? JSON.parse(picture.video_info) : picture.video_info;
             if (picObj?.stream?.h265?.[0]?.master_url) {
               const videoData = {
                 videId: picture.video_id,
@@ -269,16 +283,16 @@ if (url.includes("/v1/interaction/comment/video/download")) {
       }
       if (comment?.sub_comments?.length > 0) {
         for (const sub_comment of comment.sub_comments) {
-          if (comment?.comment_type === 3) {
-            comment.comment_type = 2;
+          if (sub_comment?.comment_type === 3) {
+            sub_comment.comment_type = 2;
           }
-          if (comment?.media_source_type === 1) {
-            comment.media_source_type = 0;
+          if (sub_comment?.media_source_type === 1) {
+            sub_comment.media_source_type = 0;
           }
           if (sub_comment?.pictures?.length > 0) {
             for (const picture of sub_comment.pictures) {
-              if (picture?.video_id) {
-                const picObj = JSON.parse(picture.video_info);
+              if (picture?.video_id && picture?.video_info) {
+                const picObj = typeof picture.video_info === "string" ? JSON.parse(picture.video_info) : picture.video_info;
                 if (picObj?.stream?.h265?.[0]?.master_url) {
                   const videoData = {
                     videId: picture.video_id,
@@ -295,7 +309,7 @@ if (url.includes("/v1/interaction/comment/video/download")) {
   }
   if (livePhotos?.length > 0) {
     let commitsRsp;
-    let commitsCache = JSON.parse($persistentStore.read("redBookCommentLivePhoto")); // 读取持久化存储
+    let commitsCache = readStoreJSON("redBookCommentLivePhoto"); // 读取持久化存储
     if (!commitsCache) {
       commitsRsp = { noteId: note_id, livePhotos: livePhotos };
     } else {
@@ -347,8 +361,8 @@ if (url.includes("/v1/interaction/comment/video/download")) {
   }
 } else if (url.includes("/v10/note/video/save")) {
   // 视频保存请求
-  let videoFeed = JSON.parse($persistentStore.read("redBookVideoFeed")); // 普通视频 读取持久化存储
-  let videoFeedUnlock = JSON.parse($persistentStore.read("redBookVideoFeedUnlock")); // 禁止保存的视频 读取持久化存储
+  let videoFeed = readStoreJSON("redBookVideoFeed"); // 普通视频 读取持久化存储
+  let videoFeedUnlock = readStoreJSON("redBookVideoFeedUnlock"); // 禁止保存的视频 读取持久化存储
   if (obj?.data?.note_id && videoFeed?.length > 0) {
     for (let item of videoFeed) {
       if (item.id === obj.data.note_id) {
@@ -377,10 +391,10 @@ if (url.includes("/v1/interaction/comment/video/download")) {
     obj.data.items = obj.data.items.filter((i) => i?.model_type === "note");
   }
 } else {
-  $done({});
+  return $done({});
 }
 
-$done({ body: JSON.stringify(obj) });
+return $done({ body: JSON.stringify(obj) });
 
 function deduplicateLivePhotos(livePhotos) {
   const seen = new Map();
@@ -393,20 +407,7 @@ function deduplicateLivePhotos(livePhotos) {
   });
   return livePhotos;
 }
-
-function replaceRedIdWithFmz200(obj) {
-  if (Array.isArray(obj)) {
-    obj.forEach((item) => replaceRedIdWithFmz200(item));
-  } else if (typeof obj === "object" && obj !== null) {
-    if ("red_id" in obj) {
-      obj.fmz200 = obj.red_id; // 创建新属性fmz200
-      delete obj.red_id; // 删除旧属性red_id
-    }
-    Object.keys(obj).forEach((key) => {
-      replaceRedIdWithFmz200(obj[key]);
-    });
-  }
-}
 } catch (_) {
-  $done({});
+  return $done({});
 }
+})();

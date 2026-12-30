@@ -1,12 +1,14 @@
+(() => {
 try {
 /*
 引用地址：https://raw.githubusercontent.com/RuCu6/Loon/main/Scripts/weibo.js
 */
-// 2026-04-23 18:00
+// 2026-12-30 自托管加固版：消除空包/未命中分支双次 $done() 与空 URL 全包无效重序列化
 
-const url = $request.url;
-if (!$response) $done({});
-if (!$response.body) $done({});
+const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
+if (!url || typeof $response === "undefined" || !$response || typeof $response.body !== "string" || !$response.body) {
+  return $done({});
+}
 let body = $response.body;
 
 // 微博详情页菜单配置
@@ -40,8 +42,9 @@ const itemMenusConfig = {
 };
 
 if (url.includes("/interface/sdk/sdkad.php")) {
-  // 开屏广告
-  let obj = JSON.parse(body.substring(0, body.length - 2));
+  // 开屏广告（兼容结尾带 OK 的伪 JSON 载荷）
+  const cleanJson = body.endsWith("OK") ? body.substring(0, body.length - 2) : body;
+  let obj = JSON.parse(cleanJson);
   if (obj?.needlocation) {
     obj.needlocation = false;
   }
@@ -69,9 +72,12 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       item.endtime = "2040-01-01 23:59:59";
     }
   }
-  $done({ body: JSON.stringify(obj) + "OK" });
+  return $done({ body: JSON.stringify(obj) + "OK" });
 } else {
   let obj = JSON.parse(body);
+  if (!obj || typeof obj !== "object") {
+    return $done({});
+  }
   if (url.includes("/2/cardlist")) {
     if (obj?.top) {
       delete obj.top; // 发现页 趋势 顶部头图
@@ -1493,8 +1499,10 @@ if (url.includes("/interface/sdk/sdkad.php")) {
         item.end_date = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
       }
     }
+  } else {
+    return $done({});
   }
-  $done({ body: JSON.stringify(obj) });
+  return $done({ body: JSON.stringify(obj) });
 }
 
 // 判断信息流
@@ -1593,5 +1601,6 @@ function removeVoteInfo(item) {
   }
 }
 } catch (_) {
-  $done({});
+  return $done({});
 }
+})();

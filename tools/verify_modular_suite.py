@@ -118,12 +118,116 @@ def rewrite_tier(rw):
 def script_tier(sc):
     return 0 if sc.startswith(("request ", "http-request ")) else 1
 
+def mitm_matches(mitm_pat, host):
+    mp = mitm_pat.lower().strip()
+    if mp.startswith("-"):
+        return False
+    rx = "^" + re.escape(mp).replace(r"\*", ".*") + "$"
+    return re.match(rx, host.lower()) is not None
+
 def verify_local_asset_url(url, owner):
     assert url.startswith(SELF_RAW_PREFIX), f"[{owner}] External third-party script/JQ URL forbidden (must self-host in loon-adblock): {url}"
     rel = url[len(SELF_RAW_PREFIX):].split("?", 1)[0]
     local_p = os.path.join(REPO_AD, rel)
     assert os.path.isfile(local_p), f"[{owner}] Referenced local asset does not exist on disk: {rel}"
     assert os.path.getsize(local_p) >= 64, f"[{owner}] Referenced local asset is empty/truncated (<64B): {rel}"
+
+def run_js_vm_fuzzer():
+    """Execute all 29 custom & vendored JS scripts inside Node VM against adversarial inputs, asserting 0 uncaught errors and $done() called ONCE."""
+    node_fuzzer = r"""
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const REPO = process.argv[1];
+const jsFiles = [];
+for (const d of ['scripts', 'scripts/vendor']) {
+  for (const f of fs.readdirSync(path.join(REPO, d)).sort()) {
+    if (f.endsWith('.js')) jsFiles.push(path.join(d, f));
+  }
+}
+const pFiles = ['Custom-WeatherKit.lpx', ...fs.readdirSync(path.join(REPO, 'plugins')).filter(f => f.endsWith('.lpx')).sort().map(f => 'plugins/' + f)];
+const bindings = {};
+for (const pf of pFiles) {
+  let sec = '';
+  for (const raw of fs.readFileSync(path.join(REPO, pf), 'utf8').split(/\r?\n/)) {
+    const l = raw.trim();
+    if (l.startsWith('[') && l.endsWith(']')) { sec = l; continue; }
+    if (sec !== '[Script]' || !l || l.startsWith('#')) continue;
+    const phase = l.startsWith('request ') || l.startsWith('http-request ') ? 'request' : 'response';
+    const m = l.match(/https:\/\/raw\.githubusercontent\.com\/yourservantliu-hash\/loon-adblock\/main\/([^?"\s,]+)/);
+    if (m) {
+      if (!bindings[m[1]]) bindings[m[1]] = new Set();
+      bindings[m[1]].add(phase);
+    }
+  }
+}
+async function fuzz(rel, sc) {
+  const code = fs.readFileSync(path.join(REPO, rel), 'utf8');
+  let doneCalls = 0;
+  const store = {};
+  const sb = {
+    console: { log(){}, warn(){}, error(){}, info(){} },
+    setTimeout, clearTimeout, Promise, Uint8Array, ArrayBuffer, DataView,
+    Int8Array, Int16Array, Uint16Array, Int32Array, Uint32Array, Float32Array, Float64Array, Uint8ClampedArray,
+    TextEncoder, TextDecoder, URL, URLSearchParams, Map, Set, WeakMap, WeakSet, Symbol, Proxy, Reflect,
+    atob: (s) => Buffer.from(s, 'base64').toString('binary'),
+    btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
+    $argument: '', $env: { system: 'iOS' }, $loon: 'iPhone\nLoon\n3.2.5(800)',
+    $persistentStore: { read: (k) => store[k] ?? null, write: (v, k) => { store[k] = String(v); return true; } },
+    $notification: { post(){} },
+    $httpClient: {
+      get: (_o, cb) => cb && cb(null, { status: 200, headers: {} }, '{}'),
+      post: (_o, cb) => cb && cb(null, { status: 200, headers: {} }, '{}'),
+      head: (_o, cb) => cb && cb(null, { status: 200, headers: {} }, ''),
+    },
+    $utils: { ungzip: (u) => u, gzip: (u) => u },
+    $request: sc.request,
+    $response: sc.response,
+    $done: () => { doneCalls++; },
+  };
+  if (sc.noResponse) delete sb.$response;
+  vm.runInNewContext(code, sb, { timeout: 1500, filename: rel });
+  await new Promise((r) => setTimeout(r, 20));
+  return doneCalls;
+}
+(async () => {
+  const scenarios = [
+    { name: 'req_empty_url', noResponse: true, request: { method: 'GET', url: '', headers: {} } },
+    { name: 'resp_empty_str', request: { method: 'GET', url: 'https://example.com/api', headers: {} }, response: { status: 200, headers: {}, body: '' } },
+    { name: 'resp_undef_body', request: { method: 'GET', url: 'https://example.com/api', headers: {} }, response: { status: 200, headers: {} } },
+    { name: 'resp_empty_url', request: { method: 'GET', url: '', headers: {} }, response: { status: 200, headers: {}, body: '{"code":0,"data":{}}' } },
+    { name: 'resp_bad_json', request: { method: 'GET', url: 'https://example.com/api', headers: {} }, response: { status: 200, headers: {}, body: '{bad' } },
+    { name: 'resp_null_json', request: { method: 'GET', url: 'https://example.com/api', headers: {} }, response: { status: 200, headers: {}, body: 'null' } },
+    { name: 'resp_array_json', request: { method: 'GET', url: 'https://example.com/api', headers: {} }, response: { status: 200, headers: {}, body: '[]' } },
+    { name: 'resp_bin_empty', request: { method: 'POST', url: 'https://example.com/api', headers: {} }, response: { status: 200, headers: {}, body: new Uint8Array(0) } },
+    { name: 'resp_bin_garbage', request: { method: 'POST', url: 'https://example.com/api', headers: {} }, response: { status: 200, headers: {}, body: new Uint8Array([0, 1, 255, 128]) } },
+  ];
+  const errs = [];
+  for (const rel of jsFiles) {
+    const phases = bindings[rel];
+    if (!phases || phases.size === 0) {
+      errs.push(`${rel}: unreferenced orphan JS file`);
+      continue;
+    }
+    for (const sc of scenarios) {
+      if (sc.noResponse && !phases.has('request')) continue;
+      if (!sc.noResponse && !phases.has('response')) continue;
+      try {
+        const cnt = await fuzz(rel, sc);
+        if (cnt !== 1) errs.push(`${rel} [${sc.name}]: expected $done() once, got ${cnt}`);
+      } catch (e) {
+        errs.push(`${rel} [${sc.name}]: uncaught ${e.message}`);
+      }
+    }
+  }
+  if (errs.length) {
+    console.error(errs.join('\n'));
+    process.exit(1);
+  }
+})();
+"""
+    proc = subprocess.run(["node", "-e", node_fuzzer, REPO_AD], text=True, capture_output=True)
+    assert proc.returncode == 0, f"JS VM $done single-call fuzzer failed:\n{proc.stderr or proc.stdout}"
 
 def main():
     assert not os.path.exists(os.path.join(REPO_AD, "Custom-Ads-Block.lpx")), "Legacy Custom-Ads-Block.lpx is retired; maintain only pure modular plugins!"
@@ -264,6 +368,55 @@ def main():
             assert any(rx.search(u) for rx in alt_svc_rxs for u in probe_urls), (
                 f"[{b}] MITM host {h} (sample {sh}) lacks response.header.del(\"Alt-Svc\") coverage!"
             )
+        # Reverse-MITM check: every explicit HTTPS literal/alternation host in [Rewrite]/[Script] must be covered by [MITM]
+        excl_mitms = [h.strip()[1:] for h in m.group(1).split(",") if h.strip().startswith("-")] if m else []
+        for line_s in rws + scs:
+            rx_m = re.search(r"\$\{url\}\s*~=\s*/(.+?)/([a-z]*)\s+(?:&&|\bthen\b)", line_s) or re.search(r"^http-(?:request|response)\s+(\S+)", line_s)
+            if not rx_m:
+                continue
+            pat = rx_m.group(1)
+            assert pat.startswith("^"), f"[{b}] Unanchored URL regex forbidden: {line_s}"
+            mp_proto = re.match(r"^\^(https\?|https):\\\/\\\/", pat)
+            if not mp_proto:
+                continue
+            rest = pat[mp_proto.end():]
+            dp = db = 0
+            esc = False
+            host_rx = rest
+            for idx_c, ch in enumerate(rest):
+                if esc:
+                    if ch == "/" and dp == 0 and db == 0:
+                        host_rx = rest[:idx_c - 1]
+                        break
+                    esc = False
+                    continue
+                if ch == "\\":
+                    esc = True
+                    continue
+                if ch == "[": db += 1
+                elif ch == "]" and db > 0: db -= 1
+                elif db == 0:
+                    if ch == "(": dp += 1
+                    elif ch == ")" and dp > 0: dp -= 1
+            hr = re.sub(r"\(\?::(?:443\|:80|80\|443|443|80|\\d\+)\)\?", "", host_rx)
+            # Only check pure literal / alternation host patterns (without multi-subdomain [a-z0-9-]+ HTTP-fallback wildcards or path slashes)
+            if r"\/" not in hr and "[" not in hr and "!" not in hr and r"\d+" not in hr:
+                def _expand(expr):
+                    ma = re.search(r"\((?:\?:)?([a-z0-9._\\|-]+)\)", expr)
+                    if ma:
+                        res = []
+                        for opt in ma.group(1).split("|"):
+                            res.extend(_expand(expr[:ma.start()] + opt + expr[ma.end():]))
+                        return res
+                    return [expr]
+                for ex in _expand(hr):
+                    for rep_num in ("1", "3"):
+                        cand = ex.replace(r"\.", ".").replace(r"\d*", rep_num).replace(r"\d?", rep_num).replace(r"\d", rep_num)
+                        cand = re.sub(r"([a-z0-9-])\?", r"\1", cand)
+                        if re.match(r"^[a-z0-9-]+(?:\.[a-z0-9-]+)+$", cand) and not any(mitm_matches(em, cand) for em in excl_mitms):
+                            assert any(mitm_matches(mh, cand) for mh in mitms), (
+                                f"[{b}] Reverse-MITM gap: HTTPS host '{cand}' matched by '{line_s}' is missing from [MITM]!"
+                            )
         total_mitm += len(mitms)
 
         protected = {sample_host(h) for h in mitms}
@@ -342,6 +495,7 @@ def main():
             )
         chk = subprocess.run(["node", "--check", js_path], text=True, capture_output=True)
         assert chk.returncode == 0, f"JS syntax error in {rel_js}: {chk.stderr}"
+    run_js_vm_fuzzer()
 
     if os.path.exists(conf_path):
         conf_txt = open(conf_path).read()

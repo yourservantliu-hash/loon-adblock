@@ -31,15 +31,14 @@
         obj.result = obj.result.filter((i) => !dropAnchors.has(i?.anchor));
         if (obj.result.length !== before) modified = true;
       }
-    } else if (url.includes("/v2/users/home/news") || (!url && Array.isArray(obj.result) && obj.result.some((i) => i && "code" in i))) {
+    } else if (/\/v\d+\/users?\/home\/news/i.test(url) || (!url && Array.isArray(obj.result) && obj.result.some((i) => i && "code" in i))) {
       if (Array.isArray(obj.result) && obj.result.length > 0) {
         const before = obj.result.length;
         obj.result = obj.result.filter((i) => !String(i?.code || "").includes("productUpdate"));
         if (obj.result.length !== before) modified = true;
       }
     } else if (
-      url.includes("/v1/user/home/widgets") ||
-      url.includes("/v2/users/home/widgets") ||
+      /\/v\d+\/users?\/home\/widgets/i.test(url) ||
       (!url && ("banners" in obj || "introduceAlipan" in obj || "mainBackup" in obj || "minorBackup" in obj))
     ) {
       for (const k of ["banners", "introduceAlipan", "mainBackup", "minorBackup"]) {

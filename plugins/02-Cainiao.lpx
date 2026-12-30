@@ -4,15 +4,15 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/17/1c/86/171c8646-3cec-c100-f6f8-adfa0290a742/AppIcon-0-1x_U007epad-0-1-0-85-220-0.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.12
-#!date = 2026-12-30 19:35
+#!version = 2026.12.30.13
+#!date = 2026-12-30 20:10
 
 [Argument]
 app_cainiao_splash = switch,true,tag=开屏与广告弹窗禁播,desc=主动唤醒 Orange 云控写入本机免广告白名单、下发 553/555 纯净 ForbidSplashAdInfo 开屏禁播并关闭五家客户端 RTB 竞价 SDK（未知非广告功能坑位默认安全透传）
 app_cainiao_home = switch,true,tag=首页与页面图标精简,desc=精简首页下方 5 个次要营销图标与底栏运营区、净化我的页/取件页/消息中心/订单详情推广（单独关闭此项可恢复全部原生功能图标且不影响开屏去广告）
 
 [Rule]
-AND,((DOMAIN-SUFFIX,cainiao.com),(NOT,((OR,((DOMAIN,caps-mtop.cainiao.com),(DOMAIN,gguser-mtop.cainiao.com),(DOMAIN,cnt-app-uic-mtop.cainiao.com))))),(PROTOCOL,QUIC)),REJECT-NO-DROP
+AND,((OR,((DOMAIN,cn-acs.m.cainiao.com),(DOMAIN,acs-m.conso.cainiao.com),(AND,((DOMAIN-KEYWORD,-mtop),(DOMAIN-SUFFIX,cainiao.com))))),(NOT,((OR,((DOMAIN,caps-mtop.cainiao.com),(DOMAIN,gguser-mtop.cainiao.com),(DOMAIN,cnt-app-uic-mtop.cainiao.com))))),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((OR,((DOMAIN,dorangesource.alicdn.com),(DOMAIN,o.alicdn.com),(DOMAIN,zconfig.alibabausercontent.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((OR,((AND,((DOMAIN-KEYWORD,guide-acs),(DOMAIN-SUFFIX,m.taobao.com))),(DOMAIN,acs.m.taobao.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
 DOMAIN,adashx.ut.cainiao.com,REJECT-NO-DROP
@@ -37,7 +37,7 @@ response if ${app_cainiao_splash} == true && ${url} ~= /^https?:\/\/(?:(?!(?:cap
 response if ${app_cainiao_splash} == true && ${url} ~= /^https?:\/\/(?:(?!(?:caps|gguser|cnt-app-uic)-mtop\.)[a-z0-9.-]+\.cainiao\.com\/|(?:guide-acs(?:\d*miniapp-inner)?|acs)\.m\.taobao\.com\/(?:gw|h5)\/mtop\.(?:cainiao|cnmd|com\.cainiao)\.)/i then response.header.del("x-bin-length")
 response if ${app_cainiao_home} == true && ${url} ~= /^https?:\/\/(?:(?!(?:caps|gguser|cnt-app-uic)-mtop\.)[a-z0-9.-]+\.cainiao\.com|(?:guide-acs(?:\d*miniapp-inner)?|acs)\.m\.taobao\.com)\//i then response.header.del("Alt-Svc")
 response if ${app_cainiao_home} == true && ${url} ~= /^https?:\/\/(?:(?!(?:caps|gguser|cnt-app-uic)-mtop\.)[a-z0-9.-]+\.cainiao\.com|(?:guide-acs(?:\d*miniapp-inner)?|acs)\.m\.taobao\.com)\/(?:gw|h5)\/(?:mtop\.cainiao\.(?:app\.(?:home\.v\d+\.bottom\.area|e2e\.engine\.page\.fetch)|bff\.engine\.home\.main|nbpresentation\.(?:pickup\.empty\.page|protocol\.homepage|homepage\.merge)\.get|tdbuyer\.cvr\.user\.strategy|lde\.detail\.ordercode\.mailno\.rescode\.get)|mtop\.nbfriend\.message\.conversation\.list)/i then response.header.del("x-bin-length")
-response if ${app_cainiao_home} == true && ${url} ~= /^https?:\/\/(?:[a-z0-9.-]+\.cainiao\.com|(?:guide-acs(?:\d*miniapp-inner)?|acs)\.m\.taobao\.com)\/(?:gw|h5)\/mtop\.cainiao\.app\.home\.v\d+\.bottom\.area(?:\.cn)?(?:\/|\?|$)/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data?|type)=="object" then .data.operation_bottom_list=[] else . end) // $orig) catch $orig) end`)
+response if ${app_cainiao_home} == true && ${url} ~= /^https?:\/\/(?:(?!(?:caps|gguser|cnt-app-uic)-mtop\.)[a-z0-9.-]+\.cainiao\.com|(?:guide-acs(?:\d*miniapp-inner)?|acs)\.m\.taobao\.com)\/(?:gw|h5)\/mtop\.cainiao\.app\.home\.v\d+\.bottom\.area(?:\.cn)?(?:\/|\?|$)/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data?|type)=="object" then .data.operation_bottom_list=[] else . end) // $orig) catch $orig) end`)
 
 [Script]
 request if ${url} ~= /^https?:\/\/(?:cn-acs\.m\.cainiao\.com\/(?:gw|h5)\/mtop\.(?:client\.mudp\.ios\.vrmodel|cainiao\.cboss\.cnaccount\.base\.info\.query)|(?:guide-acs(?:\d*miniapp-inner)?|acs)\.m\.taobao\.com\/(?:gw|h5)\/mtop\.cainiao\.cboss\.cnaccount\.base\.info\.query)(?:\.cn)?\/1\.0(?:\?|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cainiao-orange.js?v=20261230e") with enable=${app_cainiao_splash}, tag="菜鸟云控版本探测唤醒", timeout=5
