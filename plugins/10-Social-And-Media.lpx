@@ -1,11 +1,11 @@
-#!name = 社交与影音（微博/小红书/B站/虎牙/音乐）
-#!desc = 【社交影音全栈开关】微博开屏与全时间线净化、小红书（含台湾/国际区 rnote.com）开屏/流广告与无水印保存、B站开屏/流/空降助手、虎牙直播开屏/PCDN/HTTPDNS拦截（免 443 原生二进制 WUP 误伤）、网易云无损音流QUIC放行与去广告、Spotify Premium增强。
+#!name = 社交与影音（微博/小红书/B站/虎牙/X/音乐）
+#!desc = 【社交影音全栈开关】微博开屏与全时间线净化、小红书（含台湾/国际区 rnote.com）开屏/流广告与无水印保存、B站开屏/流/空降助手、虎牙直播开屏/PCDN/HTTPDNS拦截、X(Twitter)竞价/像素/归因/遥测全封杀（保SPKI主站不断流）、网易云去广告、Spotify增强。
 #!author = yourservantliu-hash
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/3c/8f/8b/3c8f8b3c-0491-0c9d-33a4-fb476f08668b/AppIcon-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.7
-#!date = 2026-12-30 12:55
+#!version = 2026.12.30.9
+#!date = 2026-12-30 15:22
 
 [Argument]
 app_weibo = switch,true,tag=微博,desc=去除开屏、信息流、评论区、详情页、超话及发现页广告
@@ -75,6 +75,25 @@ DOMAIN,netapm.music.163.com,REJECT-NO-DROP
 DOMAIN,adimg.uve.weibo.com,REJECT-NO-DROP
 DOMAIN,adpinpai.video.weibocdn.com,REJECT-NO-DROP
 DOMAIN,zymo.mps.weibo.com,REJECT-NO-DROP
+DOMAIN,ads-api.x.com,REJECT-NO-DROP
+DOMAIN,ads-api.twitter.com,REJECT-NO-DROP
+DOMAIN,ads-bidder-api.x.com,REJECT-NO-DROP
+DOMAIN,ads-bidder-api.twitter.com,REJECT-NO-DROP
+DOMAIN,ads.x.com,REJECT-NO-DROP
+DOMAIN,ads.twitter.com,REJECT-NO-DROP
+DOMAIN,analytics.x.com,REJECT-NO-DROP
+DOMAIN,analytics.twitter.com,REJECT-NO-DROP
+DOMAIN,analytics.twttr.com,REJECT-NO-DROP
+DOMAIN,scribe.x.com,REJECT-NO-DROP
+DOMAIN,scribe.twitter.com,REJECT-NO-DROP
+DOMAIN,p.x.com,REJECT-NO-DROP
+DOMAIN,p.twitter.com,REJECT-NO-DROP
+DOMAIN,t.e.x.com,REJECT-NO-DROP
+DOMAIN,t.e.twitter.com,REJECT-NO-DROP
+DOMAIN,syndication-o.x.com,REJECT-NO-DROP
+DOMAIN,syndication-o.twitter.com,REJECT-NO-DROP
+DOMAIN,o30969.ingest.us.sentry.io,REJECT-NO-DROP
+DOMAIN-SUFFIX,ads-twitter.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,3dm.huya.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,v1d.szbdyd.com,REJECT-NO-DROP
 IP-CIDR,59.111.179.213/32,REJECT-NO-DROP,no-resolve

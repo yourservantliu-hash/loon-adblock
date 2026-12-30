@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/13/b6/64/13b664fa-1df4-1a5c-c137-5cfdabd647dc/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.8
-#!date = 2026-12-30 15:15
+#!version = 2026.12.30.9
+#!date = 2026-12-30 15:22
 
 [Host]
 1rtb.net = 127.0.0.1
@@ -141,15 +141,6 @@ DOMAIN,log.mmstat.com,REJECT-NO-DROP
 DOMAIN,wgo.mmstat.com,REJECT-NO-DROP
 DOMAIN,mdap.alipay.com,REJECT-NO-DROP
 DOMAIN,loggw-ex.alipay.com,REJECT-NO-DROP
-DOMAIN,ads-api.x.com,REJECT-NO-DROP
-DOMAIN,ads-api.twitter.com,REJECT-NO-DROP
-DOMAIN,ads.x.com,REJECT-NO-DROP
-DOMAIN,ads.twitter.com,REJECT-NO-DROP
-DOMAIN,analytics.x.com,REJECT-NO-DROP
-DOMAIN,analytics.twitter.com,REJECT-NO-DROP
-DOMAIN,scribe.x.com,REJECT-NO-DROP
-DOMAIN,scribe.twitter.com,REJECT-NO-DROP
-DOMAIN,o30969.ingest.us.sentry.io,REJECT-NO-DROP
 DOMAIN,apm.gotokeep.com,REJECT-NO-DROP
 DOMAIN,umini.shujupie.com,REJECT-NO-DROP
 DOMAIN,cnlogs.umeng.com,REJECT-NO-DROP
@@ -233,12 +224,54 @@ DOMAIN-SUFFIX,xlqeai.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,lingjuad.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,iadsdk.apple.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,atm.youku.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,ads-twitter.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,doubleclick.net,REJECT-NO-DROP
 DOMAIN-SUFFIX,googlesyndication.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,googleadservices.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,googletagservices.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,googletagmanager.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,2mdn.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,admob.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,app-measurement.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,mopub.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,taplytics.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,moloco.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,molocoads.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,ironsrc.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,supersonicads.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,isprog.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,chartboost.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,chartboosts.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,fyber.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,inner-active.mobi,REJECT-NO-DROP
+DOMAIN-SUFFIX,smaato.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,smaato.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,criteo.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,criteo.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,taboola.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,outbrain.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,outbrainimg.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,amazon-adsystem.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,rubiconproject.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pubmatic.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,openx.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,casalemedia.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,adnxs.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,adnxs-simple.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,smartadserver.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,indexww.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,3lift.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,sharethrough.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,bidswitch.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,adsrvr.org,REJECT-NO-DROP
+DOMAIN-SUFFIX,adsrvr.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,mathtag.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,moatads.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,doubleverify.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,iasds01.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,singular.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,kochava.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,imrworldwide.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,quantserve.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,scorecardresearch.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,app-ads-services.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,mobrtb.com,REJECT-NO-DROP
