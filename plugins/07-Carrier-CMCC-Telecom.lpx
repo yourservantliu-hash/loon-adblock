@@ -12,12 +12,6 @@ app_cmcc = switch,true,tag=中国移动（10086）,desc=去除开屏广告、掉
 app_mcloud = switch,true,tag=中国移动云盘,desc=去除移动云盘开屏广告
 app_189 = switch,true,tag=中国电信（189）,desc=去除开屏广告（返回标准0000空包防断连兜底开屏）、星播客4.5MB直播浮窗、客服数字人/福袋挂件、视频彩铃推广、欢迎动画及钱包推广
 
-[Host]
-jiguang.coc.10086.cn = 127.0.0.1
-apm.app.coc.10086.cn = 127.0.0.1
-apm.clientaccess.10086.cn = 127.0.0.1
-dc.cmicapm.com = 127.0.0.1
-
 [Rule]
 AND,((DOMAIN-KEYWORD,appkefu),(DOMAIN-SUFFIX,189.cn),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((OR,((DOMAIN,api.cloud.189.cn),(DOMAIN,cloud.189.cn),(DOMAIN,zt-app.go189.cn),(DOMAIN,wcmp.189.cn))),(PROTOCOL,QUIC)),REJECT-NO-DROP

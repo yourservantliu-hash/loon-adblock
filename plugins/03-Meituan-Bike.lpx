@@ -4,23 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/8d/a7/7a/8da77abf-ab16-05f2-9968-4664e0376795/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-sRGB-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.7
-#!date = 2026-12-30 12:55
-
-[Host]
-mquic-mt.meituan.com = 127.0.0.1
-mquic-default.meituan.com = 127.0.0.1
-mquic-dp.meituan.com = 127.0.0.1
-mquic-ps.meituan.com = 127.0.0.1
-mquic-wm.sankuai.com = 127.0.0.1
-mquic.dianping.com = 127.0.0.1
-httpdns.meituan.com = 127.0.0.1
-httpdnsmultiapi.meituan.com = 127.0.0.1
-httpdnsmultiapivip.meituan.com = 127.0.0.1
-al-log.d.meituan.net = 127.0.0.1
-maplocatesdksnapshot.d.meituan.net = 127.0.0.1
-metrics-picture.d.meituan.net = 127.0.0.1
-data-sdk-uuid-log.d.meituan.net = 127.0.0.1
+#!version = 2026.12.30.10
+#!date = 2026-12-30 16:35
 
 [Rule]
 AND,((PROTOCOL,QUIC),(OR,((DOMAIN-SUFFIX,meituan.com),(DOMAIN-SUFFIX,meituan.net),(DOMAIN-SUFFIX,dianping.com),(DOMAIN-SUFFIX,sankuai.com),(DOMAIN-SUFFIX,mobike.com)))),REJECT-NO-DROP

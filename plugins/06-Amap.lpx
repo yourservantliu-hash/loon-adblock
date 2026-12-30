@@ -4,14 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/6b/ff/13/6bff139a-46ce-b6ef-4fd2-fce0adb49e58/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.5
-#!date = 2026-12-30 12:18
-
-[Host]
-dispatcher.is.autonavi.com = 127.0.0.1
-amdc.amap.com = 127.0.0.1
-optimus-ads.amap.com = 127.0.0.1
-*.optimus-ads.amap.com = 127.0.0.1
+#!version = 2026.12.30.10
+#!date = 2026-12-30 16:35
 
 [Rule]
 AND,((OR,((DOMAIN,m5.amap.com),(DOMAIN,dualstack-m5.amap.com),(DOMAIN,m5-zb.amap.com),(DOMAIN,amap-aos-info-nogw.amap.com),(DOMAIN,info.amap.com),(DOMAIN,sns.amap.com),(DOMAIN,center.amap.com),(DOMAIN,ai.amap.com),(DOMAIN,awaken.amap.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP

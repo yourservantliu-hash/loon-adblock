@@ -55,14 +55,6 @@ xinqiucc.com = 127.0.0.1
 *.xinqiucc.com = 127.0.0.1
 tianwenca.com = 127.0.0.1
 *.tianwenca.com = 127.0.0.1
-tmeadquic.y.qq.com = 127.0.0.1
-datacollector-drcn.dt.hicloud.com = 127.0.0.1
-sealine.youku.com = 127.0.0.1
-amdc.m.taobao.com = 127.0.0.1
-amdc.alipay.com = 127.0.0.1
-amdc.alipay.com.cn = 127.0.0.1
-amdc-sibling.alipay.com.cn = 127.0.0.1
-amdc-thirdparty.alipay.com = 127.0.0.1
 
 [Rule]
 AND,((OR,((DOMAIN,ad.zijieapi.com),(DOMAIN,pangolin.snssdk.com),(DOMAIN-KEYWORD,pangolin-sdk-toutiao),(DOMAIN-SUFFIX,ctobsnssdk.com),(DOMAIN-SUFFIX,ugsdk.cn),(DOMAIN-SUFFIX,miaozhen.com),(DOMAIN-SUFFIX,ctrmi.cn),(DOMAIN-SUFFIX,ctrmi.com),(DOMAIN-SUFFIX,1rtb.net),(DOMAIN-SUFFIX,1rtb.com),(DOMAIN,app-alpha.bytedance.net))),(PROTOCOL,QUIC)),REJECT-NO-DROP

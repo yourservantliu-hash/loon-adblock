@@ -13,12 +13,6 @@ app_wx_mp = switch,true,tag=微信公众号去广告,desc=0留白折叠公众号
 app_wx_searchword = switch,true,tag=去除公众号正文蓝字搜一搜,desc=屏蔽公众号正文段落内自动高亮的蓝色放大镜“搜一搜”推广跳链词（需保留蓝字搜索时可单独关闭）
 app_wx_miniprogram = switch,true,tag=高频生活小程序去弹窗横幅,desc=净化深圳乘车码、羊城通/广州地铁、微信手机充值、美团扫码点餐、企迈茶饮咖啡点单、怪兽/小电/街电/搜电充电宝、麦当劳/星巴克/奈雪/蜜雪/茶百道及青桔/哈啰单车小程序弹窗横幅
 
-[Host]
-dns.weixin.qq.com = 127.0.0.1
-dns.weixin.qq.com.cn = 127.0.0.1
-aedns.weixin.qq.com = 127.0.0.1
-*.mdt.qq.com = 127.0.0.1
-
 [Rule]
 # 1. 1:1 阻断本模块所有 MITM 域名的 QUIC/HTTP3，确保 100% 走 HTTPS 解密清洗
 AND,((DOMAIN,mp.weixin.qq.com),(PROTOCOL,QUIC)),REJECT-NO-DROP

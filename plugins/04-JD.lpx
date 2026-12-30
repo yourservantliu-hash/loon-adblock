@@ -4,11 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c8/bd/b9/c8bdb98a-7a65-0296-8359-5bc479668328/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.6
-#!date = 2026-12-30 12:42
-
-[Host]
-*.jddebug.com = 127.0.0.1
+#!version = 2026.12.30.10
+#!date = 2026-12-30 16:35
 
 [Rule]
 AND,((OR,((DOMAIN,api.m.jd.com),(DOMAIN,beta-api.m.jd.com),(DOMAIN,squnit-api.m.jd.com),(DOMAIN,api-ai.jd.com),(DOMAIN,color.jddj.com),(DOMAIN,pro.m.jd.com),(DOMAIN,storage.jd.com),(DOMAIN,sh.jd.com),(DOMAIN,ccc-x.jd.com),(DOMAIN,m.360buyimg.com),(DOMAIN,storage.360buyimg.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP

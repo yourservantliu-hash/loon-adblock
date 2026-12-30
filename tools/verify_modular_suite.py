@@ -176,6 +176,13 @@ def main():
 
         hosts = extract_sec(txt, "[Host]")
         rules = extract_sec(txt, "[Rule]")
+        for h in hosts:
+            lhs, rhs = [x.strip() for x in h.split("=", 1)]
+            if rhs == "127.0.0.1":
+                sh = sample_host(lhs)
+                assert any(rule_matches_tcp(r, sh) == "DIRECT" for r in rules), (
+                    f"[{b}] [Host] '{h}' points to 127.0.0.1 without a pairing DIRECT rule (do not dual-stack [Host]=127.0.0.1 on REJECT rules under dns-reject-mode=LoopbackIP)!"
+                )
         rws = extract_sec(txt, "[Rewrite]")
         scs = extract_sec(txt, "[Script]")
 
@@ -303,6 +310,11 @@ def main():
         jtxt = open(js_path).read()
         assert "48686860" not in jtxt, f"Hardcoded personal UID forbidden in {rel_js}"
         assert "http://10.0.0." not in jtxt and "http://192.168." not in jtxt, f"Private LAN IP hijack forbidden in {rel_js}"
+        assert "try" in jtxt and "catch" in jtxt, f"Missing try/catch crash armor in {rel_js}"
+        if rel_js.startswith("scripts/weatherkit/"):
+            assert "TIANSHU_WEATHERKIT_V4_1" in jtxt and 'Algorithm:"WAQI_InstantCast_US"' in jtxt, (
+                f"WeatherKit bundle {rel_js} lacks Tianshu US EPA + WAQI Station + Geo-fence enhancements! Run python3 tools/patch_weatherkit_tianshu.py!"
+            )
         chk = subprocess.run(["node", "--check", js_path], text=True, capture_output=True)
         assert chk.returncode == 0, f"JS syntax error in {rel_js}: {chk.stderr}"
 
