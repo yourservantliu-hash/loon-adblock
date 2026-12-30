@@ -4,24 +4,33 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c8/bd/b9/c8bdb98a-7a65-0296-8359-5bc479668328/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.4
-#!date = 2026-12-30 12:00
+#!version = 2026.12.30.5
+#!date = 2026-12-30 12:18
 
 [Host]
 *.jddebug.com = 127.0.0.1
 
 [Rule]
 AND,((OR,((DOMAIN,api.m.jd.com),(DOMAIN,beta-api.m.jd.com),(DOMAIN,squnit-api.m.jd.com),(DOMAIN,api-ai.jd.com),(DOMAIN,color.jddj.com),(DOMAIN,pro.m.jd.com),(DOMAIN,storage.jd.com),(DOMAIN,sh.jd.com),(DOMAIN,ccc-x.jd.com),(DOMAIN,m.360buyimg.com),(DOMAIN,storage.360buyimg.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
-DOMAIN,dns.jd.com,REJECT-NO-DROP
-IP-CIDR,101.124.19.122/32,REJECT-NO-DROP,no-resolve
-IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
-DOMAIN,dg.k.jd.com,REJECT-NO-DROP
-DOMAIN,knicks.jd.com,REJECT-NO-DROP
-DOMAIN,xlog.jd.com,REJECT-NO-DROP
 AND,((DOMAIN,api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 AND,((DOMAIN,beta-api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 AND,((DOMAIN,squnit-api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
+DOMAIN,dns.jd.com,REJECT-NO-DROP
+DOMAIN,dg.k.jd.com,REJECT-NO-DROP
+DOMAIN,knicks.jd.com,REJECT-NO-DROP
+DOMAIN,xlog.jd.com,REJECT-NO-DROP
 DOMAIN,nakedeye.360buyimg.com,REJECT-NO-DROP
+DOMAIN,mars.jd.com,REJECT-NO-DROP
+DOMAIN,h5speed.m.jd.com,REJECT-NO-DROP
+DOMAIN,mllog.jd.com,REJECT-NO-DROP
+DOMAIN,perf.m.jd.com,REJECT-NO-DROP
+DOMAIN,perf-lite.m.jd.com,REJECT-NO-DROP
+DOMAIN,blackhole.m.jd.com,REJECT-NO-DROP
+DOMAIN,anti-sdk-report.m.jd.com,REJECT-NO-DROP
+DOMAIN,minilog.m.jd.com,REJECT-NO-DROP
+DOMAIN,jpushsc.m.jd.com,REJECT-NO-DROP
+IP-CIDR,101.124.19.122/32,REJECT-NO-DROP,no-resolve
+IP-CIDR6,2402:db40:5100:1011::5/128,REJECT-NO-DROP,no-resolve
 DOMAIN-SUFFIX,jddebug.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,jzt.jd.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,img-x.jd.com,REJECT-NO-DROP
@@ -33,18 +42,13 @@ DOMAIN-SUFFIX,bdsp-x.jd.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,dsp-x.jd.com,REJECT-NO-DROP
 DOMAIN-SUFFIX,jd.c-ptsp.com.cn,REJECT-NO-DROP
 DOMAIN-SUFFIX,janapi.jd.com,REJECT-NO-DROP
-DOMAIN,mars.jd.com,REJECT-NO-DROP
-DOMAIN,h5speed.m.jd.com,REJECT-NO-DROP
-DOMAIN,mllog.jd.com,REJECT-NO-DROP
-DOMAIN,perf.m.jd.com,REJECT-NO-DROP
-DOMAIN,perf-lite.m.jd.com,REJECT-NO-DROP
-DOMAIN,blackhole.m.jd.com,REJECT-NO-DROP
-DOMAIN,anti-sdk-report.m.jd.com,REJECT-NO-DROP
-DOMAIN,minilog.m.jd.com,REJECT-NO-DROP
-DOMAIN,jpushsc.m.jd.com,REJECT-NO-DROP
 
 [Rewrite]
 request if ${url} ~= /^https?:\/\/m\.360buyimg\.com\/mobilecms\/s(1125x2436|1170x2532|1179x2556|1206x2622|1242x2688|1284x2778|1290x2796|1320x2868)_jfs\//i then reject_img(200)
+request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/mall\/active\/3LdUeBmbQLYm1FK7rnv7E2tLuNLS\//i then reject(200)
+request if ${url} ~= /^https?:\/\/storage\.jd\.com\/appcms\/\d+homeLabel\w*\.json/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/storage\.360buyimg\.com\/appcartsoa\/(?:client\/cart_egg_entry|datataro)\.json/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/(?:sh\.jd\.com\/j\/|ccc-x\.jd\.com\/dsp\/)/i then reject_dict(200)
 request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del("j-e-c")
 request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del("J-E-C")
 request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del("j-e-h")
@@ -54,10 +58,6 @@ request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.j
 request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome)(?:&|$)/i then request.header.del("If-None-Match")
 request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome)(?:&|$)/i then request.header.del("If-Modified-Since")
 response if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then response.header.del("Alt-Svc")
-request if ${url} ~= /^https?:\/\/pro\.m\.jd\.com\/mall\/active\/3LdUeBmbQLYm1FK7rnv7E2tLuNLS\//i then reject(200)
-request if ${url} ~= /^https?:\/\/storage\.jd\.com\/appcms\/\d+homeLabel\w*\.json/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/storage\.360buyimg\.com\/appcartsoa\/(?:client\/cart_egg_entry|datataro)\.json/i then reject_dict(200)
-request if ${url} ~= /^https?:\/\/(?:sh\.jd\.com\/j\/|ccc-x\.jd\.com\/dsp\/)/i then reject_dict(200)
 
 [Script]
 request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/client\.action\?(?:.*&)?functionId=(?:queryPagePopWindow|babelGetGuideTips|getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*|cornerCarousel|getBubbleInfo|searchBoxWord|search_recommendRanking|cfc_traces|obtainBffGrowingInfo)(?:&|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/jd-adblock.js?v=20261230b") with tag="京东弹窗与挂件0ms秒空", timeout=8

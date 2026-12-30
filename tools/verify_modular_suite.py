@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Automated invariant & cross-plugin shadowing verifier for the Tianshu-Yufeng 12+1 Modular Loon Plugin Suite."""
+"""Automated invariant, canonical line-order & cross-plugin shadowing verifier for the Tianshu-Yufeng 12+1 Modular Loon Plugin Suite."""
 import glob, os, re, subprocess, sys
 
 REPO_AD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO_CONF = os.path.join(os.path.dirname(REPO_AD), "loon-config-private")
 REPO_GIST = os.path.join(os.path.dirname(REPO_AD), "gist-6f72719fb1ad6320ec68b871c04b1d16")
+SELF_RAW_PREFIX = "https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/"
 
 def extract_sec(txt, target):
     out, sec = [], ""
@@ -14,6 +15,14 @@ def extract_sec(txt, target):
             sec = s
             continue
         if sec == target and s and not s.startswith("#"):
+            out.append(s)
+    return out
+
+def extract_sec_order(txt):
+    out = []
+    for l in txt.splitlines():
+        s = l.strip()
+        if s.startswith("[") and s.endswith("]"):
             out.append(s)
     return out
 
@@ -84,6 +93,37 @@ def rule_covers_quic(rule_str, host):
     cond = rule_str[:-len(",REJECT-NO-DROP")]
     return eval_loon_cond(cond, sample_host(host), "QUIC")
 
+def rule_tier(r):
+    if "(PROTOCOL,QUIC)" in r or "(PROTOCOL,UDP)" in r or "(NOT,((PROTOCOL,HTTPS)))" in r:
+        return 0
+    if r.endswith(",DIRECT") or ",DIRECT," in r:
+        return 1
+    if r.startswith(("DOMAIN,", "AND,", "URL-REGEX,")):
+        return 2
+    return 3
+
+def rewrite_tier(rw):
+    if rw.startswith("request "):
+        return 0 if " then reject" in rw else 1
+    if rw.startswith("response "):
+        if " then response.header.del(" in rw:
+            return 2
+        if " then response.body.mock(" in rw or " then response.header.add(" in rw:
+            return 3
+        if " then response.json.delete(" in rw or " then response.json.replace(" in rw:
+            return 4
+        return 5
+    return 6
+
+def script_tier(sc):
+    return 0 if sc.startswith(("request ", "http-request ")) else 1
+
+def verify_local_asset_url(url, owner):
+    assert url.startswith(SELF_RAW_PREFIX), f"[{owner}] External third-party script/JQ URL forbidden (must self-host in loon-adblock): {url}"
+    rel = url[len(SELF_RAW_PREFIX):].split("?", 1)[0]
+    local_p = os.path.join(REPO_AD, rel)
+    assert os.path.isfile(local_p), f"[{owner}] Referenced local asset does not exist on disk: {rel}"
+
 def main():
     assert not os.path.exists(os.path.join(REPO_AD, "Custom-Ads-Block.lpx")), "Legacy Custom-Ads-Block.lpx is retired; maintain only pure modular plugins!"
     assert not os.path.exists(os.path.join(REPO_CONF, "Tianshu-Yufeng.conf")), "Legacy Tianshu-Yufeng.conf is retired; maintain only Tianshu-Yufeng-NoCA.conf!"
@@ -98,12 +138,13 @@ def main():
     else:
         mods = [os.path.join(REPO_AD, "Custom-WeatherKit.lpx")] + sorted(glob.glob(os.path.join(REPO_AD, "plugins", "*.lpx")))
     disk_mods = {os.path.abspath(p) for p in [os.path.join(REPO_AD, "Custom-WeatherKit.lpx")] + glob.glob(os.path.join(REPO_AD, "plugins", "*.lpx"))}
-    assert {os.path.abspath(p) for p in mods} == disk_mods, f"[Plugin] list mismatch vs disk files!"
+    assert {os.path.abspath(p) for p in mods} == disk_mods, "[Plugin] list mismatch vs disk files!"
     assert len(mods) == 13, f"Expected 13 plugins (WeatherKit + 12 modular adblock), got {len(mods)}: {[os.path.basename(m) for m in mods]}"
 
     all_rules, all_hosts, all_rw, all_sc = [], [], [], []
     per_plugin_rules, per_plugin_protected = [], []
     total_mitm = 0
+    canonical_secs = ["[Argument]", "[Host]", "[Rule]", "[Rewrite]", "[Script]", "[MITM]"]
 
     for mp in mods:
         b = os.path.basename(mp)
@@ -113,11 +154,16 @@ def main():
         assert "48686860" not in non_comment, f"Hardcoded UID forbidden in {b}"
         assert "wxsnsdy" not in non_comment and "vweixinf" not in non_comment, f"WeChat Moments video false-positive domain forbidden in {b}"
         assert "DOMAIN-SUFFIX,wxs.qq.com" not in non_comment.replace(" ", ""), f"Broad wxs.qq.com block forbidden in {b}"
+        assert "sis.jpush.io" not in non_comment, f"JPush SIS bootstrap block forbidden in {b}"
+
+        sec_ord = extract_sec_order(txt)
+        expected_sec_ord = [c for c in canonical_secs if c in sec_ord]
+        assert sec_ord == expected_sec_ord, f"[{b}] Non-canonical section order {sec_ord} != {expected_sec_ord}"
 
         icon_m = re.search(r"^#!icon\s*=\s*(.+)$", txt, re.M)
         assert icon_m and "mzstatic.com/" in icon_m.group(1), f"Missing official App Store mzstatic icon in {b}"
         name_m = re.search(r"^#!name\s*=\s*(.+)$", txt, re.M)
-        assert name_m and "御风" not in name_m.group(1) and not re.match(r"^\d", name_m.group(1).strip()), f"Prefix/number forbidden in #!name of {b}: {name_m.group(1) if name_m else None}"
+        assert name_m and "御风" not in name_m.group(1) and not re.match(r"^\d", name_m.group(1).strip()), f"Prefix/number forbidden in #!name of {b}"
 
         args = {l.split("=")[0].strip() for l in extract_sec(txt, "[Argument]")}
         used = set(re.findall(r"\$\{(app_[a-z0-9_]+)\}", txt))
@@ -128,6 +174,22 @@ def main():
         rws = extract_sec(txt, "[Rewrite]")
         scs = extract_sec(txt, "[Script]")
 
+        # Enforce canonical intra-section line ordering
+        if b != "01b-WeChat-Ecosystem.lpx":
+            r_tiers = [rule_tier(r) for r in rules]
+            assert r_tiers == sorted(r_tiers), f"[{b}] [Rule] violates canonical 4-tier line ordering (QUIC/Proto -> DIRECT -> Specific REJECT -> Broad REJECT)!"
+        else:
+            # Verify QUIC rules still strictly precede all REJECT rules in 01b
+            last_q = max((i for i, r in enumerate(rules) if rule_tier(r) == 0), default=-1)
+            first_rej = min((i for i, r in enumerate(rules) if rule_tier(r) >= 2), default=len(rules))
+            assert last_q < first_rej, f"[{b}] QUIC rule placed after regular REJECT rule!"
+
+        rw_tiers = [rewrite_tier(rw) for rw in rws]
+        assert rw_tiers == sorted(rw_tiers), f"[{b}] [Rewrite] violates canonical 6-tier line ordering (request reject -> request.header -> response.header.del -> response.body.mock -> response.json.delete/replace -> response.json.jq)!"
+
+        sc_tiers = [script_tier(sc) for sc in scs]
+        assert sc_tiers == sorted(sc_tiers), f"[{b}] [Script] violates canonical 2-tier line ordering (request scripts must precede response scripts)!"
+
         for rw in rws:
             if rw.startswith("response if ") and " then response.json." in rw:
                 assert "${response.status} == 200" in rw, f"Missing status==200 in {b}: {rw}"
@@ -135,11 +197,14 @@ def main():
                 assert ". as $orig" in rw and "catch $orig" in rw, f"Missing crash-proof JQ guard in {b}: {rw}"
                 jq_m = re.search(r"response\.json\.jq\(`(.+)`\)\s*$", rw)
                 assert jq_m, f"Malformed inline jq syntax in {b}: {rw}"
-                jq_expr = jq_m.group(1)
                 if os.path.exists("/usr/bin/jq"):
-                    test_inputs = "{}\n{\"data\":null}\n{\"data\":[]}\n[]\n\"str\"\n"
-                    proc = subprocess.run(["/usr/bin/jq", "-c", jq_expr], input=test_inputs, text=True, capture_output=True)
+                    test_inputs = '{}\n{"data":null}\n{"data":[]}\n[]\n"str"\n'
+                    proc = subprocess.run(["/usr/bin/jq", "-c", jq_m.group(1)], input=test_inputs, text=True, capture_output=True)
                     assert proc.returncode == 0, f"JQ runtime error in {b}: {proc.stderr}\nRule: {rw}"
+            if "response.json.jq_file(" in rw:
+                jqf_m = re.search(r'response\.json\.jq_file\("([^"]+)"\)', rw)
+                assert jqf_m, f"Malformed jq_file in {b}: {rw}"
+                verify_local_asset_url(jqf_m.group(1), b)
             if re.search(r"\\/(?:gw|\(\?:gw\|h5\)|h5)\\/mtop\\\.", rw):
                 assert "reject_dict(" not in rw and "response.body.mock(" not in rw, (
                     f"Headerless MTOP mock forbidden in [Rewrite] of {b} (lacks x-retcode: SUCCESS); use MTOP script responder: {rw}"
@@ -148,8 +213,10 @@ def main():
         for sc in scs:
             if sc.startswith("response if ") and " then script(" in sc:
                 assert "${response.status} == 200" in sc, f"Missing status==200 on response script in {b}: {sc}"
-            if sc.startswith(("request if ", "response if ")) and " then script(" in sc:
-                assert "timeout=" in sc, f"Missing explicit timeout= on script in {b}: {sc}"
+            assert "timeout=" in sc, f"Missing explicit timeout= on script in {b}: {sc}"
+            scm = re.search(r'script\("([^"]+)"\)|script-path=([^\s,]+)', sc)
+            assert scm, f"Cannot parse script URL in {b}: {sc}"
+            verify_local_asset_url(scm.group(1) or scm.group(2), b)
 
         m = re.search(r"^hostname\s*=\s*(.+)$", txt, re.M)
         mitms = [h.strip() for h in m.group(1).split(",") if h.strip() and not h.strip().startswith("-")] if m else []
@@ -187,27 +254,46 @@ def main():
     assert len(all_rw) == len(set(all_rw)), f"Duplicate [Rewrite] across plugins: {[r for r in set(all_rw) if all_rw.count(r)>1]}"
     assert len(all_sc) == len(set(all_sc)), f"Duplicate [Script] across plugins: {[s for s in set(all_sc) if all_sc.count(s)>1]}"
 
-    for js_path in sorted(glob.glob(os.path.join(REPO_AD, "scripts", "*.js"))):
-        jb = os.path.basename(js_path)
-        jtxt = open(js_path).read()
-        assert "48686860" not in jtxt, f"Hardcoded personal UID forbidden in scripts/{jb}"
-        chk = subprocess.run(["node", "--check", js_path], text=True, capture_output=True)
-        assert chk.returncode == 0, f"JS syntax error in scripts/{jb}: {chk.stderr}"
+    # Validate all self-hosted JQ files against 5 adversarial JSON inputs
+    jq_files = sorted(glob.glob(os.path.join(REPO_AD, "jq", "*.jq")))
+    for jq_p in jq_files:
+        jq_b = os.path.basename(jq_p)
+        jq_txt = open(jq_p).read()
+        assert ". as $orig" in jq_txt and "catch $orig" in jq_txt, f"Missing crash-proof JQ guard in jq/{jq_b}"
+        if os.path.exists("/usr/bin/jq"):
+            proc = subprocess.run(["/usr/bin/jq", "-c", "-f", jq_p], input='{}\n{"data":null}\n{"data":[]}\n[]\n"str"\n', text=True, capture_output=True)
+            assert proc.returncode == 0, f"JQ file runtime error in jq/{jq_b}: {proc.stderr}"
 
-    if os.path.exists(os.path.join(REPO_CONF, "Tianshu-Yufeng-NoCA.conf")):
-        conf_txt = open(os.path.join(REPO_CONF, "Tianshu-Yufeng-NoCA.conf")).read()
+    # Validate all custom + vendored JS files with node --check & privacy/private-IP guards
+    js_files = sorted(glob.glob(os.path.join(REPO_AD, "scripts", "*.js")) + glob.glob(os.path.join(REPO_AD, "scripts", "vendor", "*.js")))
+    for js_path in js_files:
+        rel_js = os.path.relpath(js_path, REPO_AD)
+        jtxt = open(js_path).read()
+        assert "48686860" not in jtxt, f"Hardcoded personal UID forbidden in {rel_js}"
+        assert "http://10.0.0." not in jtxt and "http://192.168." not in jtxt, f"Private LAN IP hijack forbidden in {rel_js}"
+        chk = subprocess.run(["node", "--check", js_path], text=True, capture_output=True)
+        assert chk.returncode == 0, f"JS syntax error in {rel_js}: {chk.stderr}"
+
+    if os.path.exists(conf_path):
+        conf_txt = open(conf_path).read()
         assert "ca-p12 = MIIJgg" in conf_txt and "ca-passphrase = 1XR6T57K" in conf_txt, "Missing fixed MITM ca-p12 in Tianshu-Yufeng-NoCA.conf!"
         assert "REJECT-DROP" not in "\n".join(l for l in conf_txt.splitlines() if not l.strip().startswith("#")), "REJECT-DROP forbidden in Tianshu-Yufeng-NoCA.conf!"
+        conf_rules_list = extract_sec(conf_txt, "[Rule]")
+        assert conf_rules_list[0] == "DOMAIN-SUFFIX,local,DIRECT", "LAN/Loopback DIRECT block must sit at top (#1) of Tianshu-Yufeng-NoCA.conf [Rule]!"
+        assert conf_rules_list[-1] == "FINAL,HK-Auto", "FINAL,HK-Auto must sit at bottom of Tianshu-Yufeng-NoCA.conf [Rule]!"
         gist_conf = os.path.join(REPO_GIST, "Tianshu-Yufeng-NoCA.conf")
         if os.path.exists(gist_conf):
-            assert open(gist_conf, "rb").read() == open(os.path.join(REPO_CONF, "Tianshu-Yufeng-NoCA.conf"), "rb").read(), (
+            assert open(gist_conf, "rb").read() == open(conf_path, "rb").read(), (
                 "Byte mismatch between loon-config-private/Tianshu-Yufeng-NoCA.conf and Secret Gist Tianshu-Yufeng-NoCA.conf!"
             )
-        conf_rules = set(extract_sec(conf_txt, "[Rule]"))
-        overlap = conf_rules & set(all_rules)
+        overlap = set(conf_rules_list) & set(all_rules)
         assert not overlap, f"Cross-file overlap with Tianshu-Yufeng-NoCA.conf: {overlap}"
 
-    print(f"ALL INVARIANTS PASSED: 13 plugins | {len(all_hosts)} hosts | {len(all_rules)} rules | {len(all_rw)} rewrites | {len(all_sc)} scripts | {total_mitm}/100% MITM<->QUIC symmetric | 0 cross-plugin shadowing!")
+    print(
+        f"ALL INVARIANTS & CANONICAL LINE ORDERS PASSED: 13 plugins | {len(all_hosts)} hosts | {len(all_rules)} rules | "
+        f"{len(all_rw)} rewrites | {len(all_sc)} scripts | {len(js_files)} JS | {len(jq_files)} JQ | "
+        f"{total_mitm}/100% MITM<->QUIC symmetric | 100% self-hosted | 0 shadowing!"
+    )
 
 if __name__ == "__main__":
     main()

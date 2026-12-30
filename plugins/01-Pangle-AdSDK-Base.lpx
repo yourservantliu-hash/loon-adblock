@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/13/b6/64/13b664fa-1df4-1a5c-c137-5cfdabd647dc/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.4
-#!date = 2026-12-30 12:00
+#!version = 2026.12.30.5
+#!date = 2026-12-30 12:18
 
 [Host]
 1rtb.net = 127.0.0.1
@@ -88,21 +88,12 @@ DOMAIN-SUFFIX,ndcpp.com,DIRECT
 AND,((DOMAIN-KEYWORD,ads),(DOMAIN-KEYWORD,-normal),(DOMAIN-SUFFIX,zijieapi.com)),DIRECT
 AND,((DOMAIN-KEYWORD,minigame),(DOMAIN-KEYWORD,-normal),(DOMAIN-SUFFIX,zijieapi.com)),DIRECT
 AND,((DOMAIN-KEYWORD,webcast),(DOMAIN-KEYWORD,-open),(NOT,((DOMAIN-KEYWORD,-ws-open))),(DOMAIN-SUFFIX,douyin.com)),DIRECT
-DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT-NO-DROP
-IP-CIDR,106.75.39.16/30,REJECT-NO-DROP,no-resolve
 URL-REGEX,"^https?:\/\/((25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?::\d+)?\/sdk\/req_ad\?",REJECT-NO-DROP
 AND,((DOMAIN-KEYWORD,webcast),(DOMAIN-KEYWORD,-ws-open),(DOMAIN-SUFFIX,douyin.com)),REJECT-NO-DROP
-IP-CIDR,203.107.1.0/24,REJECT-NO-DROP,no-resolve
-IP-CIDR,47.246.103.9/32,REJECT-NO-DROP,no-resolve
-IP-CIDR,47.246.103.10/32,REJECT-NO-DROP,no-resolve
-IP-CIDR,59.82.113.10/32,REJECT-NO-DROP,no-resolve
-IP-CIDR,59.82.113.219/32,REJECT-NO-DROP,no-resolve
 DOMAIN,amdc.alipay.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,amdc.alipay.com.cn,REJECT-NO-DROP
 DOMAIN,amdc-sibling.alipay.com.cn,REJECT-NO-DROP
 DOMAIN,amdc-thirdparty.alipay.com,REJECT-NO-DROP
 DOMAIN,amdc.m.taobao.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,httpdns.aliyuncs.com,REJECT-NO-DROP
 DOMAIN,httpdns-api.aliyuncs.com,REJECT-NO-DROP
 DOMAIN,httpdns-sc.aliyuncs.com,REJECT-NO-DROP
 DOMAIN,httpdns.alicdn.com,REJECT-NO-DROP
@@ -111,15 +102,7 @@ DOMAIN,httpdns.volcengineapi.com,REJECT-NO-DROP
 DOMAIN,httpdns.baidubce.com,REJECT-NO-DROP
 DOMAIN,httpdns.baidu.com,REJECT-NO-DROP
 DOMAIN,httpsdns.baidu.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,yunxindns.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,e.kuaishou.com,REJECT-NO-DROP
 DOMAIN,gdfp.gifshow.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,adukwai.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,adkwai.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,medproad.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,sogaha.cn,REJECT-NO-DROP
-DOMAIN-SUFFIX,tanx.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,huichuan.sm.cn,REJECT-NO-DROP
 DOMAIN,content-understand-strategy.sm.cn,REJECT-NO-DROP
 DOMAIN,ssp.iytcdn.com,REJECT-NO-DROP
 DOMAIN,p.tencentmusic.com,REJECT-NO-DROP
@@ -135,32 +118,13 @@ DOMAIN,musicstun.p2p.qq.com,REJECT-NO-DROP
 DOMAIN,mobads.baidu.com,REJECT-NO-DROP
 DOMAIN,mobads-logs.baidu.com,REJECT-NO-DROP
 DOMAIN,mobads-pre-config.cdn.bcebos.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,weliads.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,uyunad.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,ubixioe.com,REJECT-NO-DROP
 DOMAIN,qumeng-log.yunxish.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,appsflyersdk.com,REJECT-NO-DROP
 DOMAIN,adx.liangyuji.com,REJECT-NO-DROP
 DOMAIN,ctrace.liangyuji.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,qrstuvwxyzab.com,REJECT-NO-DROP
 DOMAIN,hq-tracking-zq.qq.com,REJECT-NO-DROP
 DOMAIN,dynastyquicktracking-api.bydauto.com.cn,REJECT-NO-DROP
 DOMAIN,sdk-log.partner.sm.cn,REJECT-NO-DROP
-DOMAIN-SUFFIX,zhangyuyidong.cn,REJECT-NO-DROP
-DOMAIN-SUFFIX,sigmob.cn,REJECT-NO-DROP
-DOMAIN-SUFFIX,sigmob.com,REJECT-NO-DROP
 DOMAIN,sigcdn.oss-cn-beijing.aliyuncs.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,anythinktech.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,tradplusad.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,adscope.com.cn,REJECT-NO-DROP
-DOMAIN-SUFFIX,beizi.biz,REJECT-NO-DROP
-DOMAIN-SUFFIX,rayjump.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,aiclk.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,hubcloud.com.cn,REJECT-NO-DROP
-DOMAIN-SUFFIX,ad.gameley.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,xlqeai.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,lingjuad.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,iadsdk.apple.com,REJECT-NO-DROP
 DOMAIN,datacollector-drcn.dt.hicloud.com,REJECT-NO-DROP
 DOMAIN,adtrack.qianwen.com,REJECT-NO-DROP
 DOMAIN,unet.ucweb.com,REJECT-NO-DROP
@@ -169,7 +133,6 @@ DOMAIN,apiv4-iyes.youku.com,REJECT-NO-DROP
 DOMAIN,yk-ssp.ad.youku.com,REJECT-NO-DROP
 DOMAIN,ykad-data.youku.com,REJECT-NO-DROP
 DOMAIN,ad.youku.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,atm.youku.com,REJECT-NO-DROP
 DOMAIN,admonitor-feedback.cn-hangzhou.log.aliyuncs.com,REJECT-NO-DROP
 DOMAIN,report-user-online-event.cn-wulanchabu.log.aliyuncs.com,REJECT-NO-DROP
 DOMAIN,gm.mmstat.com,REJECT-NO-DROP
@@ -181,14 +144,11 @@ DOMAIN,ads-api.x.com,REJECT-NO-DROP
 DOMAIN,ads-api.twitter.com,REJECT-NO-DROP
 DOMAIN,ads.x.com,REJECT-NO-DROP
 DOMAIN,ads.twitter.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,ads-twitter.com,REJECT-NO-DROP
 DOMAIN,analytics.x.com,REJECT-NO-DROP
 DOMAIN,analytics.twitter.com,REJECT-NO-DROP
 DOMAIN,scribe.x.com,REJECT-NO-DROP
 DOMAIN,scribe.twitter.com,REJECT-NO-DROP
 DOMAIN,o30969.ingest.us.sentry.io,REJECT-NO-DROP
-DOMAIN-SUFFIX,doubleclick.net,REJECT-NO-DROP
-DOMAIN-SUFFIX,scorecardresearch.com,REJECT-NO-DROP
 DOMAIN,apm.gotokeep.com,REJECT-NO-DROP
 DOMAIN,umini.shujupie.com,REJECT-NO-DROP
 DOMAIN,cnlogs.umeng.com,REJECT-NO-DROP
@@ -196,8 +156,6 @@ DOMAIN,ulogs.umeng.com,REJECT-NO-DROP
 DOMAIN,errnewlog.umeng.com,REJECT-NO-DROP
 DOMAIN,errlog.umeng.com,REJECT-NO-DROP
 DOMAIN,app-analytics-services.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,app-ads-services.com,REJECT-NO-DROP
-DOMAIN-SUFFIX,mobrtb.com,REJECT-NO-DROP
 DOMAIN,stats.jpush.cn,REJECT-NO-DROP
 DOMAIN,stats-ipv6.jpush.cn,REJECT-NO-DROP
 DOMAIN,smartop-sdk.jiguang.cn,REJECT-NO-DROP
@@ -205,6 +163,48 @@ DOMAIN,junion.jiguang.cn,REJECT-NO-DROP
 DOMAIN,logs.yiworld.com,REJECT-NO-DROP
 DOMAIN,sealine.youku.com,REJECT-NO-DROP
 DOMAIN,a.rdt.tfogc.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT-NO-DROP
+IP-CIDR,106.75.39.16/30,REJECT-NO-DROP,no-resolve
+IP-CIDR,203.107.1.0/24,REJECT-NO-DROP,no-resolve
+IP-CIDR,47.246.103.9/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,47.246.103.10/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,59.82.113.10/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,59.82.113.219/32,REJECT-NO-DROP,no-resolve
+DOMAIN-SUFFIX,amdc.alipay.com.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,httpdns.aliyuncs.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,yunxindns.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,e.kuaishou.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,adukwai.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,adkwai.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,medproad.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,sogaha.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,tanx.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,huichuan.sm.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,weliads.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,uyunad.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,ubixioe.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,appsflyersdk.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,qrstuvwxyzab.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,zhangyuyidong.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,sigmob.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,sigmob.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,anythinktech.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,tradplusad.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,adscope.com.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,beizi.biz,REJECT-NO-DROP
+DOMAIN-SUFFIX,rayjump.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,aiclk.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,hubcloud.com.cn,REJECT-NO-DROP
+DOMAIN-SUFFIX,ad.gameley.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,xlqeai.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,lingjuad.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,iadsdk.apple.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,atm.youku.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,ads-twitter.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,doubleclick.net,REJECT-NO-DROP
+DOMAIN-SUFFIX,scorecardresearch.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,app-ads-services.com,REJECT-NO-DROP
+DOMAIN-SUFFIX,mobrtb.com,REJECT-NO-DROP
 
 [Rewrite]
 request if ${url} ~= /^https?:\/\/(?:(?:\d{1,3}\.){3}\d{1,3}(?::\d+)?\/sdk\/req_ad(?:[\/?]|$)|(?:[a-z0-9-]+\.)*1rtb\.(?:net|com)(?::\d+)?\/)/i then reject_dict(200)

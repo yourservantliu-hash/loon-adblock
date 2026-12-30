@@ -1,0 +1,139 @@
+{
+  "description": "Upstream GitHub gurus & Loon community sources tracked for Eugene's 25+ frequent iOS Apps (filtered through Tianshu-Yufeng 8 Architecture Red Lines).",
+  "vendored_assets": [
+    {
+      "app": "高德地图",
+      "local": "jq/amap-updatable.jq",
+      "upstream": "https://kelee.one/Resource/JQLang/Amap/updatable.jq"
+    },
+    {
+      "app": "高德地图",
+      "local": "jq/amap-search-poi-detail.jq",
+      "upstream": "https://kelee.one/Resource/JQLang/Amap/search_poi_detail.jq"
+    },
+    {
+      "app": "哔哩哔哩",
+      "local": "jq/bilibili-tab.jq",
+      "upstream": "https://kelee.one/Resource/JQLang/Bilibili/tab_Bilibili_remove_ads.jq"
+    },
+    {
+      "app": "哔哩哔哩",
+      "local": "jq/bilibili-mine.jq",
+      "upstream": "https://kelee.one/Resource/JQLang/Bilibili/mine_Bilibili_remove_ads.jq"
+    },
+    {
+      "app": "淘宝",
+      "local": "scripts/vendor/Taobao_remove_ads.js",
+      "upstream": "https://kelee.one/Resource/JavaScript/Taobao/Taobao_remove_ads.js"
+    },
+    {
+      "app": "拼多多",
+      "local": "scripts/vendor/PinDuoDuo_remove_ads.js",
+      "upstream": "https://kelee.one/Resource/JavaScript/PinDuoDuo/PinDuoDuo_remove_ads.js"
+    },
+    {
+      "app": "阿里云盘",
+      "local": "scripts/vendor/AliYunDrive_remove_ads.js",
+      "upstream": "https://kelee.one/Resource/JavaScript/AliYunDrive/AliYunDrive_remove_ads.js"
+    },
+    {
+      "app": "中国移动云盘",
+      "local": "scripts/vendor/mobileClouds_remove_ads.js",
+      "upstream": "https://kelee.one/Resource/JavaScript/mobileClouds/mobileClouds_remove_ads.js"
+    },
+    {
+      "app": "汽水音乐",
+      "local": "scripts/vendor/SodaMusic_remove_ads.js",
+      "upstream": "https://kelee.one/Resource/JavaScript/SodaMusic/SodaMusic_remove_ads.js"
+    },
+    {
+      "app": "哔哩哔哩",
+      "local": "scripts/vendor/Bilibili_json_kokoryh.js",
+      "upstream": "https://kelee.one/Resource/JavaScript/Bilibili/Bilibili_json_kokoryh.js"
+    },
+    {
+      "app": "哔哩哔哩",
+      "local": "scripts/vendor/Bilibili_proto_request_kokoryh.js",
+      "upstream": "https://kelee.one/Resource/JavaScript/Bilibili/Bilibili_proto_request_kokoryh.js"
+    },
+    {
+      "app": "哔哩哔哩",
+      "local": "scripts/vendor/Bilibili_proto_response_kokoryh.js",
+      "upstream": "https://kelee.one/Resource/JavaScript/Bilibili/Bilibili_proto_response_kokoryh.js"
+    },
+    {
+      "app": "网易云音乐",
+      "local": "scripts/vendor/NeteaseCloudMusic_remove_ads.js",
+      "upstream": "https://kelee.one/Resource/JavaScript/NeteaseCloudMusic/NeteaseCloudMusic_remove_ads.js"
+    },
+    {
+      "app": "小红书",
+      "local": "scripts/vendor/RedPaper_remove_ads.js",
+      "upstream": "https://kelee.one/Resource/JavaScript/RedPaper/RedPaper_remove_ads.js"
+    },
+    {
+      "app": "微博",
+      "local": "scripts/vendor/Weibo_remove_ads.js",
+      "upstream": "https://kelee.one/Resource/JavaScript/Weibo/Weibo_remove_ads.js"
+    },
+    {
+      "app": "Spotify",
+      "local": "scripts/vendor/spotify-json.js",
+      "upstream": "https://raw.githubusercontent.com/app2smile/rules/master/js/spotify-json.js"
+    },
+    {
+      "app": "Spotify",
+      "local": "scripts/vendor/spotify-proto.js",
+      "upstream": "https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/spotify-proto.js"
+    },
+    {
+      "app": "Spotify",
+      "local": "scripts/vendor/spotify-home-ad.js",
+      "upstream": "https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/spotify-home-ad.js"
+    },
+    {
+      "app": "Spotify",
+      "local": "scripts/vendor/spotify-scroll-ad.js",
+      "upstream": "https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/spotify-scroll-ad.js"
+    },
+    {
+      "app": "Spotify",
+      "local": "scripts/vendor/spotify-search-ad.js",
+      "upstream": "https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/spotify-search-ad.js"
+    }
+  ],
+  "guru_plugins": [
+    { "app": "微信/小程序", "target_plugin": "plugins/01b-WeChat-Ecosystem.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/WeChat_remove_ads.lpx" },
+    { "app": "菜鸟裹裹", "target_plugin": "plugins/02-Cainiao.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/Cainiao_remove_ads.lpx" },
+    { "app": "美团", "target_plugin": "plugins/03-Meituan-Bike.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/Meituan_remove_ads.lpx" },
+    { "app": "京东", "target_plugin": "plugins/04-JD.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/JD_remove_ads.lpx" },
+    { "app": "铁路12306", "target_plugin": "plugins/05-Umetrip-12306.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/12306_remove_ads.lpx" },
+    { "app": "航旅纵横", "target_plugin": "plugins/05-Umetrip-12306.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/Umetrip_remove_ads.lpx" },
+    { "app": "高德地图", "target_plugin": "plugins/06-Amap.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/Amap_remove_ads.lpx" },
+    { "app": "中国移动", "target_plugin": "plugins/07-Carrier-CMCC-Telecom.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/10086_remove_ads.lpx" },
+    { "app": "汽水音乐", "target_plugin": "plugins/08-ByteDance-Apps.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/SodaMusic_remove_ads.lpx" },
+    { "app": "淘宝", "target_plugin": "plugins/09-Ecommerce-Taobao-Goofish-PDD-Hema.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/Taobao_remove_ads.lpx" },
+    { "app": "闲鱼", "target_plugin": "plugins/09-Ecommerce-Taobao-Goofish-PDD-Hema.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/Goofish_remove_ads.lpx" },
+    { "app": "拼多多", "target_plugin": "plugins/09-Ecommerce-Taobao-Goofish-PDD-Hema.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/PinDuoDuo_remove_ads.lpx" },
+    { "app": "盒马", "target_plugin": "plugins/09-Ecommerce-Taobao-Goofish-PDD-Hema.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/Freshippo_remove_ads.lpx" },
+    { "app": "微博", "target_plugin": "plugins/10-Social-And-Media.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/Weibo_remove_ads.lpx" },
+    { "app": "小红书", "target_plugin": "plugins/10-Social-And-Media.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/RedPaper_remove_ads.lpx" },
+    { "app": "哔哩哔哩", "target_plugin": "plugins/10-Social-And-Media.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/Bilibili_remove_ads.lpx" },
+    { "app": "网易云音乐", "target_plugin": "plugins/10-Social-And-Media.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/NeteaseCloudMusic_remove_ads.lpx" },
+    { "app": "彩云天气", "target_plugin": "plugins/11-Life-Finance-Tools.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/ColorfulClouds_remove_ads.lpx" },
+    { "app": "顺丰速运", "target_plugin": "plugins/11-Life-Finance-Tools.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/SFExpress_remove_ads.lpx" },
+    { "app": "丰巢", "target_plugin": "plugins/11-Life-Finance-Tools.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/FCBox_remove_ads.lpx" },
+    { "app": "东方财富", "target_plugin": "plugins/11-Life-Finance-Tools.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/EastMoney_remove_ads.lpx" },
+    { "app": "Keep", "target_plugin": "plugins/11-Life-Finance-Tools.lpx", "url": "https://kelee.one/Tool/Loon/Lpx/Keep_remove_ads.lpx" }
+  ],
+  "github_guru_repos": [
+    { "name": "Repcz/Tool (Loon/Surge 模块化去广告每日更新库)", "api": "https://api.github.com/repos/Repcz/Tool/commits?per_page=5" },
+    { "name": "fmz200/wool_scripts (墨鱼/RuCu6/大厂去广告聚合主库)", "api": "https://api.github.com/repos/fmz200/wool_scripts/commits?per_page=5" },
+    { "name": "NSRingo/WeatherKit (VirgilClyne 苹果天气增强)", "api": "https://api.github.com/repos/NSRingo/WeatherKit/commits?per_page=5" },
+    { "name": "Loyalsoldier/surge-rules (GFW/CNCIDR 每日构建源)", "api": "https://api.github.com/repos/Loyalsoldier/surge-rules/commits?per_page=5" },
+    { "name": "your98k/Rule-Hub (Spotify Protobuf/Loon规则)", "api": "https://api.github.com/repos/your98k/Rule-Hub/commits?per_page=5" },
+    { "name": "Cats-Team/AdRules (国内广告域名/HTTPDNS上游)", "api": "https://api.github.com/repos/Cats-Team/AdRules/commits?per_page=5" },
+    { "name": "luestr/ProxyResource (可莉 Loon 插件与脚本源)", "api": "https://api.github.com/repos/luestr/ProxyResource/commits?per_page=5" },
+    { "name": "blackmatrix7/ios_rule_script (分流与去广告规则总库)", "api": "https://api.github.com/repos/blackmatrix7/ios_rule_script/commits?per_page=5" }
+  ]
+}

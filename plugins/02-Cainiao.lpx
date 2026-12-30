@@ -4,20 +4,20 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/17/1c/86/171c8646-3cec-c100-f6f8-adfa0290a742/AppIcon-0-1x_U007epad-0-1-0-85-220-0.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.4
-#!date = 2026-12-30 12:00
+#!version = 2026.12.30.5
+#!date = 2026-12-30 12:18
 
 [Rule]
 AND,((DOMAIN-SUFFIX,cainiao.com),(NOT,((OR,((DOMAIN,caps-mtop.cainiao.com),(DOMAIN,gguser-mtop.cainiao.com),(DOMAIN,cnt-app-uic-mtop.cainiao.com))))),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((OR,((DOMAIN,dorangesource.alicdn.com),(DOMAIN,o.alicdn.com),(DOMAIN,zconfig.alibabausercontent.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
 AND,((OR,((AND,((DOMAIN-KEYWORD,guide-acs),(DOMAIN-SUFFIX,m.taobao.com))),(DOMAIN,acs.m.taobao.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
-IP-CIDR,119.29.29.98/32,REJECT-NO-DROP,no-resolve
-IP-CIDR,119.29.29.99/32,REJECT-NO-DROP,no-resolve
 DOMAIN,adashx.ut.cainiao.com,REJECT-NO-DROP
 DOMAIN,h-adashx.ut.cainiao.com,REJECT-NO-DROP
 DOMAIN,nbnetflow-reply-log.cn-wulanchabu.log.aliyuncs.com,REJECT-NO-DROP
 DOMAIN,cainiao-app-logs.cn-zhangjiakou.log.aliyuncs.com,REJECT-NO-DROP
 AND,((OR,((DOMAIN,s3plus.meituan.net),(DOMAIN,flowplus.meituan.net),(DOMAIN,img.meituan.net))),(USER-AGENT,"*Cainiao4iPhone*")),REJECT-NO-DROP
+IP-CIDR,119.29.29.98/32,REJECT-NO-DROP,no-resolve
+IP-CIDR,119.29.29.99/32,REJECT-NO-DROP,no-resolve
 
 [Rewrite]
 request if ${url} ~= /^http:\/\/119\.29\.29\.98\/d\?(?:.*&)?id=6192(?:&|$)/i then reject(404)
@@ -32,11 +32,11 @@ response if ${url} ~= /^https?:\/\/(?:[a-z0-9.-]+\.cainiao\.com|(?:guide-acs(?:\
 
 [Script]
 request if ${url} ~= /^https?:\/\/(?:cn-acs\.m\.cainiao\.com\/(?:gw|h5)\/mtop\.(?:client\.mudp\.ios\.vrmodel|cainiao\.cboss\.cnaccount\.base\.info\.query)|(?:guide-acs(?:\d*miniapp-inner)?|acs)\.m\.taobao\.com\/(?:gw|h5)\/mtop\.cainiao\.cboss\.cnaccount\.base\.info\.query)(?:\.cn)?\/1\.0(?:\?|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cainiao-orange.js?v=20261230d") with tag="菜鸟云控版本探测唤醒", timeout=5
-response if ${url} ~= /^https?:\/\/(?:cn-acs\.m\.cainiao\.com\/(?:gw|h5)\/mtop\.(?:client\.mudp\.ios\.vrmodel|cainiao\.cboss\.cnaccount\.base\.info\.query)|(?:guide-acs(?:\d*miniapp-inner)?|acs)\.m\.taobao\.com\/(?:gw|h5)\/mtop\.cainiao\.cboss\.cnaccount\.base\.info\.query)(?:\.cn)?\/1\.0(?:\?|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cainiao-orange.js?v=20261230d") with tag="菜鸟云控版本应答重写", timeout=10, requires_body=true
 request if ${url} ~= /^https?:\/\/(?:(?:dorangesource|o)\.alicdn\.com|zconfig\.alibabausercontent\.com)\/(?:[^?#]*\/)?(?:(?:im|ns)0{24}230504\d{2}|cncfg_[a-z]+)\.json(?:\?|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cainiao-orange.js?v=20261230d") with tag="菜鸟云控本地禁播下发", timeout=10
-response if ${url} ~= /^https?:\/\/(?:(?:dorangesource|o)\.alicdn\.com|zconfig\.alibabausercontent\.com)\/(?:[^?#]*\/)?(?!im0{24}230504)(?:im[A-Za-z0-9_-]+|[a-f0-9]{32})(?:\.json)?(?:\?|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cainiao-orange.js?v=20261230d") with tag="菜鸟云控索引接管", timeout=10, requires_body=true
 request if ${url} ~= /^https?:\/\/(?:(?!(?:caps|gguser|cnt-app-uic)-mtop\.)[a-z0-9.-]+\.cainiao\.com|(?:guide-acs(?:\d*miniapp-inner)?|acs)\.m\.taobao\.com)\/(?:gw|h5)\/(?:mtop\.cainiao\.guoguo\.nbnetflow\.ads\.index|mtop\.cainiao\.adx\.flyad\.getad|mtop\.cainiao\.nbcps\.presentation\.fetch|mtop\.cainiao\.adkeyword\.get|mtop\.cainiao\.(?:guoguo\.(?:nbnetflow\.|tdwxgateway\.)?ads\.(?:expose\.m?reply|click\.reply|close\.reply)|global\.cngcf\.ads\.expose\.mreply)|mtop\.com\.cainiao\.(?:cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent)|mtop\.cnactivitycenter\.feedsactivity\.queryexpandprogress|mtop\.cainiao\.(?:nbmensa\.research\.researchservice\.(?:acquire|event|close)|nbopen\.miniapp\.recommend\.cpc|nbpresentation\.tabbar\.marketing\.get|app\.home\.tabbar\.marketing\.get|nbpushcenter\.package\.homepage\.pop|tdbuyer\.(?:user\.vip88\.guide\.material\.get|agent\.activity\.title\.config)|school\.homedelivery\.app\.home\.entry\.bubble))(?:\.cn)?(?:\/|\?|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cainiao-home-clean.js?v=20261230c") with tag="菜鸟独立广告网关0ms协议级秒回", timeout=5
 request if ${url} ~= /^https?:\/\/(?:(?!(?:caps|gguser|cnt-app-uic)-mtop\.)[a-z0-9.-]+\.cainiao\.com|(?:guide-acs(?:\d*miniapp-inner)?|acs)\.m\.taobao\.com)\/(?:gw|h5)\/mtop\.cainiao\.guoguo\.nbnetflow\.ads\.(?:show|mshow)(?:\.login)?(?:\.cn)?(?:\/|\?|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cainiao-home-clean.js?v=20261230c") with tag="菜鸟冷启动开屏0ms本地秒回", timeout=5
+response if ${url} ~= /^https?:\/\/(?:cn-acs\.m\.cainiao\.com\/(?:gw|h5)\/mtop\.(?:client\.mudp\.ios\.vrmodel|cainiao\.cboss\.cnaccount\.base\.info\.query)|(?:guide-acs(?:\d*miniapp-inner)?|acs)\.m\.taobao\.com\/(?:gw|h5)\/mtop\.cainiao\.cboss\.cnaccount\.base\.info\.query)(?:\.cn)?\/1\.0(?:\?|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cainiao-orange.js?v=20261230d") with tag="菜鸟云控版本应答重写", timeout=10, requires_body=true
+response if ${url} ~= /^https?:\/\/(?:(?:dorangesource|o)\.alicdn\.com|zconfig\.alibabausercontent\.com)\/(?:[^?#]*\/)?(?!im0{24}230504)(?:im[A-Za-z0-9_-]+|[a-f0-9]{32})(?:\.json)?(?:\?|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cainiao-orange.js?v=20261230d") with tag="菜鸟云控索引接管", timeout=10, requires_body=true
 response if ${url} ~= /^https?:\/\/(?:(?!(?:caps|gguser|cnt-app-uic)-mtop\.)[a-z0-9.-]+\.cainiao\.com|(?:guide-acs(?:\d*miniapp-inner)?|acs)\.m\.taobao\.com)\/(?:gw|h5)\/(?:mtop\.cainiao\.app\.e2e\.engine\.page\.fetch|mtop\.cainiao\.bff\.engine\.home\.main|mtop\.cainiao\.guoguo\.nbnetflow\.ads\.(?:mshow|show|index|batch\.show(?:\.v\d+)?)(?:\.login)?|mtop\.cainiao\.guoguo\.tdwxgateway\.ads\.show|mtop\.cainiao\.adx\.flyad\.getad|mtop\.cainiao\.nbcps\.presentation\.fetch|mtop\.cainiao\.adkeyword\.get|mtop\.com\.cainiao\.(?:cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent)|mtop\.cnactivitycenter\.feedsactivity\.queryexpandprogress|mtop\.cainiao\.(?:nbmensa\.research\.researchservice\.(?:acquire|event|close)|nbopen\.miniapp\.recommend\.cpc|nbpresentation\.tabbar\.marketing\.get|app\.home\.tabbar\.marketing\.get|nbpushcenter\.package\.homepage\.pop|tdbuyer\.(?:user\.vip88\.guide\.material\.get|agent\.activity\.title\.config)|school\.homedelivery\.app\.home\.entry\.bubble)|mtop\.cainiao\.nbpresentation\.(?:pickup\.empty\.page|protocol\.homepage|homepage\.merge)\.get|mtop\.nbfriend\.message\.conversation\.list|mtop\.cainiao\.tdbuyer\.cvr\.user\.strategy|mtop\.cainiao\.lde\.detail\.ordercode\.mailno\.rescode\.get)(?:\.cn)?(?:\/|\?|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/cainiao-home-clean.js?v=20261230c") with tag="菜鸟开屏禁播与首页精简", timeout=10, requires_body=true
 
 [MITM]
