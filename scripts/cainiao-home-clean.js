@@ -91,7 +91,6 @@
       id: "69791",
       pitId: String(pitKey || "553"),
       materialContentMapper: {
-        adxContentTag: "invalid_preloaded_ads",
         forbidSplashAdInfo: {
           reason: null,
           forbid: "true",
@@ -180,15 +179,15 @@
       replyMtopData({ result: resultArr });
     }
 
-    // 0. nbnetflow.ads.mshow（标准版 + CAMPUS 校园版）：
-    // - scene=50 为冷/热启动开屏 S2S 竞价总入口：0ms 本地主动下发 553+555 invalid_preloaded_ads 清除磁盘预加载开屏缓存并强制 forbid="true"，同时下发 1789/1802/2643 关闭客户端五家 RTB 竞价 SDK！
-    // - scene=88888909 / 88888916 为首页及校园版首页 74KB/21KB 营销资源池：0ms 本地秒回竞价关闭槽位（绝不影响“我的/设置”页 1329/1287 功能菜单场景）！
+    // 0. nbnetflow.ads.mshow（ORIGINAL 大众版 + CAMPUS 校园版全覆盖）：
+    // - scene=50（开屏 S2S 竞价总入口）与 scene=52（ORIGINAL 大众版 guoguo_home 首页/启动聚合广告场景）：0ms 本地主动下发 553+555 纯净 ForbidSplashAdInfo(forbid="true")，同时下发 1789/1802/2643 关闭客户端五家 RTB 竞价 SDK！
+    // - 其余纯数字广告场景（如 44 / 88888907 / 88888909 / 88888916 / 88888918）：0ms 本地秒回竞价关闭槽位；非数字功能场景（如 "my_home" 我的/设置页 1329/1287）原样放行至响应层精细保留！
     if (isMshowReq) {
-      if (reqScene === "50") {
+      if (reqScene === "50" || reqScene === "52") {
         replyMtopData(makeSplashAndBiddingControlMap());
         return;
       }
-      if (reqScene === "88888909" || reqScene === "88888916") {
+      if (reqScene && /^\d+$/.test(reqScene) && !WHITELIST_FUNC_PITS.has(reqScene)) {
         replyMtopData(makeBiddingOffSlots());
         return;
       }
@@ -291,21 +290,14 @@
       return;
     }
 
-    if (reqPit === "553" || reqPit === "555") {
-      replyMockResult([
-        {
-          id: "69791",
-          pitId: reqPit,
-          materialContentMapper: {
-            adxContentTag: "invalid_preloaded_ads",
-            forbidSplashAdInfo: {
-              reason: null,
-              forbid: "true",
-              class: "com.cainiao.adx.api.domain.response.ForbidSplashAdInfo",
-            },
-          },
-        },
-      ]);
+    // 553（实时开屏请求携带 ~9.7KB 本地缓存元数据 POST 体）放行至响应阶段：既免去请求层缓冲 POST 体延迟，又让服务端返回真实独立 invalid_preloaded_ads 过期缓存淘汰项，再由响应阶段保留淘汰项并强制注入纯净 ForbidSplashAdInfo(forbid="true")！
+    // 555（后台开屏预加载下载请求）在请求阶段 0ms 本地直接禁播短路，彻底阻断新开屏素材写入沙盒磁盘！
+    if (reqPit === "553") {
+      $done({});
+      return;
+    }
+    if (reqPit === "555") {
+      replyMockResult([makeForbidSplashItem("555")]);
       return;
     }
 
@@ -413,34 +405,37 @@
   }
 
   function buildForbidSplashArray(pitKey) {
-    return [
-      {
-        id: "69791",
-        pitId: String(pitKey || "553"),
-        materialContentMapper: {
-          adxContentTag: "invalid_preloaded_ads",
-          forbidSplashAdInfo: {
-            reason: null,
-            forbid: "true",
-            class: "com.cainiao.adx.api.domain.response.ForbidSplashAdInfo",
-          },
-        },
-      },
-    ];
+    return [makeForbidSplashItem(pitKey)];
   }
 
   function buildControlPitItem(pitKey) {
-    if (pitKey === "553" || pitKey === "555") return buildForbidSplashArray(pitKey)[0];
+    if (pitKey === "553" || pitKey === "555") return makeForbidSplashItem(pitKey);
     if (pitKey === "1789") return { pitId: "1789", materialContentMapper: { biddingSwitch: "false" } };
     if (pitKey === "1802") return { pitId: "1802", materialContentMapper: { isForbid: "true" } };
     if (pitKey === "2643") return { pitId: "2643", materialContentMapper: { clientBiddingEnabled: "false" } };
     return null;
   }
 
+  function isInvalidPreloadedDirective(item) {
+    return Boolean(
+      item &&
+      typeof item === "object" &&
+      item.materialContentMapper &&
+      item.materialContentMapper.adxContentTag === "invalid_preloaded_ads" &&
+      !item.materialContentMapper.forbidSplashAdInfo
+    );
+  }
+
   function cleanNbSlotArray(slotKey, arr) {
     if (!Array.isArray(arr)) return [];
     const ctrl = buildControlPitItem(slotKey);
-    if (ctrl) return [ctrl];
+    if (ctrl) {
+      if (slotKey === "553" || slotKey === "555") {
+        const invalidDirectives = arr.filter(isInvalidPreloadedDirective);
+        return [...invalidDirectives, ctrl];
+      }
+      return [ctrl];
+    }
     // 严格白名单：仅放行设置页 / 我的页正常菜单项（1329 / 1287 / materialId=39017），其余所有 mshow / batch.show 预加载与营销槽位一律置空！
     const filtered = arr.filter((it) => {
       if (!it || typeof it !== "object") return false;
@@ -457,12 +452,16 @@
     return filtered;
   }
 
-  // 逐项处理混合坑位扁平数组（修复混合数组中 553 排第一误删 1329，或 1329 排第一漏发 553/1789 禁播与关竞价指令的边界缺陷）
+  // 逐项处理混合坑位扁平数组（完整保留服务端真实独立的 invalid_preloaded_ads 缓存清理指令，并独立注入纯净无污染的 ForbidSplashAdInfo）
   function cleanFlatResultArray(arr) {
     const out = [];
     const emittedControlPits = new Set();
     for (const it of arr) {
       if (!it || typeof it !== "object") continue;
+      if (isInvalidPreloadedDirective(it)) {
+        out.push(it);
+        continue;
+      }
       const p = pitOf(it);
       const ctrl = buildControlPitItem(p);
       if (ctrl) {
@@ -480,18 +479,23 @@
       out.push(it);
     }
     try {
-      const hdrs = (typeof $request !== "undefined" && $request && $request.headers) || {};
-      for (const hk of Object.keys(hdrs)) {
-        if (hk.toLowerCase() === "nbnetflow-pit" && hdrs[hk]) {
-          for (const rawSeg of String(hdrs[hk]).split(",")) {
-            const rp = rawSeg.trim().split("#")[0];
-            const ctrl = buildControlPitItem(rp);
-            if (ctrl && !emittedControlPits.has(rp)) {
-              emittedControlPits.add(rp);
-              out.push(ctrl);
-            }
-          }
-          break;
+      const requestedPits = [];
+      const rawPitHdr = getReqHeaderCI("nbnetflow-pit");
+      if (rawPitHdr) {
+        for (const rawSeg of rawPitHdr.split(",")) {
+          const rp = rawSeg.trim().split("#")[0];
+          if (rp) requestedPits.push(rp);
+        }
+      }
+      const urlPitMatch = url.match(/(?:%22|")pit(?:Id)?(?:%22|")\s*(?:%3A|:)\s*(?:%22|")?(\d{2,5})/i);
+      if (urlPitMatch && urlPitMatch[1] && !requestedPits.includes(urlPitMatch[1])) {
+        requestedPits.push(urlPitMatch[1]);
+      }
+      for (const rp of requestedPits) {
+        const ctrl = buildControlPitItem(rp);
+        if (ctrl && !emittedControlPits.has(rp)) {
+          emittedControlPits.add(rp);
+          out.push(ctrl);
         }
       }
     } catch (_) {}
@@ -550,8 +554,13 @@
       return true;
     }
     const respScene = getReqHeaderCI("nbnetflow-scene").split("#")[0];
-    if (respScene === "50" || /[?&]data=[^&]*%22scene%22%3A%2250%22/i.test(url)) {
-      obj.data = makeSplashAndBiddingControlMap();
+    if (respScene === "50" || respScene === "52" || /[?&]data=[^&]*%22scene%22%3A%22(?:50|52)%22/i.test(url)) {
+      const nextMap = makeSplashAndBiddingControlMap();
+      if (obj.data && typeof obj.data === "object" && Array.isArray(obj.data["553"])) {
+        const invalidItems = obj.data["553"].filter(isInvalidPreloadedDirective);
+        if (invalidItems.length > 0) nextMap["553"] = [...invalidItems, makeForbidSplashItem("553")];
+      }
+      obj.data = nextMap;
       return true;
     }
     if (!obj.data || typeof obj.data !== "object") return false;

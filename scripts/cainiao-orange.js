@@ -1,24 +1,87 @@
 /**
- * cainiao-orange.js — 菜鸟裹裹（appKey: 23050476）Orange 云控开屏、预加载与竞价 SDK 根源禁用脚本
- * 仅对菜鸟 appKey=23050476 生效，不影响淘宝/闲鱼/支付宝/航旅 mPaaS。
- * 核心机制：
- *   1. 响应阶段同时拦截 o.alicdn.com 与 dorangesource.alicdn.com 的 /im*.json 云控索引：
- *      - 取 entry.version 与全部 candidates[*].version 的最大版本号，向上递增确保高于本地缓存；
- *      - 移除 contentMd5 校验字段并写入虚拟配置精确 RFC 1321 文件 MD5 摘要，保持官方 HIGH_INIT 同步启动加载级别与真实命名空间 ID；
- *   2. 请求阶段拦截 o.alicdn.com 与 dorangesource.alicdn.com 的 /cncfg_*.json，本地秒回：
- *      - launch_splash：官方免广告白名单 UID + RTB_timeout=0 + 禁用穿山甲/优量汇/快手/第三方 RTB 竞价 + 展示间隔 999999999s；
- *      - ad_pit_mtop_opt_group / cainiao_ads / HomeBirdMarketing / accs：关闭广告合并预取与大促营销开关。
+ * cainiao-orange.js — 菜鸟裹裹（appKey: 23050476）Orange 云控主动推送、开屏免广告白名单与竞价 SDK 根源禁用引擎
+ * 仅对菜鸟 appKey=23050476 生效，零硬编码个人 UID（自动从本机请求提取并隔离存储），不影响淘宝/闲鱼/盒马/支付宝。
+ * 核心四阶自终止闭环：
+ *   1. MTOP 请求探测（mtop.client.mudp.ios.vrmodel / mtop.cainiao.cboss.cnaccount.base.info.query）：
+ *      - 自动捕获当前登录账号 UID 写入本机 $persistentStore；
+ *      - 若客户端 a-orange-q 中的 clientAppIndexVersion 尚未同步至本机禁播索引版本（或本机登录 UID 集合新增变化），
+ *        将 a-orange-q（不参与 MTOP x-sign 签名）中的 clientAppIndexVersion 临时置 0 唤醒服务端下发最新 a-orange-p；
+ *      - 一旦客户端落盘并上报已同步的 pushedAppIndexVer 且 UID 集合未变，立即 0ms 原样放行（100% 自终止，零死循环）。
+ *   2. MTOP 响应改写（拦截服务端返回的 a-orange-p 响应头）：
+ *      - 实时拉取阿里 CDN 真实 im*.json 索引（完整保留其余 111 个正常业务命名空间配置），
+ *        覆写 launch_splash / ad_pit_mtop_opt_group / cainiao_ads / HomeBirdMarketing / accs / splash_ad / ads_pit_config / ad_cost 八大广告云控，
+ *        同步递增 doc.appIndexVersion 与 doc.version，计算字节级精确 RFC 1321 MD5，并将 a-orange-p 指向本地虚拟索引 im00...23050476.json。
+ *   3. 虚拟 CDN 0ms 秒回（im00...23050476.json 及 ns00...23050401~08.json / cncfg_*.json）：
+ *      - 原样返回快照载荷及标准 OSS ETag / Content-MD5 校验头，确保 Orange.framework MD5 强校验 100% 一次通过并持久化落盘。
+ *   4. 直连索引兜底：若客户端直接请求真实 im*.json，同样同步递增 appIndexVersion + version 并注入禁播配置。
  */
 (() => {
   "use strict";
 
   const CN_APP_KEY = "23050476";
-  const META_STORE_KEY = "tianshu.cainiao.orange.v3";
+  const META_STORE_KEY = "tianshu.cainiao.orange.v4";
+  const INDEX_STORE_KEY = "tianshu.cainiao.orange.idx.v4";
   const UID_STORE_KEY = "tianshu.cainiao.uids.v1";
+  const VIRTUAL_INDEX_FILE = "im00000000000000000000000023050476.json";
   const DEFAULT_BLOCK_UIDS = Object.freeze([]);
-  const FALLBACK_VERSION = "2120261229090000000";
+  const FALLBACK_NS_VERSION = "2120261229090000000";
+  const FALLBACK_APP_INDEX_VERSION = "1120261228164410419";
   const MAX_INT64_STR = "9223372036854775807";
-  const VERSION_BUMP_DELTA = 100000000;
+  const NS_VERSION_BUMP_DELTA = 200000000;
+  const INDEX_VERSION_BUMP_BASE = 2000;
+  const PUSH_COOLDOWN_MS = 15000;
+  const MTOP_PROBE_RE =
+    /\/(?:gw|h5)\/mtop\.(?:client\.mudp\.ios\.vrmodel|cainiao\.cboss\.cnaccount\.base\.info\.query)(?:\.cn)?\/1\.0(?:\?|$)/i;
+  const SAFE_ORANGE_CDN_RE = /^[a-z0-9.-]*alicdn\.com$|^[a-z0-9.-]*alibabausercontent\.com$/i;
+
+  const reqObj = typeof $request !== "undefined" && $request ? $request : null;
+  const respObj = typeof $response !== "undefined" && $response ? $response : undefined;
+  const reqHeaders = reqObj && reqObj.headers && typeof reqObj.headers === "object" ? reqObj.headers : {};
+
+  function findHeaderKeyCI(hdrs, targetLower) {
+    if (!hdrs || typeof hdrs !== "object") return "";
+    for (const hk of Object.keys(hdrs)) {
+      if (hk.toLowerCase() === targetLower) return hk;
+    }
+    return "";
+  }
+
+  function getHeaderCI(hdrs, targetLower) {
+    const k = findHeaderKeyCI(hdrs, targetLower);
+    return k && hdrs[k] != null ? String(hdrs[k]).trim() : "";
+  }
+
+  function captureSelfUidLocally() {
+    try {
+      if (!reqObj || !reqHeaders || typeof $persistentStore === "undefined") return;
+      let uid = getHeaderCI(reqHeaders, "x-uid");
+      if (!uid) {
+        const cookieStr = getHeaderCI(reqHeaders, "cookie");
+        if (cookieStr) {
+          const m = cookieStr.match(/(?:^|;\s*)(?:munb|unb)=(\d{5,22})(?:;|$)/);
+          if (m && m[1]) uid = m[1];
+        }
+      }
+      if (!/^\d{5,22}$/.test(uid)) return;
+      let list = [];
+      const raw = $persistentStore.read(UID_STORE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            list = parsed.filter((x) => typeof x === "string" && /^\d{5,22}$/.test(x));
+          }
+        } catch (_) {}
+      }
+      if (!list.includes(uid)) {
+        list.push(uid);
+        if (list.length > 10) list = list.slice(-10);
+        $persistentStore.write(JSON.stringify(list), UID_STORE_KEY);
+      }
+    } catch (_) {}
+  }
+
+  captureSelfUidLocally();
 
   function readLocalBlockedUids() {
     const merged = [...DEFAULT_BLOCK_UIDS];
@@ -41,49 +104,80 @@
 
   const NS_SPEC = Object.freeze({
     launch_splash: {
-      file: "cncfg_splash.json",
+      file: "ns00000000000000000000000023050401.json",
+      legacyFile: "cncfg_splash.json",
       id: "a1861493f840467490cd0d02c8019ebf",
       indexLevel: "HIGH",
       fileLevel: "HIGH_INIT",
       createTime: "1797474610446",
     },
     ad_pit_mtop_opt_group: {
-      file: "cncfg_adopt.json",
+      file: "ns00000000000000000000000023050402.json",
+      legacyFile: "cncfg_adopt.json",
       id: "92c0982f1dd143638ba4de80d7c2b604",
       indexLevel: "HIGH",
       fileLevel: "HIGH",
       createTime: "1797504858689",
     },
     cainiao_ads: {
-      file: "cncfg_cnads.json",
+      file: "ns00000000000000000000000023050403.json",
+      legacyFile: "cncfg_cnads.json",
       id: "2589c02b6fdd454386d8c94450656420",
       indexLevel: "HIGH",
       fileLevel: "HIGH",
       createTime: "1730943619996",
     },
     HomeBirdMarketing: {
-      file: "cncfg_hbm.json",
+      file: "ns00000000000000000000000023050404.json",
+      legacyFile: "cncfg_hbm.json",
       id: "abdfb057d2b644e993844c4f01359dbb",
       indexLevel: "HIGH",
       fileLevel: "HIGH",
       createTime: "1477882740217",
     },
     accs: {
-      file: "cncfg_accs.json",
+      file: "ns00000000000000000000000023050405.json",
+      legacyFile: "cncfg_accs.json",
       id: "1f691aeaf71b4b4d84c8932127de0342",
       indexLevel: "HIGH",
       fileLevel: "HIGH_INIT",
       createTime: "1651982247715",
     },
+    splash_ad: {
+      file: "ns00000000000000000000000023050406.json",
+      legacyFile: "cncfg_splashad.json",
+      id: "2b20af3c5d514e718d97fb7603dbcfcc",
+      indexLevel: "HIGH",
+      fileLevel: "DEFAULT",
+      createTime: "1475203503596",
+    },
+    ads_pit_config: {
+      file: "ns00000000000000000000000023050407.json",
+      legacyFile: "cncfg_pitcfg.json",
+      id: "08626d9c62104b939b3600f6d8931ecd",
+      indexLevel: "HIGH",
+      fileLevel: "DEFAULT",
+      createTime: "1719382119816",
+    },
+    ad_cost: {
+      file: "ns00000000000000000000000023050408.json",
+      legacyFile: "cncfg_adcost.json",
+      id: "4af0d68bfe334a18ad5791697c54d166",
+      indexLevel: "HIGH",
+      fileLevel: "DEFAULT",
+      createTime: "1703125018117",
+    },
   });
 
-  const FILE_TO_NS = Object.freeze({
-    "cncfg_splash.json": "launch_splash",
-    "cncfg_adopt.json": "ad_pit_mtop_opt_group",
-    "cncfg_cnads.json": "cainiao_ads",
-    "cncfg_hbm.json": "HomeBirdMarketing",
-    "cncfg_accs.json": "accs",
-  });
+  const FILE_TO_NS = (() => {
+    const map = {};
+    for (const nsName of Object.keys(NS_SPEC)) {
+      const spec = NS_SPEC[nsName];
+      map[spec.file] = nsName;
+      if (spec.legacyFile) map[spec.legacyFile] = nsName;
+    }
+    return Object.freeze(map);
+  })();
 
   const ORANGE_OVERRIDES = Object.freeze({
     launch_splash: {
@@ -149,6 +243,16 @@
     accs: {
       network_policy_max_expire_seconds: "1",
     },
+    splash_ad: {
+      mutiple_home_splash: "[]",
+    },
+    ads_pit_config: {
+      pitList: "{}",
+    },
+    ad_cost: {
+      ad_sls_report_enabled: "false",
+      enable_real_time_report: "0",
+    },
   });
 
   const MD5_SHIFTS = [
@@ -165,6 +269,27 @@
     }
     return table;
   })();
+
+  const B64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+  function hexToBase64(hexStr) {
+    const bytes = [];
+    for (let i = 0; i + 1 < hexStr.length; i += 2) {
+      bytes.push(parseInt(hexStr.slice(i, i + 2), 16) & 0xff);
+    }
+    let out = "";
+    for (let i = 0; i < bytes.length; i += 3) {
+      const b0 = bytes[i];
+      const b1 = i + 1 < bytes.length ? bytes[i + 1] : 0;
+      const b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
+      const triplet = (b0 << 16) | (b1 << 8) | b2;
+      out += B64_CHARS[(triplet >>> 18) & 0x3f];
+      out += B64_CHARS[(triplet >>> 12) & 0x3f];
+      out += i + 1 < bytes.length ? B64_CHARS[(triplet >>> 6) & 0x3f] : "=";
+      out += i + 2 < bytes.length ? B64_CHARS[triplet & 0x3f] : "=";
+    }
+    return out;
+  }
 
   function encodeUtf8Bytes(str) {
     const bytes = [];
@@ -267,11 +392,23 @@
     return a > b ? 1 : -1;
   }
 
+  function maxDigitString(candidates, fallbackStr) {
+    let best = "";
+    for (const raw of candidates) {
+      const s = raw == null ? "" : String(raw).trim();
+      if (/^\d+$/.test(s)) {
+        if (!best || compareDigitStrings(s, best) > 0) best = s;
+      }
+    }
+    return best || fallbackStr;
+  }
+
   function addDigitString(numStr, delta) {
-    let carry = delta;
+    let carry = Math.max(0, Math.floor(Number(delta) || 0));
+    const clean = String(numStr || "0").replace(/\D+/g, "") || "0";
     const out = [];
-    for (let i = numStr.length - 1; i >= 0; i -= 1) {
-      const sum = numStr.charCodeAt(i) - 48 + carry;
+    for (let i = clean.length - 1; i >= 0; i -= 1) {
+      const sum = clean.charCodeAt(i) - 48 + carry;
       out.push(String(sum % 10));
       carry = Math.floor(sum / 10);
     }
@@ -286,26 +423,40 @@
     return compareDigitStrings(numStr, MAX_INT64_STR) <= 0;
   }
 
-  function bumpMaxVersion(entry, extraBump = 0) {
-    let maxVer = "";
-    const pool = [entry.version];
-    if (Array.isArray(entry.candidates)) {
+  function computeUidsSig(uids) {
+    if (!Array.isArray(uids) || uids.length === 0) return "";
+    return [...uids]
+      .map((x) => String(x || "").trim())
+      .filter((x) => /^\d{5,22}$/.test(x))
+      .sort()
+      .join(",");
+  }
+
+  function computeUidSignatureBump(uids) {
+    const sigStr = computeUidsSig(uids);
+    if (!sigStr) return 0;
+    const count = sigStr.split(",").length;
+    const hex6 = calcMd5Hex(sigStr).slice(0, 6);
+    const sig = parseInt(hex6, 16);
+    return (Number.isFinite(sig) ? (sig % 900000) + 1 : 1) + count * 1000000;
+  }
+
+  function bumpNamespaceVersion(entry, prevPushedVer, extraBump = 0) {
+    const pool = [entry && entry.version];
+    if (entry && Array.isArray(entry.candidates)) {
       for (const c of entry.candidates) {
         if (c && c.version != null) pool.push(c.version);
       }
     }
-    for (const raw of pool) {
-      const s = raw === undefined || raw === null ? "" : String(raw).trim();
-      if (/^\d+$/.test(s)) {
-        if (!maxVer || compareDigitStrings(s, maxVer) > 0) {
-          maxVer = s;
-        }
-      }
-    }
+    const baseMax = maxDigitString(pool, "");
     const safeExtra = Number.isFinite(extraBump) && extraBump > 0 ? Math.floor(extraBump) : 0;
-    if (!maxVer) return addDigitString(FALLBACK_VERSION, safeExtra);
-    const bumped = addDigitString(maxVer, VERSION_BUMP_DELTA + safeExtra);
-    return isWithinInt64(bumped) ? bumped : maxVer;
+    let candidateVer = baseMax
+      ? addDigitString(baseMax, NS_VERSION_BUMP_DELTA + safeExtra)
+      : addDigitString(FALLBACK_NS_VERSION, safeExtra);
+    if (prevPushedVer && /^\d+$/.test(String(prevPushedVer)) && compareDigitStrings(candidateVer, prevPushedVer) <= 0) {
+      candidateVer = addDigitString(String(prevPushedVer), 1000 + (safeExtra % 1000));
+    }
+    return isWithinInt64(candidateVer) ? candidateVer : (baseMax || FALLBACK_NS_VERSION);
   }
 
   function buildConfigJson(nsName, fileName, version, snapshotUids) {
@@ -314,7 +465,7 @@
     if (!baseContent || !spec) return null;
     let content = baseContent;
     if (nsName === "launch_splash") {
-      const uids = Array.isArray(snapshotUids) && snapshotUids.length > 0 ? snapshotUids : readLocalBlockedUids();
+      const uids = Array.isArray(snapshotUids) ? snapshotUids : readLocalBlockedUids();
       content = Object.assign({}, baseContent, {
         block_ads_user_ids: JSON.stringify(uids),
       });
@@ -330,12 +481,13 @@
       resourceId: fileName,
       scenes: {},
       type: "STANDARD",
-      version: String(version || FALLBACK_VERSION),
+      version: String(version || FALLBACK_NS_VERSION),
     });
   }
 
-  function readMetaMap() {
+  function readMetaState() {
     try {
+      if (typeof $persistentStore === "undefined") return {};
       const saved = $persistentStore.read(META_STORE_KEY);
       if (!saved) return {};
       const parsed = JSON.parse(saved);
@@ -345,69 +497,48 @@
     }
   }
 
-  function handleVirtualConfigRequest(url) {
-    const match = url.match(/\/(cncfg_[a-z]+\.json)(?:\?|$)/i);
-    if (!match || !match[1]) {
-      $done({});
-      return;
-    }
-    const fileName = match[1].toLowerCase();
-    const meta = readMetaMap()[fileName];
-    const nsName = (meta && meta.ns) || FILE_TO_NS[fileName];
-    if (!nsName) {
-      $done({});
-      return;
-    }
-    const ver = (meta && meta.ver) || FALLBACK_VERSION;
-    const snapshotUids = meta && Array.isArray(meta.uids) ? meta.uids : null;
-    const body = buildConfigJson(nsName, fileName, ver, snapshotUids);
-    if (!body) {
-      $done({});
-      return;
-    }
-    $done({
-      response: {
-        status: 200,
-        headers: {
-          "Content-Type": "application/json;charset=UTF-8",
-          "Cache-Control": "no-store",
-        },
-        body: body,
-      },
-    });
-  }
-
-  function computeUidSignatureBump(uids) {
-    if (!Array.isArray(uids) || uids.length === 0) return 0;
-    const sorted = [...uids].map((x) => String(x || "").trim()).filter(Boolean).sort();
-    if (sorted.length === 0) return 0;
-    const hex6 = calcMd5Hex(sorted.join(",")).slice(0, 6);
-    const sig = parseInt(hex6, 16);
-    return (Number.isFinite(sig) ? (sig % 900000) + 1 : 1) + sorted.length * 1000000;
-  }
-
-  function handleIndexResponse(rawBody) {
-    let doc;
+  function writeMetaState(metaObj, patchedIndexBody) {
     try {
-      doc = JSON.parse(rawBody);
-    } catch (_) {
-      $done({});
-      return;
+      if (typeof $persistentStore === "undefined") return;
+      if (typeof patchedIndexBody === "string" && patchedIndexBody.length > 0) {
+        $persistentStore.write(patchedIndexBody, INDEX_STORE_KEY);
+      }
+      $persistentStore.write(JSON.stringify(metaObj), META_STORE_KEY);
+    } catch (_) {}
+  }
+
+  function parseOrangeHeaderParams(rawHeaderVal) {
+    if (!rawHeaderVal) return null;
+    let decoded = String(rawHeaderVal).trim();
+    try {
+      if (decoded.includes("%")) decoded = decodeURIComponent(decoded);
+    } catch (_) {}
+    const out = {};
+    for (const part of decoded.split("&")) {
+      const eq = part.indexOf("=");
+      if (eq <= 0) continue;
+      const k = part.slice(0, eq).trim();
+      const v = part.slice(eq + 1).trim();
+      if (k) out[k] = v;
     }
+    return out;
+  }
+
+  function patchIndexDocument(doc, prevMeta, currentUids) {
     if (
       !doc ||
       typeof doc !== "object" ||
       String(doc.appKey || "") !== CN_APP_KEY ||
       !Array.isArray(doc.mergedNamespaces)
     ) {
-      $done({});
-      return;
+      return null;
     }
 
-    const meta = readMetaMap();
-    const currentUids = readLocalBlockedUids();
-    // 根据本机已提取 UID 集合计算确定性签名偏移：无论新增账号还是切换账号，只要 UID 集合变化，下一次拉索引版本号必变，同时严格维持 meta 快照与 entry.md5 一致防校验失败
+    const uidsSig = computeUidsSig(currentUids);
     const uidExtraBump = computeUidSignatureBump(currentUids);
+    const prevNsMeta = prevMeta && prevMeta.nsMeta && typeof prevMeta.nsMeta === "object" ? prevMeta.nsMeta : {};
+    const nextFiles = {};
+    const nextNsMeta = {};
     let changed = false;
 
     for (let i = 0; i < doc.mergedNamespaces.length; i += 1) {
@@ -418,7 +549,11 @@
 
       const fileName = spec.file;
       const extra = entry.name === "launch_splash" ? uidExtraBump : 0;
-      const ver = bumpMaxVersion(entry, extra);
+      const prevVer =
+        prevNsMeta[fileName] && prevNsMeta[fileName].uidsSig !== uidsSig
+          ? prevNsMeta[fileName].ver
+          : "";
+      const ver = bumpNamespaceVersion(entry, prevVer, extra);
       const payload = buildConfigJson(entry.name, fileName, ver, currentUids);
       if (!payload) continue;
 
@@ -431,11 +566,9 @@
       delete entry.contentMd5;
 
       if (typeof entry.changeVersion === "string" && /^\d+$/.test(entry.changeVersion)) {
-        const bumpedCv = addDigitString(entry.changeVersion, VERSION_BUMP_DELTA + extra);
+        const bumpedCv = addDigitString(entry.changeVersion, NS_VERSION_BUMP_DELTA + extra);
         if (isWithinInt64(bumpedCv)) entry.changeVersion = bumpedCv;
       }
-
-      meta[fileName] = { ns: entry.name, ver: ver, uids: currentUids };
 
       if (Array.isArray(entry.candidates)) {
         for (let j = 0; j < entry.candidates.length; j += 1) {
@@ -447,34 +580,292 @@
           delete cand.contentMd5;
         }
       }
+
+      nextFiles[fileName] = payload;
+      nextNsMeta[fileName] = { ns: entry.name, ver: ver, md5: digest, uids: currentUids, uidsSig: uidsSig };
+      if (spec.legacyFile) {
+        nextNsMeta[spec.legacyFile] = { ns: entry.name, ver: ver, md5: digest, uids: currentUids, uidsSig: uidsSig };
+      }
       changed = true;
     }
 
-    if (!changed) {
+    if (!changed) return null;
+
+    const indexBumpDelta = INDEX_VERSION_BUMP_BASE + (uidExtraBump % 1000);
+    const appIdxFloor = maxDigitString(
+      [
+        doc.appIndexVersion,
+        prevMeta && prevMeta.lastClientVer,
+        prevMeta && prevMeta.uidsSig !== uidsSig ? prevMeta.pushedAppIndexVer : "",
+      ],
+      FALLBACK_APP_INDEX_VERSION
+    );
+    const nextAppIdxVer = addDigitString(appIdxFloor, indexBumpDelta);
+    if (isWithinInt64(nextAppIdxVer)) {
+      doc.appIndexVersion = nextAppIdxVer;
+    }
+
+    const docVerFloor = maxDigitString(
+      [
+        doc.version,
+        prevMeta && prevMeta.uidsSig !== uidsSig ? prevMeta.pushedDocVer : "",
+      ],
+      ""
+    );
+    if (docVerFloor) {
+      const nextDocVer = addDigitString(docVerFloor, indexBumpDelta);
+      if (isWithinInt64(nextDocVer)) doc.version = nextDocVer;
+    }
+
+    const patchedIndexBody = JSON.stringify(doc);
+    const indexMd5 = calcMd5Hex(patchedIndexBody);
+    const nextMeta = {
+      schemaVer: 4,
+      pushedAppIndexVer: String(doc.appIndexVersion || nextAppIdxVer),
+      pushedDocVer: String(doc.version || ""),
+      lastClientVer: String((prevMeta && prevMeta.lastClientVer) || ""),
+      uidsSig: uidsSig,
+      indexMd5: indexMd5,
+      lastPushTs: Date.now(),
+      files: nextFiles,
+      nsMeta: nextNsMeta,
+    };
+
+    return {
+      patchedIndexBody: patchedIndexBody,
+      indexMd5: indexMd5,
+      nextMeta: nextMeta,
+    };
+  }
+
+  // 阶段 1：拦截菜鸟启动 MTOP 请求头 a-orange-q，未同步或新增 UID 时一次性置 clientAppIndexVersion=0 触发服务端推送
+  function handleMtopOrangeProbeRequest() {
+    const qKey = findHeaderKeyCI(reqHeaders, "a-orange-q");
+    if (!qKey || !reqHeaders[qKey]) {
       $done({});
       return;
     }
-    if (typeof doc.version === "string" && /^\d+$/.test(doc.version)) {
-      const bumpedDocVer = addDigitString(doc.version, VERSION_BUMP_DELTA + uidExtraBump);
-      if (isWithinInt64(bumpedDocVer)) doc.version = bumpedDocVer;
+    const rawQ = String(reqHeaders[qKey]);
+    const qParams = parseOrangeHeaderParams(rawQ);
+    if (!qParams || qParams.appKey !== CN_APP_KEY) {
+      $done({});
+      return;
     }
+
+    const clientVer = String(qParams.clientAppIndexVersion || "0").trim();
+    const currentUids = readLocalBlockedUids();
+    const uidsSig = computeUidsSig(currentUids);
+    const meta = readMetaState();
+
+    if (
+      meta.schemaVer === 4 &&
+      meta.pushedAppIndexVer &&
+      clientVer === meta.pushedAppIndexVer &&
+      meta.uidsSig === uidsSig
+    ) {
+      $done({});
+      return;
+    }
+    if (
+      meta.schemaVer === 4 &&
+      meta.uidsSig === uidsSig &&
+      meta.lastPushTs &&
+      Date.now() - Number(meta.lastPushTs) < PUSH_COOLDOWN_MS
+    ) {
+      $done({});
+      return;
+    }
+
+    if (!/(clientAppIndexVersion(?:%3D|=))\d+/i.test(rawQ)) {
+      $done({});
+      return;
+    }
+
+    const updatedMeta = Object.assign({}, meta, {
+      lastClientVer: clientVer,
+    });
+    writeMetaState(updatedMeta, null);
+
+    const nextHeaders = Object.assign({}, reqHeaders);
+    nextHeaders[qKey] = rawQ.replace(/(clientAppIndexVersion(?:%3D|=))\d+/i, "$10");
+    $done({ headers: nextHeaders });
+  }
+
+  // 阶段 2：拦截菜鸟 MTOP 响应头 a-orange-p，实时拉取官方索引并注入禁播白名单与精确 MD5
+  function handleMtopOrangeProbeResponse() {
+    const respHdrs = respObj && respObj.headers && typeof respObj.headers === "object" ? respObj.headers : null;
+    const pKey = findHeaderKeyCI(respHdrs, "a-orange-p");
+    if (!pKey || !respHdrs[pKey] || typeof $httpClient === "undefined" || typeof $httpClient.get !== "function") {
+      $done({});
+      return;
+    }
+
+    const pParams = parseOrangeHeaderParams(respHdrs[pKey]);
+    if (!pParams || !pParams.resourceId || !/^[A-Za-z0-9_.-]+\.json$/i.test(pParams.resourceId)) {
+      $done({});
+      return;
+    }
+
+    const rawCdn = String(pParams.cdn || "dorangesource.alicdn.com").trim();
+    const cdn = SAFE_ORANGE_CDN_RE.test(rawCdn) ? rawCdn : "dorangesource.alicdn.com";
+    const protocol = String(pParams.protocol || "https").toLowerCase() === "http" ? "http" : "https";
+    const fetchUrl = `${protocol}://${cdn}/${pParams.resourceId}`;
+
+    $httpClient.get(
+      {
+        url: fetchUrl,
+        timeout: 6,
+        headers: {
+          "Accept-Encoding": "gzip",
+          "User-Agent": "Cainiao4iPhone/60783536",
+          "X-Tianshu-Internal": "1",
+        },
+      },
+      (err, _subResp, data) => {
+        try {
+          if (err || !data || typeof data !== "string") {
+            $done({});
+            return;
+          }
+          const doc = JSON.parse(data);
+          const meta = readMetaState();
+          const currentUids = readLocalBlockedUids();
+          const patched = patchIndexDocument(doc, meta, currentUids);
+          if (!patched) {
+            $done({});
+            return;
+          }
+
+          writeMetaState(patched.nextMeta, patched.patchedIndexBody);
+
+          const targetCdn = "dorangesource.alicdn.com";
+          const newPlainP = `resourceId=${VIRTUAL_INDEX_FILE}&md5=${patched.indexMd5}&cdn=${targetCdn}&protocol=https`;
+          const cleanHeaders = {};
+          for (const hk of Object.keys(respHdrs)) {
+            const lk = hk.toLowerCase();
+            if (lk === "x-bin-length" || lk === "content-length" || lk === "content-md5" || lk === "x-content-md5") {
+              continue;
+            }
+            cleanHeaders[hk] = hk === pKey ? encodeURIComponent(newPlainP) : respHdrs[hk];
+          }
+          if (typeof respObj.body === "string") {
+            $done({ headers: cleanHeaders, body: respObj.body });
+          } else {
+            $done({ headers: cleanHeaders });
+          }
+        } catch (_) {
+          $done({});
+        }
+      }
+    );
+  }
+
+  function replyOssJson(bodyText) {
+    const md5Hex = calcMd5Hex(bodyText);
+    $done({
+      response: {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json;charset=UTF-8",
+          "Cache-Control": "no-store",
+          ETag: `"${md5Hex.toUpperCase()}"`,
+          "Content-MD5": hexToBase64(md5Hex),
+        },
+        body: bodyText,
+      },
+    });
+  }
+
+  // 阶段 3：0ms 本地秒回虚拟索引 im00...23050476.json 与八大虚拟配置 ns00...23050401~08.json / cncfg_*.json
+  function handleVirtualConfigRequest(url) {
+    const match = url.match(/\/((?:(?:im|ns)0{24}230504\d{2}|cncfg_[a-z]+)\.json)(?:\?|$)/i);
+    if (!match || !match[1]) {
+      $done({});
+      return;
+    }
+    const fileName = match[1].toLowerCase();
+    const meta = readMetaState();
+
+    if (fileName === VIRTUAL_INDEX_FILE) {
+      let idxBody = "";
+      try {
+        if (typeof $persistentStore !== "undefined") {
+          idxBody = $persistentStore.read(INDEX_STORE_KEY) || "";
+        }
+      } catch (_) {}
+      if (!idxBody) {
+        $done({});
+        return;
+      }
+      replyOssJson(idxBody);
+      return;
+    }
+
+    if (meta && meta.files && typeof meta.files[fileName] === "string" && meta.files[fileName]) {
+      replyOssJson(meta.files[fileName]);
+      return;
+    }
+
+    const nsMetaMap = meta && meta.nsMeta && typeof meta.nsMeta === "object" ? meta.nsMeta : meta;
+    const itemMeta = nsMetaMap && nsMetaMap[fileName];
+    const nsName = (itemMeta && itemMeta.ns) || FILE_TO_NS[fileName];
+    if (!nsName) {
+      $done({});
+      return;
+    }
+    const ver = (itemMeta && itemMeta.ver) || FALLBACK_NS_VERSION;
+    const snapshotUids = itemMeta && Array.isArray(itemMeta.uids) ? itemMeta.uids : null;
+    const body = buildConfigJson(nsName, fileName, ver, snapshotUids);
+    if (!body) {
+      $done({});
+      return;
+    }
+    replyOssJson(body);
+  }
+
+  // 阶段 4：直连真实 im*.json 响应兜底（排除脚本自身 $httpClient 内部拉取）
+  function handleIndexResponse(rawBody) {
+    if (getHeaderCI(reqHeaders, "x-tianshu-internal") === "1") {
+      $done({});
+      return;
+    }
+    let doc;
     try {
-      $persistentStore.write(JSON.stringify(meta), META_STORE_KEY);
-    } catch (_) {}
-    $done({ body: JSON.stringify(doc) });
+      doc = JSON.parse(rawBody);
+    } catch (_) {
+      $done({});
+      return;
+    }
+    const meta = readMetaState();
+    const currentUids = readLocalBlockedUids();
+    const patched = patchIndexDocument(doc, meta, currentUids);
+    if (!patched) {
+      $done({});
+      return;
+    }
+    writeMetaState(patched.nextMeta, patched.patchedIndexBody);
+    $done({ body: patched.patchedIndexBody });
   }
 
   try {
-    const url = typeof $request !== "undefined" && $request && $request.url ? String($request.url) : "";
+    const url = reqObj && reqObj.url ? String(reqObj.url) : "";
     if (!url) {
       $done({});
       return;
     }
-    if (typeof $response === "undefined") {
+    if (MTOP_PROBE_RE.test(url)) {
+      if (typeof respObj === "undefined") {
+        handleMtopOrangeProbeRequest();
+      } else {
+        handleMtopOrangeProbeResponse();
+      }
+      return;
+    }
+    if (typeof respObj === "undefined") {
       handleVirtualConfigRequest(url);
       return;
     }
-    const body = $response && typeof $response.body === "string" ? $response.body : "";
+    const body = respObj && typeof respObj.body === "string" ? respObj.body : "";
     if (!body) {
       $done({});
       return;
