@@ -5,8 +5,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/f3/40/1f/f3401fb5-9ad1-23f8-4494-ab4cdf7931dc/AppIcon-0-0-1x_U007epad-0-1-0-0-sRGB-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.12
-#!date = 2026-12-30 19:35
+#!version = 2026.12.30.14
+#!date = 2026-12-30 20:32
 
 [Argument]
 app_wx_mp = switch,true,tag=微信公众号去广告,desc=0留白折叠公众号文中与底部流量主广告、剥离getappmsgext内嵌软广与CPS返佣商品卡（100%保留阅读量、点赞在看、朗读与精选留言）
@@ -77,6 +77,7 @@ request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:aag\.enmon
 request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:ump\.ems\.com\.cn\/mailAd(?:$|\?)|hdgateway\.zto\.com\/(?:getAdInfo|listJumperShow)|customer-app\.sto\.cn\/api\/app\/banner\/banner)/i then reject_dict(200)
 request if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:api-fouth-mem\.huazhu\.com\/api\/rights\/bannerList|wxapp\.bestwehotel\.com\/gw3\/app-mini\/trip-hotel-banner\/activity\/getActivityInfo|wx\.bthhotels\.com\/miniapp\/weixin\/v1\/home\/index_banner|mkt-gateway\.tuhu\.cn\/mkt-scene-marketing-service\/api\/scene\/queryScheme)/i then reject_dict(200)
 response if ${app_wx_mp} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\//i then response.header.del("Alt-Svc")
+response if ${app_wx_searchword} == true && ${url} ~= /^https?:\/\/mp\.weixin\.qq\.com\//i then response.header.del("Alt-Svc")
 response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/(?:ccmsupport-sz\.tenpay\.com|apis\.alenable\.com|r2\.gzyct\.com|chong\.qq\.com|wx\.online-cmcc\.cn|wx\.10086\.cn|saas-ad\.cloudpnr\.com|webapi\.qmai\.cn|api\.mcd\.cn|3pp\.starbucks\.com\.cn|tm-api\.pin-dao\.cn|mxsa\.mxbc\.net|cbd-gateway-service-applets\.hualala\.com|aag\.enmonster\.com|s\.jiediankeji\.com|wxs-weixin\.sd\.zhumanggroup\.com|smarket\.dian\.so|mobile-api\.imlaidian\.com|file\.dian\.so|api\.hellobike\.com|htwkop\.xiaojukeji\.com|ump\.ems\.com\.cn|hdgateway\.zto\.com|customer-app\.sto\.cn|api-fouth-mem\.huazhu\.com|wxapp\.bestwehotel\.com|wx\.bthhotels\.com|mkt-gateway\.tuhu\.cn|lawsonapi\.yorentown\.com|fmapp\.chinafamilymart\.com\.cn)\//i then response.header.del("Alt-Svc")
 response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/chong\.qq\.com\/tws\/usernumberinfo\/GetUserInfo\?/i && ${response.status} == 200 then response.json.delete(["data.request.number.markSeat.servicehallOperList", "data.request.number.servicehallOperList"])
 response if ${app_wx_miniprogram} == true && ${url} ~= /^https?:\/\/htwkop\.xiaojukeji\.com\/gateway\?api=hm\.fa\.combineHomepageInfo/i && ${response.status} == 200 then response.json.delete("data.bannerInfoConfig")

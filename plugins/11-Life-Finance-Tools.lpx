@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/0a/f4/72/0af4720f-38c5-b67d-568e-f270b31227da/AppIcon-pro-0-0-1x_U007epad-0-1-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.13
-#!date = 2026-12-30 20:10
+#!version = 2026.12.30.14
+#!date = 2026-12-30 20:32
 
 [Argument]
 app_caiyun = switch,true,tag=彩云天气（含 SVIP）,desc=解锁 SVIP 会员权益并去除活动页与活动图
@@ -120,8 +120,8 @@ response if ${app_rili} == true && ${url} ~= /^https?:\/\/v0-client-lz\.rili\.cn
 response if ${app_rili} == true && ${url} ~= /^https?:\/\/pc\.suishenyun\.net\/peacock\/api\/adspool\?/i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((.data |= map((.layout |= map(select(.key_name | IN("实用工具","天气页面_右上角图标","天气页面_24小时","天气页面_15日","星座Tab（黄历页）")))) | select(.layout | length > 0))) // $orig) catch $orig) end`)
 
 [Script]
-request if ${url} ~= /^https?:\/\/(?:biz\.cyapi\.cn\/(?:operation\/(?:homefeatures|banners|cards)|campaigns)|starplucker\.cyapi\.cn\/v\d+\/(?:operation\/(?:homefeatures|banners|cards)|campaigns|config\/cypage|notification\/message_center))(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/caiyun-adblock.js?v=20261230c") with enable=${app_caiyun}, tag="彩云天气横幅弹窗0ms秒空", timeout=5
-response if ${url} ~= /^https?:\/\/(?:biz\.cyapi\.cn\/(?:api\/v\d+\/user_detail|(?:api\/)?v1\/vip_info|v2\/user|operation\/(?:homefeatures|banners|cards|feeds|features)|campaigns)|starplucker\.cyapi\.cn\/v\d+\/(?:operation\/(?:homefeatures|banners|cards|feeds|features)|campaigns|config\/cypage|notification\/message_center)|(?:wrapper\.cyapi\.cn|api\.caiyunapp\.com|cdn-w\.caiyunapp\.com)\/v1\/activity)(?:[\/?]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/caiyun-adblock.js?v=20261230c") with enable=${app_caiyun}, tag="彩云天气SVIP与横幅净化", timeout=10, requires_body=true
+request if ${url} ~= /^https?:\/\/(?:biz\.cyapi\.cn\/(?:operation\/(?:homefeatures|banners|cards)|campaigns)|starplucker\.cyapi\.cn\/v\d+\/(?:operation\/(?:homefeatures|banners|cards)|campaigns|config\/cypage|notification\/message_center))(?:[\/?]|$)/i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/caiyun-adblock.js?v=20261230d") with enable=${app_caiyun}, tag="彩云天气横幅弹窗0ms秒空", timeout=5
+response if ${url} ~= /^https?:\/\/(?:biz\.cyapi\.cn\/(?:api\/v\d+\/user_detail|(?:api\/)?v1\/vip_info|v2\/user|operation\/(?:homefeatures|banners|cards|feeds|features)|campaigns)|starplucker\.cyapi\.cn\/v\d+\/(?:operation\/(?:homefeatures|banners|cards|feeds|features)|campaigns|config\/cypage|notification\/message_center)|(?:wrapper\.cyapi\.cn|api\.caiyunapp\.com|cdn-w\.caiyunapp\.com)\/v1\/activity)(?:[\/?]|$)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/caiyun-adblock.js?v=20261230d") with enable=${app_caiyun}, tag="彩云天气SVIP与横幅净化", timeout=10, requires_body=true
 response if ${url} ~= /^https?:\/\/(biz)?api\.alipan\.com\/apps\/v\d\/users?\/home\/(news|widgets)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/vendor/AliYunDrive_remove_ads.js?v=20261230b") with enable=${app_alipan}, tag="移除阿里云盘广告", timeout=10, requires_body=true
 response if ${url} ~= /^https?:\/\/member\.alipan\.com\/v1\/users\/onboard_list/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/vendor/AliYunDrive_remove_ads.js?v=20261230b") with enable=${app_alipan}, tag="移除阿里云盘广告", timeout=10, requires_body=true
 

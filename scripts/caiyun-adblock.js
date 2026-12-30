@@ -50,27 +50,27 @@
   }
 
   try {
-    // 1. 运营横幅、功能推荐流、弹窗与消息中心（响应阶段双保险）
+    let obj = JSON.parse($response.body);
+    if (!obj || typeof obj !== "object") {
+      $done({});
+      return;
+    }
+
+    // 1. 运营横幅、功能推荐流、弹窗与消息中心（响应阶段双保险，含 >2KB 长 URL 置空结构兜底）
     if (url.includes("/operation/homefeatures") || url.includes("/operation/banners") || url.includes("/operation/cards")) {
       $done({ body: JSON.stringify({ data: [] }) });
       return;
     }
-    if (url.includes("/campaigns")) {
+    if (url.includes("/campaigns") || (!url && Array.isArray(obj.campaigns))) {
       $done({ body: JSON.stringify({ campaigns: [] }) });
       return;
     }
-    if (url.includes("/notification/message_center")) {
+    if (url.includes("/notification/message_center") || (!url && Array.isArray(obj.messages))) {
       $done({ body: JSON.stringify({ messages: [] }) });
       return;
     }
-    if (url.includes("/config/cypage")) {
+    if (url.includes("/config/cypage") || (!url && Array.isArray(obj.popups))) {
       $done({ body: JSON.stringify({ popups: [], actions: [] }) });
-      return;
-    }
-
-    let obj = JSON.parse($response.body);
-    if (!obj || typeof obj !== "object") {
-      $done({});
       return;
     }
 

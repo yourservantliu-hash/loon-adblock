@@ -73,11 +73,11 @@ def eval_loon_cond(expr, host, proto):
     if op == "DEST-PORT": return parts[1] == "443"
     return False
 
-def rule_matches_tcp(rule_str, host):
+def rule_matches_proto(rule_str, host, proto="TCP"):
     if rule_str.startswith("AND,"):
         idx = rule_str.rfind(",")
         cond, pol = rule_str[:idx], rule_str[idx+1:].strip()
-        return pol if eval_loon_cond(cond, host, "TCP") else None
+        return pol if eval_loon_cond(cond, host, proto) else None
     parts = [p.strip() for p in rule_str.split(",")]
     if len(parts) < 3:
         return None
@@ -86,6 +86,9 @@ def rule_matches_tcp(rule_str, host):
     if op == "DOMAIN-SUFFIX" and (host == val or host.endswith("." + val)): return pol
     if op == "DOMAIN-KEYWORD" and val in host: return pol
     return None
+
+def rule_matches_tcp(rule_str, host):
+    return rule_matches_proto(rule_str, host, "TCP")
 
 def rule_covers_quic(rule_str, host):
     if not rule_str.startswith("AND,") or not rule_str.endswith(",REJECT-NO-DROP"):
@@ -247,6 +250,7 @@ def main():
     assert len(mods) == 13, f"Expected 13 plugins (WeatherKit + 12 modular adblock), got {len(mods)}: {[os.path.basename(m) for m in mods]}"
 
     all_rules, all_hosts, all_rw, all_sc = [], [], [], []
+    all_mitm_samples = []
     per_plugin_rules, per_plugin_protected = [], []
     total_mitm = 0
     canonical_secs = ["[Argument]", "[Host]", "[Rule]", "[Rewrite]", "[Script]", "[MITM]"]
@@ -370,6 +374,46 @@ def main():
             )
         # Reverse-MITM check: every explicit HTTPS literal/alternation host in [Rewrite]/[Script] must be covered by [MITM]
         excl_mitms = [h.strip()[1:] for h in m.group(1).split(",") if h.strip().startswith("-")] if m else []
+        for h in mitms:
+            sh = sample_host(h)
+            if not any(mitm_matches(em, sh) for em in excl_mitms):
+                all_mitm_samples.append((b, h, sh))
+        # Per-switch Alt-Svc independence: every sub-switch with MITM Rewrite/Script must retain its own Alt-Svc rule
+        if len(app_switches) > 1:
+            for sw in sorted(app_switches):
+                uses_mitm = any(f"${{{sw}}}" in x for x in rws + scs)
+                has_alt = any(f"${{{sw}}}" in rw and 'response.header.del("Alt-Svc")' in rw for rw in rws)
+                assert (not uses_mitm) or has_alt, (
+                    f"[{b}] Isolated sub-switch '{sw}' lacks independent response.header.del(\"Alt-Svc\") when sibling switches are off!"
+                )
+        # 4-way [Host]=127.0.0.1 <-> [Rule] DIRECT <-> [MITM] root/sub parity <-> 100% request-phase interception check
+        for h in hosts:
+            lhs, rhs = [x.strip() for x in h.split("=", 1)]
+            if rhs != "127.0.0.1":
+                continue
+            sh = sample_host(lhs)
+            in_mitm = any(mitm_matches(mp, sh) for mp in mitms) and not any(mitm_matches(em, sh) for em in excl_mitms)
+            sub_in_mitm = any(mitm_matches(mp, "sub." + sh) for mp in mitms)
+            assert in_mitm or not sub_in_mitm, (
+                f"[{b}] [Host] '{h}' maps root '{sh}' to 127.0.0.1 while '*.{sh}' is in [MITM], missing root '{sh}' in [MITM]!"
+            )
+            if in_mitm:
+                probe_u = f"https://{sh}/any/unmatched/path?probe=1"
+                caught_req = False
+                for rw in rws:
+                    if rw.startswith("request ") and " then reject" in rw:
+                        m_rx = re.search(r"\$\{url\}\s*~=\s*/(.+?)/([a-z]*)\s+then", rw)
+                        if m_rx and re.search(m_rx.group(1), probe_u, re.I if "i" in m_rx.group(2) else 0):
+                            caught_req = True; break
+                if not caught_req:
+                    for sc in scs:
+                        if sc.startswith("request "):
+                            m_rx = re.search(r"\$\{url\}\s*~=\s*/(.+?)/([a-z]*)\s+then", sc)
+                            if m_rx and re.search(m_rx.group(1), probe_u, re.I if "i" in m_rx.group(2) else 0):
+                                caught_req = True; break
+                assert caught_req, (
+                    f"[{b}] 127.0.0.1 + MITM host '{sh}' is not 100% intercepted in request phase (risk of dialing 127.0.0.1:443 self-loop)!"
+                )
         for line_s in rws + scs:
             rx_m = re.search(r"\$\{url\}\s*~=\s*/(.+?)/([a-z]*)\s+(?:&&|\bthen\b)", line_s) or re.search(r"^http-(?:request|response)\s+(\S+)", line_s)
             if not rx_m:
@@ -515,7 +559,7 @@ def main():
             "146.75.0.0/16", "199.232.0.0/16", "162.159.192.0/21", "172.64.64.0/20",
             "17.0.0.0/8", "63.92.224.0/19", "65.199.22.0/23", "139.178.128.0/18",
             "144.178.0.0/19", "144.178.36.0/22", "144.178.48.0/20",
-            "chatgpt", "openai", "oai", "sora.com", "featureassets.org",
+            "chatgpt", "openai", "oai", "chat.com", "sora.com", "featuregates.org", "featureassets.org",
             "prodregistryv2.org", "statsig", "arkoselabs.com", "livekit.cloud",
         )
         for cr in conf_rules_list:
@@ -538,16 +582,41 @@ def main():
             )
         overlap = set(conf_rules_list) & set(all_rules)
         assert not overlap, f"Cross-file overlap with Tianshu-Yufeng-NoCA.conf: {overlap}"
-        # Ensure local Tianshu-Yufeng-NoCA.conf [Rule] (excluding FINAL) never shadows any plugin REJECT rule!
-        for pr in all_rules:
-            pps = [p.strip() for p in pr.split(",")]
-            if pps[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX") and len(pps) >= 3 and pps[2].upper().startswith("REJECT"):
-                phost = pps[1].lower()
-                for cr in conf_rules_list[:-1]:
-                    cpol = rule_matches_tcp(cr, phost)
-                    assert not (cpol and not cpol.startswith("REJECT")), (
-                        f"Local conf rule '{cr}' prematurely shadows plugin REJECT rule '{pr}'!"
+        # Tight conf <-> plugin coupling: [General] skip-proxy / real-ip must never hit any plugin [MITM] or [Host]
+        gen_map = {}
+        for gl in extract_sec(conf_txt, "[General]"):
+            if "=" in gl:
+                gk, gv = [x.strip() for x in gl.split("=", 1)]
+                gen_map[gk] = [x.strip() for x in gv.split(",") if x.strip() and "/" not in x]
+        for gk in ("skip-proxy", "real-ip"):
+            for gpat in gen_map.get(gk, []):
+                for pb, orig_h, sh in all_mitm_samples:
+                    assert not mitm_matches(gpat, sh), (
+                        f"Conf [{gk}] entry '{gpat}' collides with [{pb}] MITM host '{orig_h}' ('{sh}')!"
                     )
+                for hline in all_hosts:
+                    hlhs = hline.split("=", 1)[0].strip()
+                    assert not mitm_matches(gpat, sample_host(hlhs)), (
+                        f"Conf [{gk}] entry '{gpat}' collides with plugin [Host] '{hline}'!"
+                    )
+        # Ensure local Tianshu-Yufeng-NoCA.conf [Rule] (excluding FINAL) never shadows any plugin [MITM] QUIC downgrade or plugin REJECT rule (TCP or QUIC)!
+        for pb, orig_h, sh in all_mitm_samples:
+            for cr in conf_rules_list[:-1]:
+                qpol = rule_matches_proto(cr, sh, "QUIC")
+                assert not (qpol and not qpol.startswith("REJECT")), (
+                    f"Local conf rule '{cr}' ({qpol}) prematurely shadows [{pb}] MITM '{orig_h}' QUIC downgrade!"
+                )
+        for pr in all_rules:
+            for dom in re.findall(r"DOMAIN(?:-SUFFIX)?,\s*([a-z0-9.*-]+)", pr, re.I):
+                phost = sample_host(dom.lstrip("*."))
+                for proto in ("TCP", "QUIC"):
+                    ppol = rule_matches_proto(pr, phost, proto)
+                    if ppol and ppol.upper().startswith("REJECT"):
+                        for cr in conf_rules_list[:-1]:
+                            cpol = rule_matches_proto(cr, phost, proto)
+                            assert not (cpol and not cpol.startswith("REJECT")), (
+                                f"Local conf rule '{cr}' ({cpol}) prematurely shadows plugin {proto} REJECT rule '{pr}' on '{phost}'!"
+                            )
 
     print(
         f"ALL INVARIANTS & CANONICAL LINE ORDERS PASSED: 13 plugins | {len(all_hosts)} hosts | {len(all_rules)} rules | "

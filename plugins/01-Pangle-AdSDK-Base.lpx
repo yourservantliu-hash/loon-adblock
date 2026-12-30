@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/13/b6/64/13b664fa-1df4-1a5c-c137-5cfdabd647dc/AppIcon-0-0-1x_U007epad-0-11-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.12
-#!date = 2026-12-30 19:35
+#!version = 2026.12.30.14
+#!date = 2026-12-30 20:32
 
 [Host]
 1rtb.net = 127.0.0.1
@@ -42,8 +42,11 @@ minigame5-normal-lf.zijieapi.com = 127.0.0.1
 *.pangolin-sdk-toutiao1.com = 127.0.0.1
 *.pangolin-sdk-toutiao-b.com = 127.0.0.1
 pangolin.snssdk.com = 127.0.0.1
+miaozhen.com = 127.0.0.1
 *.miaozhen.com = 127.0.0.1
+ctrmi.cn = 127.0.0.1
 *.ctrmi.cn = 127.0.0.1
+ctrmi.com = 127.0.0.1
 *.ctrmi.com = 127.0.0.1
 wmzfylgdsz.com = 127.0.0.1
 *.wmzfylgdsz.com = 127.0.0.1
@@ -280,4 +283,4 @@ response if ${url} ~= /^https?:\/\/(?:lf-cdn-tos\.bytescm\.com|webcast\d*-open[a
 request if ${url} ~= /^https?:\/\/(?:(?:ad|(?:ads|minigame)\d*-normal[a-z0-9-]*)\.zijieapi\.com|pangolin\.snssdk\.com|[a-z0-9.-]*pangolin-sdk-toutiao[a-z0-9-]*\.com|[a-z0-9.-]*ctobsnssdk\.com|[a-z0-9.-]*miaozhen\.com|[a-z0-9.-]*ctrmi\.(?:cn|com))(?::\d+)?\//i then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/pangolin-adblock.js?v=20261230c") with tag="穿山甲与字节联盟0ms无广告回包", timeout=5
 
 [MITM]
-hostname = webcast*-open*.douyin.com, lf-cdn-tos.bytescm.com, app-alpha.bytedance.net, ad.zijieapi.com, ads*-normal*.zijieapi.com, minigame*-normal*.zijieapi.com, *.pangolin-sdk-toutiao.com, *.pangolin-sdk-toutiao1.com, *.pangolin-sdk-toutiao-b.com, pangolin.snssdk.com, *.ctobsnssdk.com, *.miaozhen.com, *.ctrmi.cn, *.ctrmi.com, 1rtb.net, *.1rtb.net, 1rtb.com, *.1rtb.com
+hostname = webcast*-open*.douyin.com, -webcast*-ws-open*.douyin.com, lf-cdn-tos.bytescm.com, app-alpha.bytedance.net, ad.zijieapi.com, ads*-normal*.zijieapi.com, minigame*-normal*.zijieapi.com, *.pangolin-sdk-toutiao.com, *.pangolin-sdk-toutiao1.com, *.pangolin-sdk-toutiao-b.com, pangolin.snssdk.com, ctobsnssdk.com, *.ctobsnssdk.com, miaozhen.com, *.miaozhen.com, ctrmi.cn, *.ctrmi.cn, ctrmi.com, *.ctrmi.com, 1rtb.net, *.1rtb.net, 1rtb.com, *.1rtb.com

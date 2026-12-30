@@ -122,6 +122,9 @@
   }
 
   let modified = false;
+  const PURE_AD_MTOP_RE =
+    /^mtop\.(?:fliggy\.crm\.screen\.(?:allresource|predict)|alibaba\.advertisementservice\.getadv|alimama\.etao\.config\.query|alimusic\.common\.mobileservice\.startinit|etao\.noah\.query|film\.mtopadvertiseapi\.queryadvertise|o2o\.ad\.gateway\.get|trip\.activity\.querytmsresources|taobao\.(?:volvo\.secondfloor\.getconfig|wireless\.home\.newface\.awesome\.get|idle\.home\.welcome|idlecommerce\.splash\.ads|idle\.user\.strategy\.list|idle\.item\.recommend\.list|idle\.local\.near\.by\.corner\.info|idle\.item\.buy\.feeds|idlemtopsearch\.search\.shade|idle\.playboy\.recommend|idle\.item\.resell\.recommendorhotcate|idlehome\.idle\.coin\.nextfresh|idle\.group\.myself\.banner|idle\.circle\.myself\.banner)|wdk\.(?:crm\.platform\.ma\.recommend|mimir\.recommend\.after\.purchase\.activity|sg\.(?:queryinnerpage|querysinglescene)|melon\.collocation|fc\.recommend\.feedscommondservice))$/i;
+  const UPLOAD_OK_MTOP_RE = /^mtop\.wdk\.crm\.platform\.bhv\.upload(?:ruletrigger|adtrigger|mtoplog)$/i;
   try {
     if (routeKey.includes("loadapprule")) {
       obj.data = {
@@ -132,6 +135,12 @@
         popRules: [],
         result: [],
       };
+      modified = true;
+    } else if (UPLOAD_OK_MTOP_RE.test(String(obj.api || ""))) {
+      obj.data = { result: true };
+      modified = true;
+    } else if (PURE_AD_MTOP_RE.test(String(obj.api || ""))) {
+      obj.data = {};
       modified = true;
     } else if (obj.data && typeof obj.data === "object") {
       if (stripOverlaysOnContainer(obj.data)) modified = true;
