@@ -40,6 +40,7 @@
   // 明确归属广告 / 商城带货 / 7 类悬浮胶囊锚点与底部激励栏的专有字段，直接整键剥离
   var DIRECT_STRIP_KEYS = [
     "ad", "ad_data", "ad_info", "raw_ad_data", "aweme_raw_ad", "raw_ad_data_v2",
+    "adCell", "adInfo", "adData", "rawAdData", "ecomCard", "goodsInfo", "goodsList",
     "comment_ad", "stick_ad", "top_ad", "bottom_ad", "banner", "banners",
     "ecom_card", "goods_info", "goods_list", "commodity",
     "product_info", "product_infos", "product_info_list", "products",
@@ -47,6 +48,7 @@
     "commerce_info", "commerce_data", "commerce_config_data", "commerce_sticker_info",
     "simple_promotions", "promotions", "promotion_info", "promotion_other_info",
     "download_bar_info", "ad_link_info",
+    "diversion", "activityInfo",
     "ugc_bubble", "incentive_bar", "incentive_info", "incentive_banner", "incentive_data",
     "post_incentive", "post_incentive_info", "send_post_award", "ugc_incentive", "ugc_incentive_bar",
     "video_incentive", "video_incentive_info", "publish_incentive", "publish_incentive_info",
@@ -117,29 +119,59 @@
     description: 1
   };
 
-  // 核心作者 / 视频流地址 / 分享与计数子树：整体跳过绝不误伤播放、关注、点赞、评论与分享（移除 music 保护以清除短视频悬浮「音乐链接」胶囊，视频原声直接混流在 play_addr/video_play_info 中）
+  // 核心作者 / 视频流地址 / 封面图 / 交互控制与计数子树（同时覆盖旧版 snake_case 与 v4 assembleCell.itemCell 驼峰结构）：
+  // 整体跳过绝不误伤小视频封面/播放流、关注、点赞、评论、不感兴趣与分享（移除 music 保护以清除短视频悬浮「音乐链接」胶囊，视频原声直接混流在 play_addr/videoInfo MP4 流中）
   var PROTECTED_LEAF_SUBTREES = {
     user_info: 1,
+    userInfo: 1,
     media_info: 1,
+    mediaInfo: 1,
     user: 1,
     author: 1,
     author_info: 1,
+    authorInfo: 1,
     share_info: 1,
+    shareInfo: 1,
     video_play_info: 1,
+    videoInfo: 1,
     play_addr: 1,
+    playAddr: 1,
+    playAddrList: 1,
     play_addr_h264: 1,
     play_addr_bytevc1: 1,
     play_addr_265: 1,
     download_addr: 1,
+    downloadAddr: 1,
     cover: 1,
     origin_cover: 1,
     dynamic_cover: 1,
+    imageList: 1,
+    smartImageList: 1,
+    videoOriginCover: 1,
+    articleBase: 1,
+    articleClassification: 1,
+    cellCtrl: 1,
+    containsElements: 1,
+    forwardSchema: 1,
+    richContentInfo: 1,
+    graphicCustom: 1,
+    videoCustom: 1,
+    threadCustom: 1,
+    itemCounter: 1,
+    userInteraction: 1,
+    actionCtrl: 1,
+    filter_words: 1,
+    filterWord: 1,
+    repostData: 1,
+    personalization: 1,
     statistics: 1,
     log_pb: 1,
+    logPB: 1,
     danmaku_control: 1
   };
 
-  // 业务外层容器对象名：只向内递归清理子挂件，绝不把容器本身整块删掉
+  // 业务外层容器对象名（含 v4 驼峰 itemCell / shortVideoCustom / videoAbility / mixedStreamData / tagInfo）：
+  // 只向内递归清理子挂件（如 shortVideoCustom.diversion「拍同款」或 videoAbility.music），绝不把容器本身（含 smartImageList 封面与 videoInfo 播放流）整块删掉！
   var WRAPPER_CONTAINER_KEYS = {
     data: 1,
     extra: 1,
@@ -162,8 +194,19 @@
     template_data: 1,
     ugc_data: 1,
     item_cell: 1,
+    itemCell: 1,
     assembleCell: 1,
     cell_info: 1,
+    shortVideoCustom: 1,
+    videoAbility: 1,
+    mixedStreamData: 1,
+    tagInfo: 1,
+    relatedInfo: 1,
+    search: 1,
+    commentCustom: 1,
+    optionalData: 1,
+    eventReport: 1,
+    locationInfo: 1,
     small_video: 1,
     ugc_video: 1,
     video: 1,
@@ -365,10 +408,18 @@
       return false;
     }
     if (
+      obj.assembleCell != null ||
+      obj.itemCell != null ||
+      obj.item_cell != null ||
       obj.video != null ||
+      obj.videoInfo != null ||
       obj.video_play_info != null ||
       obj.video_detail_info != null ||
       obj.play_addr != null ||
+      obj.playAddrList != null ||
+      obj.articleBase != null ||
+      obj.cellCtrl != null ||
+      obj.shortVideoCustom != null ||
       obj.small_video != null ||
       obj.ugc_video != null ||
       obj.aweme_info != null ||
@@ -380,6 +431,7 @@
       obj.album_id != null ||
       obj.room_id != null ||
       obj.rich_content != null ||
+      obj.richContentInfo != null ||
       obj.abstract != null ||
       obj.comment_list != null ||
       obj.reply_list != null ||
@@ -394,14 +446,17 @@
     ) {
       return true;
     }
-    // 保护推荐流「小视频 / 短剧」横向滑动列表中的轻量预览卡片（仅含 group_id/item_id/id + 封面图/播放量/时长/标题，不含完整 user_info/video_play_info）：
-    // 识别为结构化内容卡片后仅向内递归剥离其附带的剪映/同款/团购/定位子锚点，绝不将小视频卡片整张误删导致横滑栏只剩 1 个视频！
+    // 保护推荐流「小视频 / 短剧」横向滑动列表中的轻量预览卡片（兼容 snake_case 与 v4 camelCase）：
+    // 识别为结构化内容卡片后仅向内递归剥离其附带的剪映/同款/团购/定位子锚点，绝不将小视频卡片整张误删或清空 itemCell！
     var hasMediaOrCardMeta =
       obj.user_info != null ||
+      obj.userInfo != null ||
       obj.media_info != null ||
+      obj.mediaInfo != null ||
       obj.author != null ||
       obj.user != null ||
       obj.source != null ||
+      obj.itemCounter != null ||
       obj.digg_count != null ||
       obj.comment_count != null ||
       obj.play_count != null ||
@@ -411,10 +466,12 @@
       obj.video_duration != null ||
       obj.duration != null ||
       obj.behot_time != null ||
+      obj.behotTime != null ||
       obj.publish_time != null ||
       obj.create_time != null ||
       obj.cell_type != null ||
       obj.has_video != null ||
+      obj.containsElements != null ||
       obj.first_frame_image != null ||
       obj.animated_cover_image != null ||
       obj.cover_image != null ||
@@ -424,12 +481,14 @@
       obj.thumb_image_list != null ||
       obj.middle_image != null ||
       obj.image_list != null ||
+      obj.imageList != null ||
+      obj.smartImageList != null ||
       obj.article_url != null ||
       obj.display_url != null ||
       obj.share_url != null;
     if (
       hasMediaOrCardMeta &&
-      (obj.group_id != null || obj.item_id != null || obj.thread_id != null || obj.id != null || obj.title != null)
+      (obj.group_id != null || obj.groupID != null || obj.gidStr != null || obj.item_id != null || obj.thread_id != null || obj.id != null || obj.title != null)
     ) {
       return true;
     }
@@ -486,8 +545,8 @@
           }
         }
       }
-      // 非图文轮播视频（无 images / image_infos / image_post_info）剥离悬浮「音乐链接」载体字段（视频本身音频已内嵌在 play_addr / video_play_info MP4 流中）
-      if (!node.images && !node.image_infos && !node.image_post_info) {
+      // 非图文轮播视频（无 images / image_infos / image_post_info / graphicCustom）剥离悬浮「音乐链接」载体字段（视频本身音频已内嵌在 play_addr / videoInfo MP4 流中）
+      if (!node.images && !node.image_infos && !node.image_post_info && !node.graphicCustom) {
         var musicKeys = ["music", "music_info", "bgm_info", "added_sound_music_info", "original_music_info"];
         for (var mi = 0; mi < musicKeys.length; mi++) {
           var mk = musicKeys[mi];
@@ -656,6 +715,8 @@
       c.label === "商业推广" ||
       c.is_ad === true ||
       c.is_ad === 1 ||
+      c.isAD === true ||
+      c.isAD === 1 ||
       c.is_ads === true ||
       c.is_ads === 1 ||
       c.is_gd_ad === true ||
@@ -665,20 +726,38 @@
       c.has_mp4_ad === true ||
       Number(c.aweme_type) === 34 ||
       Boolean(c.ad_id) ||
+      Boolean(c.adID) ||
       Boolean(c.ad_label) ||
       hasNonEmptyAdPayload(c.ad) ||
+      hasNonEmptyAdPayload(c.adCell) ||
       hasNonEmptyAdPayload(c.raw_ad_data) ||
+      hasNonEmptyAdPayload(c.rawAdData) ||
       hasNonEmptyAdPayload(c.aweme_raw_ad) ||
       hasNonEmptyAdPayload(c.raw_ad_data_v2) ||
       hasNonEmptyAdPayload(c.ad_data) ||
+      hasNonEmptyAdPayload(c.adData) ||
       hasNonEmptyAdPayload(c.ad_info) ||
+      hasNonEmptyAdPayload(c.adInfo) ||
       hasNonEmptyAdPayload(c.ad_button) ||
       hasNonEmptyAdPayload(c.comment_ad) ||
       hasNonEmptyAdPayload(c.ecom_card) ||
+      hasNonEmptyAdPayload(c.ecomCard) ||
       hasNonEmptyAdPayload(c.goods_info) ||
+      hasNonEmptyAdPayload(c.goodsInfo) ||
       hasNonEmptyAdPayload(c.commodity)
     ) {
       return true;
+    }
+    var ic = (c.itemCell && typeof c.itemCell === "object")
+      ? c.itemCell
+      : (c.assembleCell && c.assembleCell.itemCell && typeof c.assembleCell.itemCell === "object" ? c.assembleCell.itemCell : null);
+    if (c.assembleCell && hasNonEmptyAdPayload(c.assembleCell.adCell)) return true;
+    if (ic) {
+      if (ic.articleClassification && (ic.articleClassification.isAD === true || ic.articleClassification.isAD === 1)) return true;
+      if (ic.tagInfo && typeof ic.tagInfo.tag === "string" && /^ad(?:_|$)/i.test(ic.tagInfo.tag)) return true;
+      if (hasNonEmptyAdPayload(ic.adInfo) || hasNonEmptyAdPayload(ic.adData) || hasNonEmptyAdPayload(ic.rawAdData) || hasNonEmptyAdPayload(ic.ecomCard) || hasNonEmptyAdPayload(ic.goodsInfo)) {
+        return true;
+      }
     }
     if (typeof c.tag === "string" && /^ad(?:_|$)/i.test(c.tag)) return true;
     if (
@@ -729,8 +808,9 @@
 
   function isMultiCardShelfObj(o) {
     if (!o || typeof o !== "object" || Array.isArray(o) || isAdContentObj(o)) return false;
+    if (Number(o.cell_type) === 48 && Array.isArray(o.data) && o.data.length >= 1) return true;
     var shelfKeys = [
-      "small_video_list", "ugc_video_list", "video_list", "video_cards",
+      "data", "small_video_list", "ugc_video_list", "video_list", "video_cards",
       "item_list", "aweme_list", "items", "sub_items", "sub_item_list",
       "cards", "card_list", "cell_list", "cell_items", "item_cells", "list"
     ];
@@ -745,6 +825,11 @@
     if (!item || typeof item !== "object") return false;
     if (isCommentApi) return isAdCommentItem(item);
     if (isAdContentObj(item)) return true;
+    if (item.assembleCell && typeof item.assembleCell === "object") {
+      if (isAdContentObj(item.assembleCell)) return true;
+      if (isAdJsonString(JSON.stringify(item.assembleCell), true)) return true;
+      return false;
+    }
     if (item.aweme_info && typeof item.aweme_info === "object" && isAdContentObj(item.aweme_info)) return true;
     if (item.cell_room && typeof item.cell_room === "object" && isAdContentObj(item.cell_room)) return true;
 
@@ -849,7 +934,28 @@
     }
 
     if (changed) {
-      $done({ body: stringifyJsonSafe(parsedRoot) });
+      var outStr = stringifyJsonSafe(parsedRoot);
+      var rawHdrs = $response && $response.headers;
+      if (rawHdrs && typeof rawHdrs === "object" && Array.isArray(obj.data)) {
+        var hasStreamLen = false;
+        var nextHdrs = {};
+        for (var hk in rawHdrs) {
+          if (!Object.prototype.hasOwnProperty.call(rawHdrs, hk)) continue;
+          var lk = hk.toLowerCase();
+          if (lk === "content-length") continue;
+          if (lk === "x-stream-response-datalen") {
+            nextHdrs[hk] = String(obj.data.length);
+            hasStreamLen = true;
+          } else {
+            nextHdrs[hk] = rawHdrs[hk];
+          }
+        }
+        if (hasStreamLen) {
+          $done({ headers: nextHdrs, body: outStr });
+          return;
+        }
+      }
+      $done({ body: outStr });
       return;
     }
   } catch (_) {}
