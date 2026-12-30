@@ -314,7 +314,21 @@ def main():
         assert conf_rules_list[0] == "DOMAIN-SUFFIX,local,DIRECT", "LAN/Loopback DIRECT block must sit at top (#1) of Tianshu-Yufeng-NoCA.conf [Rule]!"
         assert conf_rules_list[-1] == "FINAL,HK-Auto", "FINAL,HK-Auto must sit at bottom of Tianshu-Yufeng-NoCA.conf [Rule]!"
         seen_conf_cidrs = []
+        allowed_tw_tokens = (
+            "apple", "icloud", "guzzoni", "smoot", "itunes", "itun.es", "iwork", "aaplimg", "appsto",
+            "me.com", "mac.com", "beatsbydre", "shazam", "testflightapp", "cp4.cloudflare.com", "cp10.cloudflare.com",
+            "146.75.0.0/16", "199.232.0.0/16", "162.159.192.0/21", "172.64.64.0/20",
+            "17.0.0.0/8", "63.92.224.0/19", "65.199.22.0/23", "139.178.128.0/18",
+            "144.178.0.0/19", "144.178.36.0/22", "144.178.48.0/20",
+            "chatgpt", "openai", "oai", "sora.com", "identrust.com", "featureassets.org",
+            "prodregistryv2.org", "statsig", "arkoselabs.com", "livekit.cloud",
+        )
         for cr in conf_rules_list:
+            if cr.endswith(",tw-IEPL") or ",tw-IEPL," in cr:
+                cr_low = cr.lower()
+                assert any(tok in cr_low for tok in allowed_tw_tokens), (
+                    f"[Tianshu-Yufeng-NoCA.conf] Routing violation: tw-IEPL is strictly reserved for Apple & ChatGPT/OpenAI only! Move '{cr}' to HK-Auto!"
+                )
             cps = [p.strip() for p in cr.split(",")]
             if cps[0].upper() in ("IP-CIDR", "IP-CIDR6"):
                 net = ipaddress.ip_network(cps[1], strict=False)
