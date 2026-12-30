@@ -123,6 +123,7 @@ def verify_local_asset_url(url, owner):
     rel = url[len(SELF_RAW_PREFIX):].split("?", 1)[0]
     local_p = os.path.join(REPO_AD, rel)
     assert os.path.isfile(local_p), f"[{owner}] Referenced local asset does not exist on disk: {rel}"
+    assert os.path.getsize(local_p) >= 64, f"[{owner}] Referenced local asset is empty/truncated (<64B): {rel}"
 
 def main():
     assert not os.path.exists(os.path.join(REPO_AD, "Custom-Ads-Block.lpx")), "Legacy Custom-Ads-Block.lpx is retired; maintain only pure modular plugins!"
@@ -298,6 +299,7 @@ def main():
     )
     for js_path in js_files:
         rel_js = os.path.relpath(js_path, REPO_AD)
+        assert os.path.getsize(js_path) >= 64, f"Empty or truncated JS file forbidden: {rel_js}"
         jtxt = open(js_path).read()
         assert "48686860" not in jtxt, f"Hardcoded personal UID forbidden in {rel_js}"
         assert "http://10.0.0." not in jtxt and "http://192.168." not in jtxt, f"Private LAN IP hijack forbidden in {rel_js}"
