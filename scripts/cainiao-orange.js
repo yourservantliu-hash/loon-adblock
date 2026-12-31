@@ -844,7 +844,17 @@
       return;
     }
     writeMetaState(patched.nextMeta, patched.patchedIndexBody);
-    $done({ body: patched.patchedIndexBody });
+    const outHeaders = {};
+    const srcHeaders = respObj && respObj.headers && typeof respObj.headers === "object" ? respObj.headers : {};
+    for (const hk of Object.keys(srcHeaders)) {
+      const low = hk.toLowerCase();
+      if (low === "content-length" || low === "x-bin-length" || low === "etag" || low === "content-md5") continue;
+      outHeaders[hk] = srcHeaders[hk];
+    }
+    outHeaders["ETag"] = `"${patched.indexMd5.toUpperCase()}"`;
+    outHeaders["Content-MD5"] = hexToBase64(patched.indexMd5);
+    outHeaders["Cache-Control"] = "no-store";
+    $done({ headers: outHeaders, body: patched.patchedIndexBody });
   }
 
   try {

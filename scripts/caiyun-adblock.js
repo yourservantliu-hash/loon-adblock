@@ -6,7 +6,9 @@
 (() => {
   "use strict";
 
-  const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
+  const url = (typeof $request !== "undefined" && $request)
+    ? String($request.url || ($request.headers && ($request.headers[":path"] || $request.headers[":Path"])) || "")
+    : "";
   const EXPIRES_2099 = 4070880000;
 
   function replyLocalJson(payloadObj) {

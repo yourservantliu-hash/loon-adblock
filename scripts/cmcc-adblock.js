@@ -764,13 +764,13 @@
   function filterSearchHomeData(url, payload) {
     if (!enabled("SearchPageClean") || !payload || typeof payload !== "object") return false;
     var changed = false;
-    var isSearchIndex = /\/search\/homePage\/searchIndex(?:\?|$)/.test(url);
+    var isSearchIndex = /\/search\/homePage\/searchIndex\/?(?:\?|$)/.test(url);
     var fields = isSearchIndex
       ? ["searchDiscoveryData", "hotSearchData"]
       : ["guessLike1Data", "guessLike2Data"];
 
     fields.forEach(function (name) {
-      if (!Array.isArray(payload[name]) || payload[name].length > 0) {
+      if (Array.isArray(payload[name]) && payload[name].length > 0) {
         payload[name] = [];
         changed = true;
       }
@@ -1110,15 +1110,19 @@
     if (typeof body !== "object") return false;
     var changed = false;
     var adKeyRe = /adver|advert|splash|boot|welcome|guide|flash|openScreen|splashScreen|bootScreen|adScreen|screenAd|startPage|launchAd|popup|float|suspension|market|poster|banner|toast|drops|activity/i;
-    var flagKeyRe = /^(?:isShow|showFlag|adFlag|advertFlag|isAdvert|splashFlag|enableAd|openFlag|bootFlag)$/i;
-    var mediaKeyRe = /(?:imgUrl|imageUrl|picUrl|picPath|imgPath|imagePath|videoUrl|videoPath|gifUrl|lottieUrl|zipUrl|adUrl|advertUrl)/i;
-    var timeKeyRe = /^(?:showTime|waitTime|stayTime|displayTime|countDown|countdownTime|adTime|skipTime|welcomeTime|splashTime|bootTime|adDuration|splashDuration)$/i;
+    var explicitAdFlagKeyRe = /^(?:adFlag|advertFlag|isAdvert|splashFlag|enableAd|bootFlag)$/i;
+    var scopedFlagKeyRe = /^(?:isShow|showFlag|openFlag)$/i;
+    var explicitAdMediaKeyRe = /(?:adUrl|advertUrl|splashUrl|splashImg|bootImg|welcomeImg|adImg|advertImg)/i;
+    var scopedMediaKeyRe = /(?:imgUrl|imageUrl|picUrl|picPath|imgPath|imagePath|videoUrl|videoPath|gifUrl|lottieUrl|zipUrl)/i;
+    var explicitAdTimeKeyRe = /^(?:adTime|welcomeTime|splashTime|bootTime|adDuration|splashDuration)$/i;
+    var scopedTimeKeyRe = /^(?:showTime|waitTime|stayTime|displayTime|countDown|countdownTime|skipTime)$/i;
 
-    function cleanObj(obj, depth) {
+    function cleanObj(obj, depth, inAdScope) {
       if (!obj || typeof obj !== "object" || depth > 4) return;
       for (var k in obj) {
         if (!Object.prototype.hasOwnProperty.call(obj, k)) continue;
         var v = obj[k];
+        var nextAdScope = Boolean(inAdScope || adKeyRe.test(k));
         if (Array.isArray(v)) {
           if (adKeyRe.test(k)) {
             if (v.length > 0) {
@@ -1142,7 +1146,7 @@
               changed = true;
             }
             obj[k].forEach(function (sub) {
-              if (sub && typeof sub === "object") cleanObj(sub, depth + 1);
+              if (sub && typeof sub === "object") cleanObj(sub, depth + 1, nextAdScope);
             });
           }
         } else if (v && typeof v === "object") {
@@ -1150,22 +1154,22 @@
             delete obj[k];
             changed = true;
           } else {
-            cleanObj(v, depth + 1);
+            cleanObj(v, depth + 1, nextAdScope);
           }
-        } else if (flagKeyRe.test(k) && String(v) === "1") {
+        } else if ((explicitAdFlagKeyRe.test(k) || (inAdScope && scopedFlagKeyRe.test(k))) && String(v) === "1") {
           obj[k] = typeof v === "number" ? 0 : "0";
           changed = true;
-        } else if (timeKeyRe.test(k) && v !== 0 && v !== "0" && v !== "" && v !== null) {
+        } else if ((explicitAdTimeKeyRe.test(k) || (inAdScope && scopedTimeKeyRe.test(k))) && v !== 0 && v !== "0" && v !== "" && v !== null) {
           obj[k] = typeof v === "number" ? 0 : "0";
           changed = true;
-        } else if (mediaKeyRe.test(k) && typeof v === "string" && v !== "") {
+        } else if ((explicitAdMediaKeyRe.test(k) || (inAdScope && scopedMediaKeyRe.test(k))) && typeof v === "string" && v !== "") {
           obj[k] = "";
           changed = true;
         }
       }
     }
 
-    cleanObj(body, 0);
+    cleanObj(body, 0, false);
     return changed;
   }
 
@@ -1176,8 +1180,8 @@
       return;
     }
 
-    var url = String($request.url || "");
-    if (/\/search\/homePage\/(?:searchIndex|mobilePreferenceInfo)(?:\?|$)/.test(url)) {
+    var url = String($request.url || ($request.headers && ($request.headers[":path"] || $request.headers[":Path"])) || "");
+    if (/\/search\/homePage\/(?:searchIndex|mobilePreferenceInfo)\/?(?:\?|$)/.test(url)) {
       var searchEnvelope = JSON.parse(responseBody);
       if (!searchEnvelope || typeof searchEnvelope.data !== "string" || searchEnvelope.data === "") {
         $done({});

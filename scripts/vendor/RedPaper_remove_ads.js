@@ -14,8 +14,10 @@ const readStoreJSON = (key) => {
   }
 };
 
-const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
-if (!url || typeof $response === "undefined" || !$response || typeof $response.body !== "string" || !$response.body) {
+const url = (typeof $request !== "undefined" && $request)
+  ? String($request.url || ($request.headers && ($request.headers[":path"] || $request.headers[":Path"])) || "")
+  : "";
+if (typeof $response === "undefined" || !$response || typeof $response.body !== "string" || !$response.body) {
   return $done({});
 }
 let obj = JSON.parse($response.body);
@@ -86,11 +88,13 @@ if (url.includes("/v1/interaction/comment/video/download")) {
               };
               newDatas.push(myData);
             }
-            // 写入持久化存储
-            $persistentStore.write(JSON.stringify(newDatas), "redBookLivePhoto");
           }
         }
       }
+    }
+    if (newDatas.length > 0) {
+      // 循环外一次性写入持久化存储，避免嵌套循环高频磁盘 I/O
+      $persistentStore.write(JSON.stringify(newDatas), "redBookLivePhoto");
     }
   }
 } else if (url.includes("/v1/note/live_photo/save")) {
@@ -136,7 +140,7 @@ if (url.includes("/v1/interaction/comment/video/download")) {
       delete obj.data[i];
     }
   }
-} else if (url.includes("/v2/system_service/splash_config")) {
+} else if (url.includes("/v2/system_service/splash_config") || (!url && Array.isArray(obj?.data?.ads_groups))) {
   // 开屏广告
   if (obj?.data?.ads_groups?.length > 0) {
     for (let i of obj.data.ads_groups) {
@@ -234,9 +238,11 @@ if (url.includes("/v1/interaction/comment/video/download")) {
       } else {
         continue;
       }
-      obj.data = modDatas;
     }
-    $persistentStore.write(JSON.stringify(newDatas), "redBookVideoFeed"); // 普通视频 写入持久化存储
+    obj.data = modDatas;
+    if (newDatas.length > 0) {
+      $persistentStore.write(JSON.stringify(newDatas), "redBookVideoFeed"); // 普通视频 写入持久化存储
+    }
   }
   let videoFeedUnlock = readStoreJSON("redBookVideoFeedUnlock"); // 禁止保存的视频 读取持久化存储
   if (videoFeedUnlock?.gayhub === "rucu6") {
@@ -327,9 +333,12 @@ if (url.includes("/v1/interaction/comment/video/download")) {
   if (obj?.data?.title === "你可能感兴趣的人" && obj?.data?.rec_users?.length > 0) {
     obj.data = {};
   }
-} else if (url.includes("/v6/homefeed")) {
+} else if (
+  url.includes("/v6/homefeed") ||
+  (!url && Array.isArray(obj?.data) && obj.data.some((i) => i && typeof i === "object" && ("ads_info" in i || "has_related_goods" in i || "note_attributes" in i)))
+) {
   if (obj?.data?.length > 0) {
-    // 信息流广告
+    // 信息流广告（修复上游 hasOwnProperty("note_attributes") 误删空数组正常笔记且使 includes("goods") 永不可达的 Bug）
     let newItems = [];
     for (let item of obj.data) {
       if (item?.model_type === "live_v2") {
@@ -341,11 +350,11 @@ if (url.includes("/v1/interaction/comment/video/download")) {
       } else if (item.hasOwnProperty("card_icon")) {
         // 信息流-带货
         continue;
-      } else if (item.hasOwnProperty("note_attributes")) {
-        // 信息流-带货
-        continue;
-      } else if (item?.note_attributes?.includes("goods")) {
-        // 信息流-商品
+      } else if (
+        Array.isArray(item?.note_attributes) &&
+        item.note_attributes.some((attr) => /goods|ad|brand|cooperate|shop|live|mall/i.test(String(attr)))
+      ) {
+        // 信息流-带货/商业合作属性
         continue;
       } else if (item?.has_related_goods === true) {
         // 信息流-商品

@@ -5,8 +5,13 @@ try {
 */
 // 2026-12-30 自托管加固版：消除空包/未命中分支双次 $done() 与空 URL 全包无效重序列化
 
-const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
-if (!url || typeof $response === "undefined" || !$response || typeof $response.body !== "string" || !$response.body) {
+const url = (typeof $request !== "undefined" && $request)
+  ? String($request.url || ($request.headers && ($request.headers[":path"] || $request.headers[":Path"])) || "")
+  : "";
+if (typeof $response === "undefined" || !$response || typeof $response.body !== "string" || !$response.body) {
+  return $done({});
+}
+if (!url && !$response.body.includes('"cached_ad"') && !$response.body.includes('"ads"')) {
   return $done({});
 }
 let body = $response.body;
@@ -42,8 +47,9 @@ const itemMenusConfig = {
 };
 
 if (url.includes("/interface/sdk/sdkad.php")) {
-  // 开屏广告（兼容结尾带 OK 的伪 JSON 载荷）
-  const cleanJson = body.endsWith("OK") ? body.substring(0, body.length - 2) : body;
+  // 开屏广告（仅在原响应结尾带 OK 时回补 OK，防止纯 JSON 变体被污染）
+  const hasOk = body.endsWith("OK");
+  const cleanJson = hasOk ? body.substring(0, body.length - 2) : body;
   let obj = JSON.parse(cleanJson);
   if (obj?.needlocation) {
     obj.needlocation = false;
@@ -72,7 +78,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       item.endtime = "2040-01-01 23:59:59";
     }
   }
-  return $done({ body: JSON.stringify(obj) + "OK" });
+  return $done({ body: JSON.stringify(obj) + (hasOk ? "OK" : "") });
 } else {
   let obj = JSON.parse(body);
   if (!obj || typeof obj !== "object") {
@@ -374,7 +380,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
           )
       );
     } else if (obj?.card_group?.length > 0) {
-      obj.card_group = obj.card_group.filter((i) => i?.desc?.includes("你可能感兴趣的超话"));
+      obj.card_group = obj.card_group.filter((i) => !i?.desc?.includes("你可能感兴趣的超话"));
     }
   } else if (url.includes("/2/profile/container_timeline")) {
     if (obj?.loadedInfo?.follow_guide_info) {
@@ -1016,7 +1022,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       // 1007 可能感兴趣的话题
       obj.items = obj.items.filter((i) => i?.data?.card_type !== 1007);
     }
-  } else if (url.includes("/2/statuses/container_detail?")) {
+  } else if (/\/2\/statuses\/container_detail\/?(?:\?|$)/i.test(url)) {
     // 新版 微博详情页
     if (obj?.pageHeader?.data?.items?.length > 0) {
       let newItems = [];
@@ -1158,7 +1164,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
       }
       obj.statuses = newStatuses;
     }
-  } else if (url.includes("/2/statuses/container_timeline?") || url.includes("/2/statuses/container_timeline_unread")) {
+  } else if (/\/2\/statuses\/container_timeline\/?(?:\?|$)/i.test(url) || url.includes("/2/statuses/container_timeline_unread")) {
     if (obj?.loadedInfo?.headers) {
       delete obj.loadedInfo.headers; // 首页关注tab信息流
     }
@@ -1409,9 +1415,10 @@ if (url.includes("/interface/sdk/sdkad.php")) {
     }
   } else if (url.includes("/2/statuses/show")) {
     removeFeedAd(obj); // 信息流推广
-    // 循环引用中的商品橱窗
-    if (obj?.text) {
-      removeFeedAd(obj.text); // 信息流推广
+    // 转发的原帖（修复上游误将字符串 obj.text 传给 removeFeedAd 的 Bug）
+    if (obj?.retweeted_status && typeof obj.retweeted_status === "object") {
+      removeFeedAd(obj.retweeted_status);
+      removeVoteInfo(obj.retweeted_status);
     }
     if (obj?.reward_info) {
       delete obj.reward_info; // 赞赏信息
@@ -1471,25 +1478,27 @@ if (url.includes("/interface/sdk/sdkad.php")) {
         }
       }
     }
-  } else if (url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload")) {
-    // 开屏广告
+  } else if (url.includes("/v1/ad/preload") || url.includes("/v2/ad/preload") || (!url && Array.isArray(obj?.ads))) {
+    // 开屏广告（修复上游误读数组属性 obj.ads.creatives 的 Bug，逐项置期 item.creatives）
     if (obj?.ads?.length > 0) {
       for (let item of obj.ads) {
         item.start_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
         item.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
         item.daily_display_cnt = 50; // total_display_cnt: 50
         item.display_duration = 0;
-      }
-      if (obj?.ads?.creatives?.length > 0) {
-        for (let item of obj.ads.creatives) {
-          item.start_time = 3818332800; // Unix 时间戳 2090-12-31 00:00:00
-          item.end_time = 3818419199; // Unix 时间戳 2090-12-31 23:59:59
-          item.daily_display_cnt = 50; // total_display_cnt: 50
-          item.display_duration = 0;
+        if (Array.isArray(item?.creatives)) {
+          for (let cr of item.creatives) {
+            if (cr && typeof cr === "object") {
+              cr.start_time = 3818332800;
+              cr.end_time = 3818419199;
+              cr.daily_display_cnt = 50;
+              cr.display_duration = 0;
+            }
+          }
         }
       }
     }
-  } else if (url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad")) {
+  } else if (url.includes("/wbapplua/wbpullad.lua") || url.includes("/preload/get_ad") || (!url && Array.isArray(obj?.cached_ad?.ads))) {
     // 开屏广告
     if (obj?.cached_ad?.ads?.length > 0) {
       for (let item of obj.cached_ad.ads) {

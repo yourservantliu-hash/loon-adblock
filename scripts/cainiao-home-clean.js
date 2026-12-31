@@ -539,7 +539,7 @@
           touched = true;
         } else if (/^(?:result|data|pitMap|slotMap|adsMap|adMap|dataMap|sceneMap|model|items)$/i.test(key)) {
           if (cleanSlotMap(val)) touched = true;
-        } else {
+        } else if (isAdMaterial(val)) {
           delete targetMap[key];
           touched = true;
         }
@@ -557,7 +557,7 @@
           delete targetMap[key];
         }
         touched = true;
-      } else if (!/^(?:traceId|serverTime|version|abTest|ext)$/i.test(key)) {
+      } else if (/^\d+$/.test(slot) && (BLACKLIST_PITS.has(slot) || TDWX_BLACKLIST_PITS.has(slot))) {
         delete targetMap[key];
         touched = true;
       }

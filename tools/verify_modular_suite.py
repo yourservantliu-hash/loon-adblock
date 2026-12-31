@@ -675,7 +675,16 @@ def main():
     assert len(all_rw) == len(set(all_rw)), f"Duplicate [Rewrite] across plugins: {[r for r in set(all_rw) if all_rw.count(r)>1]}"
     assert len(all_sc) == len(set(all_sc)), f"Duplicate [Script] across plugins: {[s for s in set(all_sc) if all_sc.count(s)>1]}"
 
-    # Validate all self-hosted JQ files against 5 adversarial JSON inputs
+    # Validate README.md has no retired 404 plugin links or leaked private identifiers
+    readme_p = os.path.join(REPO_AD, "README.md")
+    assert os.path.exists(readme_p), "Missing README.md in loon-adblock"
+    readme_txt = open(readme_p).read()
+    assert "Custom-Ads-Block.lpx" not in readme_txt, "Retired 404 Custom-Ads-Block.lpx link forbidden in README.md!"
+    assert "6f72719fb1ad6320ec68b871c04b1d16" not in readme_txt and "48686860" not in readme_txt, (
+        "Private Gist ID or personal UID forbidden in public README.md!"
+    )
+
+    # Validate all self-hosted JQ files against adversarial & business error JSON inputs
     jq_files = sorted(glob.glob(os.path.join(REPO_AD, "jq", "*.jq")))
     for jq_p in jq_files:
         jq_b = os.path.basename(jq_p)
@@ -684,6 +693,18 @@ def main():
         if os.path.exists("/usr/bin/jq"):
             proc = subprocess.run(["/usr/bin/jq", "-c", "-f", jq_p], input='{}\n{"data":null}\n{"data":[]}\n[]\n"str"\n', text=True, capture_output=True)
             assert proc.returncode == 0, f"JQ file runtime error in jq/{jq_b}: {proc.stderr}"
+            if jq_b in ("bilibili-tab.jq", "bilibili-mine.jq"):
+                err_in = '{"code":-304,"message":"not modified"}\n{"code":-101,"message":"not login"}\n'
+                p2 = subprocess.run(["/usr/bin/jq", "-c", "-f", jq_p], input=err_in, text=True, capture_output=True)
+                assert p2.returncode == 0 and p2.stdout == err_in, (
+                    f"jq/{jq_b} corrupted non-data error payload (e.g. code -304/-101): got {p2.stdout!r}"
+                )
+            if jq_b == "amap-updatable.jq":
+                amap_in = '{"data":{"his_input_tip":{"status":1,"value":"plain"},"detail_config":{"status":1,"value":"plain"},"taxi":{"status":1,"value":"plain"}}}'
+                p3 = subprocess.run(["/usr/bin/jq", "-c", "-f", jq_p], input=amap_in + "\n", text=True, capture_output=True)
+                assert p3.returncode == 0 and p3.stdout.strip() == amap_in, (
+                    f"jq/{jq_b} deleted or corrupted non-JSON string .value property: got {p3.stdout!r}"
+                )
 
     # Validate all custom + vendored JS files with node --check & privacy/private-IP guards
     js_files = sorted(
