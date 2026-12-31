@@ -531,6 +531,8 @@
         headers[name] = originalHeaders[name];
       }
     }
+    deleteHeader(headers, "content-encoding");
+    deleteHeader(headers, "transfer-encoding");
     setHeader(headers, "r-token", md5(String(nonce) + "+" + body));
     setHeader(headers, "content-length", String(utf8Encode(body).length));
     return { body: body, headers: headers };
@@ -1056,14 +1058,25 @@
     if (!body) return false;
     var changed = false;
 
-    if (Object.prototype.hasOwnProperty.call(body, "topPullSecond")) {
-      delete body.topPullSecond;
-      changed = true;
-    }
-
-    if (Object.prototype.hasOwnProperty.call(body, "notSufficientFundsAdver")) {
-      delete body.notSufficientFundsAdver;
-      changed = true;
+    var extraAdverKeys = [
+      "topPullSecond",
+      "notSufficientFundsAdver",
+      "suspensionAdver",
+      "startAdver",
+      "splashAdver",
+      "welcomeAdver",
+      "bootAdver",
+      "openScreenAdver",
+      "flashScreen",
+      "dropsAdver",
+      "floatAdver"
+    ];
+    for (var eaIdx = 0; eaIdx < extraAdverKeys.length; eaIdx += 1) {
+      var eaKey = extraAdverKeys[eaIdx];
+      if (Object.prototype.hasOwnProperty.call(body, eaKey)) {
+        delete body[eaKey];
+        changed = true;
+      }
     }
 
     if (Array.isArray(body.popUpList)) {
@@ -1072,11 +1085,6 @@
         return String(item && item.isAdvert) !== "1";
       });
       if (body.popUpList.length !== popupCount) changed = true;
-    }
-
-    if (Object.prototype.hasOwnProperty.call(body, "suspensionAdver")) {
-      delete body.suspensionAdver;
-      changed = true;
     }
 
     var provinceConfig = body.provinceCodeChanage;
@@ -1098,78 +1106,143 @@
   }
 
   function filterStartInit(payload) {
-    var body = payload && (payload.rspBody !== undefined ? payload.rspBody : payload.body !== undefined ? payload.body : payload.data);
+    var hasRspBody = payload && Object.prototype.hasOwnProperty.call(payload, "rspBody");
+    var hasBody = !hasRspBody && payload && Object.prototype.hasOwnProperty.call(payload, "body");
+    var hasData = !hasRspBody && !hasBody && payload && Object.prototype.hasOwnProperty.call(payload, "data");
+    var body = hasRspBody ? payload.rspBody : hasBody ? payload.body : hasData ? payload.data : payload;
     if (!body) return false;
     if (Array.isArray(body)) {
       if (body.length === 0) return false;
-      if (payload.rspBody !== undefined) payload.rspBody = [];
-      else if (payload.body !== undefined) payload.body = [];
-      else payload.data = [];
+      if (hasRspBody) payload.rspBody = [];
+      else if (hasBody) payload.body = [];
+      else if (hasData) payload.data = [];
       return true;
     }
     if (typeof body !== "object") return false;
-    var changed = false;
-    var adKeyRe = /adver|advert|splash|boot|welcome|guide|flash|openScreen|splashScreen|bootScreen|adScreen|screenAd|startPage|launchAd|popup|float|suspension|market|poster|banner|toast|drops|activity/i;
-    var explicitAdFlagKeyRe = /^(?:adFlag|advertFlag|isAdvert|splashFlag|enableAd|bootFlag)$/i;
-    var scopedFlagKeyRe = /^(?:isShow|showFlag|openFlag)$/i;
-    var explicitAdMediaKeyRe = /(?:adUrl|advertUrl|splashUrl|splashImg|bootImg|welcomeImg|adImg|advertImg)/i;
-    var scopedMediaKeyRe = /(?:imgUrl|imageUrl|picUrl|picPath|imgPath|imagePath|videoUrl|videoPath|gifUrl|lottieUrl|zipUrl)/i;
-    var explicitAdTimeKeyRe = /^(?:adTime|welcomeTime|splashTime|bootTime|adDuration|splashDuration)$/i;
-    var scopedTimeKeyRe = /^(?:showTime|waitTime|stayTime|displayTime|countDown|countdownTime|skipTime)$/i;
 
-    function cleanObj(obj, depth, inAdScope) {
-      if (!obj || typeof obj !== "object" || depth > 4) return;
+    var changed = false;
+    var outerEnvelopeProtected = !hasRspBody && !hasBody && !hasData;
+    var outerSafeKeyRe = /^(?:retCode|retDesc|rspCode|rspDesc|code|msg|message|sOperTime|operTime|sysTime)$/i;
+    var endTimeKeyRe = /(?:end|expire|invalid|stop|finish|close|off)(?:Time|Date|Ts|At|_time|_date)?$/i;
+    var startTimeKeyRe = /(?:start|begin|effect|publish|online)(?:Time|Date|Ts|At|_time|_date)?$/i;
+    var preserveScalarKeyRe = /^(?:retCode|rspCode|version|appVersion|protocolVersion)$/i;
+    var urlOrAssetValRe = /(?:^https?:|^\/\/|^[a-z][a-z0-9+.-]*:\/\/|\/|\.(?:png|jpe?g|webp|gif|bmp|svg|avif|mp4|mov|m4v|webm|zip|lottie|svga|pag|json)(?:[?#]|$)|10086|cmcc|leadeon|[^\x00-\x7f])/i;
+    var mediaOrTextKeyRe = /(?:pic|img|image|video|media|file|icon|logo|bg|url|link|href|path|jump|target|scheme|ad|adv|splash|boot|welcome|guide|flash|poster|banner|title|name|text|desc|subject|word|slogan|tip|btn|button|label|tag|mark|content)/i;
+
+    function formatExpiredTime(val) {
+      if (/^\d{4}-\d{2}-\d{2}/.test(val)) return val.length > 10 ? "2020-01-01 00:00:00" : "2020-01-01";
+      if (/^\d{4}\/\d{2}\/\d{2}/.test(val)) return val.length > 10 ? "2020/01/01 00:00:00" : "2020/01/01";
+      if (/^\d{14}$/.test(val)) return "20200101000000";
+      if (/^\d{8}$/.test(val)) return "20200101";
+      if (/^\d{13}$/.test(val)) return "1577808000000";
+      if (/^\d{10}$/.test(val)) return "1577808000";
+      return "0";
+    }
+
+    function formatFutureTime(val) {
+      if (/^\d{4}-\d{2}-\d{2}/.test(val)) return val.length > 10 ? "2099-12-31 23:59:59" : "2099-12-31";
+      if (/^\d{4}\/\d{2}\/\d{2}/.test(val)) return val.length > 10 ? "2099/12/31 23:59:59" : "2099/12/31";
+      if (/^\d{14}$/.test(val)) return "20991231235959";
+      if (/^\d{8}$/.test(val)) return "20991231";
+      if (/^\d{13}$/.test(val)) return "4102415999000";
+      if (/^\d{10}$/.test(val)) return "4102415999";
+      return val;
+    }
+
+    // init/startInit 为纯启动开屏/引导页配置接口：保留全部键名骨架以触发客户端本地缓存覆写，无死角清空所有数组、素材链接、文案与开关时长
+    function wipeNode(obj, depth) {
+      if (!obj || typeof obj !== "object" || depth > 12) return;
       for (var k in obj) {
         if (!Object.prototype.hasOwnProperty.call(obj, k)) continue;
+        if (depth === 0 && outerEnvelopeProtected && outerSafeKeyRe.test(k)) continue;
         var v = obj[k];
-        var nextAdScope = Boolean(inAdScope || adKeyRe.test(k));
         if (Array.isArray(v)) {
-          if (adKeyRe.test(k)) {
-            if (v.length > 0) {
-              obj[k] = [];
-              changed = true;
-            }
-          } else if (v.length > 0) {
-            var filtered = v.filter(function (item) {
-              if (!item || typeof item !== "object") return true;
-              if (String(item.isAdvert) === "1") return false;
-              if (
-                (item.adverId !== undefined || item.markId !== undefined || item.advType !== undefined) &&
-                (item.imageUrl !== undefined || item.imgUrl !== undefined || item.picUrl !== undefined || item.videoUrl !== undefined || item.jumpUrl !== undefined)
-              ) {
-                return false;
-              }
-              return true;
-            });
-            if (filtered.length !== v.length) {
-              obj[k] = filtered;
-              changed = true;
-            }
-            obj[k].forEach(function (sub) {
-              if (sub && typeof sub === "object") cleanObj(sub, depth + 1, nextAdScope);
-            });
+          if (v.length > 0) {
+            obj[k] = [];
+            changed = true;
           }
         } else if (v && typeof v === "object") {
-          if (/^(?:suspensionAdver|bootAdver|startAdver|splashAdver|welcomeAdver|popupAdver|floatAdver|flashScreen|openScreen)$/i.test(k)) {
-            delete obj[k];
-            changed = true;
-          } else {
-            cleanObj(v, depth + 1, nextAdScope);
+          wipeNode(v, depth + 1);
+        } else if (typeof v === "string") {
+          if (v === "") continue;
+          var trimmed = v.trim();
+          if (
+            (trimmed.charAt(0) === "[" && trimmed.charAt(trimmed.length - 1) === "]") ||
+            (trimmed.charAt(0) === "{" && trimmed.charAt(trimmed.length - 1) === "}")
+          ) {
+            try {
+              var parsed = JSON.parse(trimmed);
+              if (Array.isArray(parsed)) {
+                if (parsed.length > 0) {
+                  obj[k] = "[]";
+                  changed = true;
+                }
+                continue;
+              } else if (parsed && typeof parsed === "object") {
+                var beforeFlag = changed;
+                changed = false;
+                wipeNode(parsed, depth + 1);
+                if (changed) {
+                  obj[k] = JSON.stringify(parsed);
+                } else {
+                  changed = beforeFlag;
+                }
+                continue;
+              }
+            } catch (e) {}
           }
-        } else if ((explicitAdFlagKeyRe.test(k) || (inAdScope && scopedFlagKeyRe.test(k))) && String(v) === "1") {
-          obj[k] = typeof v === "number" ? 0 : "0";
-          changed = true;
-        } else if ((explicitAdTimeKeyRe.test(k) || (inAdScope && scopedTimeKeyRe.test(k))) && v !== 0 && v !== "0" && v !== "" && v !== null) {
-          obj[k] = typeof v === "number" ? 0 : "0";
-          changed = true;
-        } else if ((explicitAdMediaKeyRe.test(k) || (inAdScope && scopedMediaKeyRe.test(k))) && typeof v === "string" && v !== "") {
-          obj[k] = "";
-          changed = true;
+          if (endTimeKeyRe.test(k)) {
+            var exp = formatExpiredTime(v);
+            if (exp !== v) {
+              obj[k] = exp;
+              changed = true;
+            }
+          } else if (startTimeKeyRe.test(k)) {
+            var fut = formatFutureTime(v);
+            if (fut !== v) {
+              obj[k] = fut;
+              changed = true;
+            }
+          } else if (v === "true" || v === "TRUE") {
+            obj[k] = "false";
+            changed = true;
+          } else if (v === "Y" || v === "yes" || v === "YES") {
+            obj[k] = "N";
+            changed = true;
+          } else if (/^[1-9]\d*$/.test(v) && !preserveScalarKeyRe.test(k)) {
+            obj[k] = "0";
+            changed = true;
+          } else if (!preserveScalarKeyRe.test(k) && (urlOrAssetValRe.test(v) || mediaOrTextKeyRe.test(k))) {
+            obj[k] = "";
+            changed = true;
+          }
+        } else if (typeof v === "boolean") {
+          if (v === true) {
+            obj[k] = false;
+            changed = true;
+          }
+        } else if (typeof v === "number") {
+          if (endTimeKeyRe.test(k)) {
+            var expNum = v >= 1e11 ? 1577808000000 : v >= 1e9 ? 1577808000 : 0;
+            if (v !== expNum) {
+              obj[k] = expNum;
+              changed = true;
+            }
+          } else if (startTimeKeyRe.test(k) && v > 0) {
+            var futNum = v >= 1e11 ? 4102415999000 : 4102415999;
+            if (v !== futNum) {
+              obj[k] = futNum;
+              changed = true;
+            }
+          } else if (v > 0 && !preserveScalarKeyRe.test(k)) {
+            obj[k] = 0;
+            changed = true;
+          }
         }
       }
     }
 
-    cleanObj(body, 0, false);
+    wipeNode(body, 0);
     return changed;
   }
 
@@ -1211,6 +1284,8 @@
         }
       }
       var searchOutBody = JSON.stringify(searchEnvelope);
+      deleteHeader(searchHeaders, "content-encoding");
+      deleteHeader(searchHeaders, "transfer-encoding");
       setHeader(searchHeaders, "content-length", String(utf8Encode(searchOutBody).length));
       $done({ body: searchOutBody, headers: searchHeaders });
       return;
@@ -1257,6 +1332,8 @@
         }
       }
       var rechargeOutBody = JSON.stringify(rechargeEnvelope);
+      deleteHeader(rechargeHeaders, "content-encoding");
+      deleteHeader(rechargeHeaders, "transfer-encoding");
       setHeader(rechargeHeaders, "content-length", String(utf8Encode(rechargeOutBody).length));
       $done({ body: rechargeOutBody, headers: rechargeHeaders });
       return;
@@ -1264,7 +1341,7 @@
 
     if (
       String(getHeader($response.headers, "x-pen")) === "1" &&
-      (/\/(?:DH\/(?:message_query\/message\/query\/list|myCardVoucher\/getBannerList)|DA\/(?:commonBoard\/getCommonBoard|baseServiceFunction\/getAdverList))(?:\?|$)/.test(url) || !url)
+      (/\/(?:DH\/(?:message_query\/message\/query\/list|myCardVoucher\/getBannerList)|DA\/(?:commonBoard\/getCommonBoard|baseServiceFunction\/getAdverList))\/?(?:\?|$)/.test(url) || !url)
     ) {
       var messageEnvelope = JSON.parse(responseBody);
       if (!messageEnvelope || typeof messageEnvelope.body !== "string") {
@@ -1279,13 +1356,13 @@
       );
       var mRsp = messagePayload && messagePayload.rspBody;
       var h5Changed = false;
-      if (/\/DH\/myCardVoucher\/getBannerList(?:\?|$)/.test(url) || (!url && mRsp && Array.isArray(mRsp.adverList))) {
+      if (/\/DH\/myCardVoucher\/getBannerList\/?(?:\?|$)/.test(url) || (!url && mRsp && Array.isArray(mRsp.adverList))) {
         h5Changed = filterCouponRecommendations(messagePayload);
-      } else if (/\/DA\/commonBoard\/getCommonBoard(?:\?|$)/.test(url) || (!url && mRsp && Array.isArray(mRsp.commonBoardDbList))) {
+      } else if (/\/DA\/commonBoard\/getCommonBoard\/?(?:\?|$)/.test(url) || (!url && mRsp && Array.isArray(mRsp.commonBoardDbList))) {
         h5Changed = filterRechargeCommonBoard(messagePayload);
-      } else if (/\/DA\/baseServiceFunction\/getAdverList(?:\?|$)/.test(url) || (!url && mRsp && Array.isArray(mRsp.areaList))) {
+      } else if (/\/DA\/baseServiceFunction\/getAdverList\/?(?:\?|$)/.test(url) || (!url && mRsp && Array.isArray(mRsp.areaList))) {
         h5Changed = filterServicePages(messagePayload);
-      } else if (/\/DH\/message_query\/message\/query\/list(?:\?|$)/.test(url) || (!url && mRsp && typeof mRsp === "object")) {
+      } else if (/\/DH\/message_query\/message\/query\/list\/?(?:\?|$)/.test(url) || (!url && mRsp && typeof mRsp === "object")) {
         h5Changed = filterMessageRecommendations(messagePayload);
       }
       if (!h5Changed) {
@@ -1303,11 +1380,11 @@
       return;
     }
 
-    if (/\/DN\/init\/startInit(?:\?|$)/.test(url) && String(getHeader($response.headers, "x-pen")) !== "14") {
+    if (/\/DN\/init\/startInit\/?(?:\?|$)/.test(url) && String(getHeader($response.headers, "x-pen")) !== "14") {
       var initObj = JSON.parse(responseBody);
       if (String(getHeader($response.headers, "x-pen")) === "1" && initObj && typeof initObj.body === "string") {
         var decInit = decryptJson(initObj.body, H5_AES_KEY, H5_AES_IV);
-        if (!filterStartInit({ rspBody: decInit })) { $done({}); return; }
+        if (!filterStartInit(decInit)) { $done({}); return; }
         initObj.body = encryptJson(decInit, H5_AES_KEY, H5_AES_IV);
         $done(signedResult(JSON.stringify(initObj)));
         return;
@@ -1321,6 +1398,8 @@
         }
       }
       var initOutBody = JSON.stringify(initObj);
+      deleteHeader(initHeaders, "content-encoding");
+      deleteHeader(initHeaders, "transfer-encoding");
       setHeader(initHeaders, "content-length", String(utf8Encode(initOutBody).length));
       $done({ body: initOutBody, headers: initHeaders });
       return;
@@ -1331,7 +1410,12 @@
     }
 
     var declaredLength = parseInt(getHeader($response.headers, "content-length"), 10);
-    if (declaredLength > 0 && declaredLength < responseBody.length) {
+    if (
+      !getHeader($response.headers, "content-encoding") &&
+      declaredLength > 0 &&
+      (declaredLength & 3) === 0 &&
+      declaredLength < responseBody.length
+    ) {
       responseBody = responseBody.slice(0, declaredLength);
     }
 
@@ -1339,21 +1423,21 @@
     var changed = false;
     var rspBody = payload && payload.rspBody;
 
-    if (/\/DN\/init\/startInit(?:\?|$)/.test(url)) {
+    if (/\/DN\/init\/startInit\/?(?:\?|$)/.test(url)) {
       changed = filterStartInit(payload);
-    } else if (/\/DN\/homePage\/getTopAreaList(?:\?|$)/.test(url)) {
+    } else if (/\/DN\/homePage\/getTopAreaList\/?(?:\?|$)/.test(url)) {
       changed = filterHomePage(payload);
-    } else if (/\/DN\/myPageNew\/getMyPageNew(?:\?|$)/.test(url)) {
+    } else if (/\/DN\/myPageNew\/getMyPageNew\/?(?:\?|$)/.test(url)) {
       changed = filterMyPage(payload);
-    } else if (/\/DN\/multipleInterfaces\/aggregationData(?:\?|$)/.test(url)) {
+    } else if (/\/DN\/multipleInterfaces\/aggregationData\/?(?:\?|$)/.test(url)) {
       changed = filterAggregationData(payload);
-    } else if (/\/DN\/(?:init\/getNavigation|bottomNavigationService\/getNavigationInfo)(?:\?|$)/.test(url)) {
+    } else if (/\/DN\/(?:init\/getNavigation|bottomNavigationService\/getNavigationInfo)\/?(?:\?|$)/.test(url)) {
       changed = filterNavigation(payload);
-    } else if (/\/DN\/call\/cson\/nativeCallAct\/queryPrompt(?:\?|$)/.test(url)) {
+    } else if (/\/DN\/call\/cson\/nativeCallAct\/queryPrompt\/?(?:\?|$)/.test(url)) {
       changed = filterCommunicationPrompt(payload);
-    } else if (/\/DN\/searchWord\/getSearchWordInfo(?:\?|$)/.test(url)) {
+    } else if (/\/DN\/searchWord\/getSearchWordInfo\/?(?:\?|$)/.test(url)) {
       changed = filterSearchWords(payload);
-    } else if (/\/DA\/baseServiceFunction\/getAdverList(?:\?|$)/.test(url)) {
+    } else if (/\/DA\/baseServiceFunction\/getAdverList\/?(?:\?|$)/.test(url)) {
       changed = filterServicePages(payload);
     } else if (!url && rspBody && typeof rspBody === "object") {
       // >2KB 长 URL 置空兜底：基于解密后的 rspBody 特征精准路由
@@ -1366,12 +1450,15 @@
       } else if (Array.isArray(rspBody.areaList)) {
         var hasMyArea = rspBody.areaList.some(function (a) { return /^2023072/.test(String(a && a.areaId)); });
         var hasSvcArea = rspBody.pageCode !== undefined || rspBody.waterfall !== undefined || rspBody.areaList.some(function (a) { return /^(?:202305|202306|20260320)/.test(String(a && a.areaId)); });
+        var hasHomeArea = rspBody.lastPageNo !== undefined || rspBody.lastPage !== undefined || rspBody.areaList.some(function (a) { return /^202[456]\d{7}$/.test(String(a && a.areaId)); });
         if (hasMyArea) {
           changed = filterMyPage(payload);
         } else if (hasSvcArea) {
           changed = filterServicePages(payload);
-        } else {
+        } else if (hasHomeArea) {
           changed = filterHomePage(payload);
+        } else {
+          changed = filterStartInit(payload);
         }
       } else {
         changed = filterStartInit(payload);
