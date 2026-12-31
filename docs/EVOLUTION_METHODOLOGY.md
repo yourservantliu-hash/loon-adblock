@@ -26,7 +26,8 @@
 
 3. **缓存、时序与 Loon JS 桥接边界层**：
    - **`304 Not Modified` 条件缓存穿透**：所有开屏、底栏与云控配置接口必须在请求阶段剥离 `If-None-Match` 与 `If-Modified-Since`（字节 TNC 剥离 `local-etag` / `x-tt-tnc-summary`），防止 `304` 绕过 `${response.status} == 200` 规则复活本地旧广告缓存。
-   - **开屏未来时间戳与云控自终止落盘**：优先将开屏有效期改写为过期/未来时间戳（`duration=0`、`min_interval=31536000`）或下发纯净 `ForbidSplashAdInfo`（严禁混入互斥的 `invalid_preloaded_ads` 标签）；对未知新增业务坑位默认安全透传，零硬编码个人隐私 UID。
+   - **开屏未来时间戳、真实 Schema 原位覆写与云控自终止落盘**：优先将开屏有效期改写为过期/未来时间戳（`duration=0`、`min_interval=31536000`）、下发纯净 `ForbidSplashAdInfo`（严禁混入互斥的 `invalid_preloaded_ads` 标签），或对强校验外层版本号/签名的本地持久化规则引擎（如盒马 `loadapprule`、中国移动 `init/startInit` `x-pen:14` `r-token`）在响应阶段基于真实服务端 Schema 原位清空规则数组并重签回包以主动覆写擦除磁盘旧缓存；对未知新增业务坑位默认安全透传，零硬编码个人隐私 UID。
+   - **Loon `[Rewrite] response.(json|body).* ⇔ [Script] response` 零同路径碰撞铁律**：真机抓包 `#1611955` 实证，当同一响应同时命中 `[Rewrite]` 的 `response.json.*` / `response.body.*` 与 `[Script]` 的 `response` 脚本时，Loon C 层重写器会直接消费响应体并跳过 `[Script]` 响应脚本；同一接口路径严禁同时挂载 `[Rewrite]` 响应体改写与 `[Script]` 响应脚本，必须收拢至单一引擎处理。
    - **Loon `>2KB` 超长 URL 置空陷阱（`$request.url === ""`）强制兜底**：当 `GET` URL 超过约 `2KB` 时 Loon C 层正则照常触发脚本，但桥接进 JavaScriptCore 的 `$request.url` 会变为空串 `""`。因此：
      1. 无需自定义协议头的静态常量 JSON 短路优先前移至 Loon C 引擎原生 `[Rewrite] response.body.mock`（`0.02ms` 零 JS 开销且 100% 免疫 `>2KB` 截断）；
      2. 动态请求阶段 MTOP 脚本须同步配备响应阶段 `url + obj.api` 联合路由兜底，非 MTOP 响应脚本必须配备 `(!url && 结构特征)` 兜底。

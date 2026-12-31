@@ -449,6 +449,34 @@ def main():
             assert scm, f"Cannot parse script URL in {b}: {sc}"
             verify_local_asset_url(scm.group(1) or scm.group(2), b)
 
+        # Loon Engine Invariant: [Rewrite] response.(json|body).* consumes response modification and skips [Script] response on the same URL!
+        rw_body_rxs = []
+        for rw in rws:
+            if rw.startswith("response ") and (" then response.json." in rw or " then response.body." in rw):
+                m_rb = re.search(r"\$\{url\}\s*~=\s*/((?:\\.|[^/])+)/([a-z]*)", rw)
+                if m_rb:
+                    rw_body_rxs.append((rw, re.compile(m_rb.group(1), re.I if "i" in m_rb.group(2) else 0)))
+        sc_resp_rxs = []
+        for sc in scs:
+            if sc.startswith("response "):
+                m_sr = re.search(r"\$\{url\}\s*~=\s*/((?:\\.|[^/])+)/([a-z]*)", sc)
+                if m_sr:
+                    sc_resp_rxs.append((sc, re.compile(m_sr.group(1), re.I if "i" in m_sr.group(2) else 0)))
+        if rw_body_rxs and sc_resp_rxs:
+            # Extract literal API/path tokens from Rewrite body rules and probe against Script response rules
+            for rw_line, rw_rx in rw_body_rxs:
+                m_pat = re.search(r"\$\{url\}\s*~=\s*/((?:\\.|[^/])+)/", rw_line)
+                raw_p = m_pat.group(1) if m_pat else ""
+                for mtop_tok in re.findall(r"mtop\.[a-z0-9._\\]+", raw_p, re.I):
+                    clean_api = mtop_tok.replace(r"\.", ".")
+                    for h_probe in ("acs-m.freshippo.com", "acs.m.taobao.com", "guide-acs.m.taobao.com", "acs.m.goofish.com", "g-acs.m.goofish.com", "cn-acs.m.cainiao.com"):
+                        u_probe = f"https://{h_probe}/gw/{clean_api}/1.0/"
+                        if rw_rx.search(u_probe):
+                            for sc_line, sc_rx in sc_resp_rxs:
+                                assert not sc_rx.search(u_probe), (
+                                    f"[{b}] Loon Rewrite/Script collision on '{u_probe}': [Rewrite] '{rw_line}' blocks [Script] '{sc_line}' from running!"
+                                )
+
         m = re.search(r"^hostname\s*=\s*(.+)$", txt, re.M)
         mitms = [h.strip() for h in m.group(1).split(",") if h.strip() and not h.strip().startswith("-")] if m else []
         assert "cdn.wup.huya.com" not in mitms, f"[{b}] cdn.wup.huya.com forbidden in [MITM] (breaks :443 Tars/WUP live socket)!"

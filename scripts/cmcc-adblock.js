@@ -1109,9 +1109,9 @@
     }
     if (typeof body !== "object") return false;
     var changed = false;
-    var adKeyRe = /adver|advert|splash|boot|welcome|guide|flash|screen|popup|float|suspension|market|poster|banner|toast|drops|activity/i;
-    var flagKeyRe = /^(?:isShow|showFlag|adFlag|advertFlag|isAdvert|splashFlag|enableAd)$/i;
-    var mediaKeyRe = /(?:imgUrl|imageUrl|picUrl|videoUrl|gifUrl|adUrl|advertUrl)/i;
+    var adKeyRe = /adver|advert|splash|boot|welcome|guide|flash|openScreen|splashScreen|bootScreen|adScreen|screenAd|startPage|launchAd|popup|float|suspension|market|poster|banner|toast|drops|activity/i;
+    var flagKeyRe = /^(?:isShow|showFlag|adFlag|advertFlag|isAdvert|splashFlag|enableAd|openFlag|bootFlag)$/i;
+    var mediaKeyRe = /(?:imgUrl|imageUrl|picUrl|picPath|imgPath|imagePath|videoUrl|videoPath|gifUrl|lottieUrl|zipUrl|adUrl|advertUrl)/i;
     var timeKeyRe = /^(?:showTime|waitTime|stayTime|displayTime|countDown|countdownTime|adTime|skipTime|welcomeTime|splashTime|bootTime|adDuration|splashDuration)$/i;
 
     function cleanObj(obj, depth) {
@@ -1146,7 +1146,7 @@
             });
           }
         } else if (v && typeof v === "object") {
-          if (/^(?:suspensionAdver|bootAdver|startAdver|splashAdver|welcomeAdver|popupAdver|floatAdver)$/i.test(k)) {
+          if (/^(?:suspensionAdver|bootAdver|startAdver|splashAdver|welcomeAdver|popupAdver|floatAdver|flashScreen|openScreen)$/i.test(k)) {
             delete obj[k];
             changed = true;
           } else {
@@ -1369,6 +1369,8 @@
         } else {
           changed = filterHomePage(payload);
         }
+      } else {
+        changed = filterStartInit(payload);
       }
     }
 
