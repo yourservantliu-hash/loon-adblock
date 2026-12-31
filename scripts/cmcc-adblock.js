@@ -3,6 +3,8 @@
 
   var AES_KEY = "RYV0hCV1lV25KYVJ";
   var AES_IV = "VjFSQ1ZtVkQxRTlQ";
+  var BIZ_AES_KEY = "GS7VelkJl5IT1uwQ";
+  var BIZ_AES_IV = "9791027341711819";
   var H5_AES_KEY = "UVic06tpXgMNiApm";
   var H5_AES_IV = "9791027341711819";
   var RECHARGE_AES_KEY = "043AOQGK6ykklyZA";
@@ -1110,24 +1112,18 @@
     var hasBody = !hasRspBody && payload && Object.prototype.hasOwnProperty.call(payload, "body");
     var hasData = !hasRspBody && !hasBody && payload && Object.prototype.hasOwnProperty.call(payload, "data");
     var body = hasRspBody ? payload.rspBody : hasBody ? payload.body : hasData ? payload.data : payload;
-    if (!body) return false;
-    if (Array.isArray(body)) {
-      if (body.length === 0) return false;
-      if (hasRspBody) payload.rspBody = [];
-      else if (hasBody) payload.body = [];
-      else if (hasData) payload.data = [];
-      return true;
-    }
-    if (typeof body !== "object") return false;
+    if (!body || typeof body !== "object") return false;
 
     var changed = false;
-    var outerEnvelopeProtected = !hasRspBody && !hasBody && !hasData;
-    var outerSafeKeyRe = /^(?:retCode|retDesc|rspCode|rspDesc|code|msg|message|sOperTime|operTime|sysTime)$/i;
+    // 严格保护 init/startInit 下发的网关域名路由（client.app.coc.10086.cn）、加密等级（qen=14）、白名单与协议配置，防止降级至 clientaccess 导致登录/话费查询 404
+    var protectedSysKeyRe = /(?:domain|dns|white|host|server|gateway|route|ip|port|https|http2|quic|gray|protocol|encrypt|secret|qen|pen|sign|cert|ssl|tls|token|cookie|session|login|auth|uid|sdk|permission|version|patch|hotfix|cache|log|apm|report|province|city|areaCode)/i;
+    var explicitSplashKeyRe = /(?:adver|advert|advList|advInfo|startAdv|bootAdv|splash|openScreen|flashScreen|bootScreen|adScreen|screenAd|launchAd|welcome(?:Ad|Adv|Pic|Img|List|Info|Page|Screen)?|guide(?:Ad|Adv|Pic|Img|List|Page|Screen)|loadPage|loadingPage|firstScreen|popupAd|floatAd|suspensionAd|dropsAd)/i;
+    var creativeAssetRe = /(?:^https?:\/\/res\.app\.coc\.10086\.cn\/|\.(?:png|jpe?g|webp|gif|bmp|avif|mp4|mov|m4v|webm|svga|lottie|pag)(?:[?#&]|$))/i;
     var endTimeKeyRe = /(?:end|expire|invalid|stop|finish|close|off)(?:Time|Date|Ts|At|_time|_date)?$/i;
     var startTimeKeyRe = /(?:start|begin|effect|publish|online)(?:Time|Date|Ts|At|_time|_date)?$/i;
-    var preserveScalarKeyRe = /^(?:retCode|rspCode|version|appVersion|protocolVersion)$/i;
-    var urlOrAssetValRe = /(?:^https?:|^\/\/|^[a-z][a-z0-9+.-]*:\/\/|\/|\.(?:png|jpe?g|webp|gif|bmp|svg|avif|mp4|mov|m4v|webm|zip|lottie|svga|pag|json)(?:[?#]|$)|10086|cmcc|leadeon|[^\x00-\x7f])/i;
-    var mediaOrTextKeyRe = /(?:pic|img|image|video|media|file|icon|logo|bg|url|link|href|path|jump|target|scheme|ad|adv|splash|boot|welcome|guide|flash|poster|banner|title|name|text|desc|subject|word|slogan|tip|btn|button|label|tag|mark|content)/i;
+    var creativeJumpKeyRe = /(?:jump|target|click|link|href|vUrl|adUrl|advUrl|advertUrl|openUrl|wapUrl|marketUrl|actUrl|scheme)/i;
+    var creativeFlagKeyRe = /^(?:isShow|showFlag|isOpen|openFlag|enable|isEnable|adFlag|advFlag|advertFlag|isAdvert|splashFlag|bootFlag)$/i;
+    var creativeTimerKeyRe = /^(?:showTime|stayTime|waitTime|displayTime|countDown|countdownTime|skipTime|adTime|advTime|welcomeTime|splashTime|bootTime|duration|adDuration|splashDuration|staySecond|showSec|seconds)$/i;
 
     function formatExpiredTime(val) {
       if (/^\d{4}-\d{2}-\d{2}/.test(val)) return val.length > 10 ? "2020-01-01 00:00:00" : "2020-01-01";
@@ -1149,12 +1145,27 @@
       return val;
     }
 
-    // init/startInit 为纯启动开屏/引导页配置接口：保留全部键名骨架以触发客户端本地缓存覆写，无死角清空所有数组、素材链接、文案与开关时长
-    function wipeNode(obj, depth) {
-      if (!obj || typeof obj !== "object" || depth > 12) return;
+    function hasDirectCreativeAsset(obj) {
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) return false;
       for (var k in obj) {
         if (!Object.prototype.hasOwnProperty.call(obj, k)) continue;
-        if (depth === 0 && outerEnvelopeProtected && outerSafeKeyRe.test(k)) continue;
+        var v = obj[k];
+        if (typeof v === "string" && creativeAssetRe.test(v.trim())) return true;
+      }
+      return false;
+    }
+
+    function isCreativeAdItem(item) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+      if (String(item.isAdvert) === "1" || item.adverId !== undefined || item.advId !== undefined) return true;
+      return hasDirectCreativeAsset(item);
+    }
+
+    function neuterCreativeObject(obj) {
+      if (!obj || typeof obj !== "object") return;
+      for (var k in obj) {
+        if (!Object.prototype.hasOwnProperty.call(obj, k)) continue;
+        if (protectedSysKeyRe.test(k) && !explicitSplashKeyRe.test(k)) continue;
         var v = obj[k];
         if (Array.isArray(v)) {
           if (v.length > 0) {
@@ -1162,79 +1173,35 @@
             changed = true;
           }
         } else if (v && typeof v === "object") {
-          wipeNode(v, depth + 1);
+          neuterCreativeObject(v);
         } else if (typeof v === "string") {
-          if (v === "") continue;
-          var trimmed = v.trim();
-          if (
-            (trimmed.charAt(0) === "[" && trimmed.charAt(trimmed.length - 1) === "]") ||
-            (trimmed.charAt(0) === "{" && trimmed.charAt(trimmed.length - 1) === "}")
-          ) {
-            try {
-              var parsed = JSON.parse(trimmed);
-              if (Array.isArray(parsed)) {
-                if (parsed.length > 0) {
-                  obj[k] = "[]";
-                  changed = true;
-                }
-                continue;
-              } else if (parsed && typeof parsed === "object") {
-                var beforeFlag = changed;
-                changed = false;
-                wipeNode(parsed, depth + 1);
-                if (changed) {
-                  obj[k] = JSON.stringify(parsed);
-                } else {
-                  changed = beforeFlag;
-                }
-                continue;
-              }
-            } catch (e) {}
-          }
-          if (endTimeKeyRe.test(k)) {
+          if (endTimeKeyRe.test(k) && v !== "") {
             var exp = formatExpiredTime(v);
-            if (exp !== v) {
-              obj[k] = exp;
-              changed = true;
-            }
-          } else if (startTimeKeyRe.test(k)) {
+            if (exp !== v) { obj[k] = exp; changed = true; }
+          } else if (startTimeKeyRe.test(k) && v !== "") {
             var fut = formatFutureTime(v);
-            if (fut !== v) {
-              obj[k] = fut;
-              changed = true;
-            }
-          } else if (v === "true" || v === "TRUE") {
-            obj[k] = "false";
+            if (fut !== v) { obj[k] = fut; changed = true; }
+          } else if (creativeFlagKeyRe.test(k) && (v === "1" || v === "true" || v === "Y")) {
+            obj[k] = v === "true" ? "false" : v === "Y" ? "N" : "0";
             changed = true;
-          } else if (v === "Y" || v === "yes" || v === "YES") {
-            obj[k] = "N";
-            changed = true;
-          } else if (/^[1-9]\d*$/.test(v) && !preserveScalarKeyRe.test(k)) {
+          } else if (creativeTimerKeyRe.test(k) && /^[1-9]\d*$/.test(v)) {
             obj[k] = "0";
             changed = true;
-          } else if (!preserveScalarKeyRe.test(k) && (urlOrAssetValRe.test(v) || mediaOrTextKeyRe.test(k))) {
+          } else if ((creativeAssetRe.test(v.trim()) || creativeJumpKeyRe.test(k)) && v !== "") {
             obj[k] = "";
             changed = true;
           }
-        } else if (typeof v === "boolean") {
-          if (v === true) {
-            obj[k] = false;
-            changed = true;
-          }
+        } else if (typeof v === "boolean" && creativeFlagKeyRe.test(k) && v === true) {
+          obj[k] = false;
+          changed = true;
         } else if (typeof v === "number") {
           if (endTimeKeyRe.test(k)) {
-            var expNum = v >= 1e11 ? 1577808000000 : v >= 1e9 ? 1577808000 : 0;
-            if (v !== expNum) {
-              obj[k] = expNum;
-              changed = true;
-            }
+            var expN = v >= 1e11 ? 1577808000000 : v >= 1e9 ? 1577808000 : 0;
+            if (v !== expN) { obj[k] = expN; changed = true; }
           } else if (startTimeKeyRe.test(k) && v > 0) {
-            var futNum = v >= 1e11 ? 4102415999000 : 4102415999;
-            if (v !== futNum) {
-              obj[k] = futNum;
-              changed = true;
-            }
-          } else if (v > 0 && !preserveScalarKeyRe.test(k)) {
+            var futN = v >= 1e11 ? 4102415999000 : 4102415999;
+            if (v !== futN) { obj[k] = futN; changed = true; }
+          } else if ((creativeFlagKeyRe.test(k) || creativeTimerKeyRe.test(k)) && v > 0) {
             obj[k] = 0;
             changed = true;
           }
@@ -1242,7 +1209,104 @@
       }
     }
 
-    wipeNode(body, 0);
+    function walkInit(obj, depth) {
+      if (!obj || typeof obj !== "object" || depth > 8) return;
+      if (depth > 0 && hasDirectCreativeAsset(obj)) {
+        neuterCreativeObject(obj);
+        return;
+      }
+      for (var k in obj) {
+        if (!Object.prototype.hasOwnProperty.call(obj, k)) continue;
+        var isExplicitSplash = explicitSplashKeyRe.test(k);
+        if (protectedSysKeyRe.test(k) && !isExplicitSplash) continue;
+        var v = obj[k];
+        if (Array.isArray(v)) {
+          if (isExplicitSplash) {
+            if (v.length > 0) {
+              obj[k] = [];
+              changed = true;
+            }
+          } else if (v.length > 0) {
+            var filtered = v.filter(function (item) {
+              return !isCreativeAdItem(item);
+            });
+            if (filtered.length !== v.length) {
+              obj[k] = filtered;
+              changed = true;
+            }
+            for (var i = 0; i < obj[k].length; i++) {
+              if (obj[k][i] && typeof obj[k][i] === "object") {
+                walkInit(obj[k][i], depth + 1);
+              }
+            }
+          }
+        } else if (v && typeof v === "object") {
+          if (isExplicitSplash) {
+            neuterCreativeObject(v);
+          } else {
+            walkInit(v, depth + 1);
+          }
+        } else if (typeof v === "string" && v !== "") {
+          var trimmed = v.trim();
+          if (creativeAssetRe.test(trimmed)) {
+            if (
+              (trimmed.charAt(0) === "[" && trimmed.charAt(trimmed.length - 1) === "]") ||
+              (trimmed.charAt(0) === "{" && trimmed.charAt(trimmed.length - 1) === "}")
+            ) {
+              try {
+                var parsed = JSON.parse(trimmed);
+                var prevChanged = changed;
+                changed = false;
+                if (Array.isArray(parsed)) {
+                  var pFiltered = parsed.filter(function (it) { return !isCreativeAdItem(it); });
+                  if (pFiltered.length !== parsed.length) {
+                    obj[k] = JSON.stringify(pFiltered);
+                    changed = true;
+                  } else {
+                    changed = prevChanged;
+                  }
+                } else if (parsed && typeof parsed === "object") {
+                  walkInit(parsed, depth + 1);
+                  if (changed) {
+                    obj[k] = JSON.stringify(parsed);
+                  } else {
+                    changed = prevChanged;
+                  }
+                }
+                continue;
+              } catch (e) {}
+            }
+            obj[k] = "";
+            changed = true;
+          } else if (isExplicitSplash && (v === "1" || v === "true")) {
+            obj[k] = v === "true" ? "false" : "0";
+            changed = true;
+          }
+        } else if (isExplicitSplash && typeof v === "boolean" && v === true) {
+          obj[k] = false;
+          changed = true;
+        } else if (isExplicitSplash && typeof v === "number" && v > 0) {
+          obj[k] = 0;
+          changed = true;
+        }
+      }
+    }
+
+    if (Array.isArray(body)) {
+      var topFiltered = body.filter(function (item) { return !isCreativeAdItem(item); });
+      if (topFiltered.length !== body.length) {
+        if (hasRspBody) payload.rspBody = topFiltered;
+        else if (hasBody) payload.body = topFiltered;
+        else if (hasData) payload.data = topFiltered;
+        return true;
+      }
+      return false;
+    }
+
+    if (hasDirectCreativeAsset(body)) {
+      neuterCreativeObject(body);
+    }
+    walkInit(body, 0);
     return changed;
   }
 
@@ -1380,9 +1444,10 @@
       return;
     }
 
-    if (/\/DN\/init\/startInit\/?(?:\?|$)/.test(url) && String(getHeader($response.headers, "x-pen")) !== "14") {
+    var xPen = String(getHeader($response.headers, "x-pen") || "");
+    if (/\/DN\/init\/startInit\/?(?:\?|$)/.test(url) && xPen !== "14" && xPen !== "2") {
       var initObj = JSON.parse(responseBody);
-      if (String(getHeader($response.headers, "x-pen")) === "1" && initObj && typeof initObj.body === "string") {
+      if (xPen === "1" && initObj && typeof initObj.body === "string") {
         var decInit = decryptJson(initObj.body, H5_AES_KEY, H5_AES_IV);
         if (!filterStartInit(decInit)) { $done({}); return; }
         initObj.body = encryptJson(decInit, H5_AES_KEY, H5_AES_IV);
@@ -1404,10 +1469,13 @@
       $done({ body: initOutBody, headers: initHeaders });
       return;
     }
-    if (String(getHeader($response.headers, "x-pen")) !== "14") {
+    if (xPen !== "14" && xPen !== "2") {
       $done({});
       return;
     }
+
+    var activeAesKey = xPen === "2" ? BIZ_AES_KEY : AES_KEY;
+    var activeAesIv = xPen === "2" ? BIZ_AES_IV : AES_IV;
 
     var declaredLength = parseInt(getHeader($response.headers, "content-length"), 10);
     if (
@@ -1419,7 +1487,7 @@
       responseBody = responseBody.slice(0, declaredLength);
     }
 
-    var payload = decryptJson(responseBody, AES_KEY, AES_IV);
+    var payload = decryptJson(responseBody, activeAesKey, activeAesIv);
     var changed = false;
     var rspBody = payload && payload.rspBody;
 
@@ -1470,7 +1538,7 @@
       return;
     }
 
-    $done(signedResult(encryptJson(payload, AES_KEY, AES_IV)));
+    $done(signedResult(encryptJson(payload, activeAesKey, activeAesIv)));
   } catch (error) {
     $done({});
   }
