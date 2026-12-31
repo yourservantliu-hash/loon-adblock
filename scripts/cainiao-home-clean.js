@@ -119,7 +119,7 @@
   }
 
   const DIRECT_MOCK_EMPTY_RE =
-    /\/(?:gw|h5)\/(?:mtop\.com\.cainiao\.(?:cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent)|mtop\.cnactivitycenter\.feedsactivity\.queryexpandprogress|mtop\.cainiao\.(?:nbmensa\.research\.researchservice\.(?:acquire|event|close)|nbopen\.miniapp\.recommend\.cpc|nbpresentation\.tabbar\.marketing\.get|app\.home\.tabbar\.marketing\.get|nbpushcenter\.package\.homepage\.pop|tdbuyer\.(?:user\.vip88\.guide\.material\.get|agent\.activity\.title\.config)|school\.homedelivery\.app\.home\.entry\.bubble))/i;
+    /\/(?:gw|h5)\/(?:mtop\.com\.cainiao\.(?:cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent)|mtop\.cnactivitycenter\.feedsactivity\.queryexpandprogress|mtop\.cainiao\.(?:guoguouser\.live\.activity\.trigger|nbmensa\.research\.researchservice\.(?:acquire|event|close)|nbopen\.miniapp\.recommend\.cpc|nbpresentation\.tabbar\.marketing\.get|app\.home\.tabbar\.marketing\.get|nbpushcenter\.package\.homepage\.pop|tdbuyer\.(?:user\.vip88\.guide\.material\.get|agent\.activity\.title\.config)|school\.homedelivery\.app\.home\.entry\.bubble))/i;
 
   // 请求阶段（0ms 本地短路 + 完整 MTOP x-retcode: SUCCESS 协议头 + 无 x-bin-length 长度冲突）：
   // 兼容 >2KB 超长 CAID URL 导致 Loon $request.url === "" 的场景（直接从 nbnetflow-scene / nbnetflow-pit 请求头识别 mshow / show）
@@ -345,7 +345,7 @@
   const apiFromBody = String(obj.api || "");
   const routeKey = `${url} ${apiFromBody}`.toLowerCase();
   const DIRECT_MOCK_EMPTY_API_RE =
-    /(?:mtop\.com\.cainiao\.(?:cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent)|mtop\.cnactivitycenter\.feedsactivity\.queryexpandprogress|mtop\.cainiao\.(?:nbmensa\.research\.researchservice\.(?:acquire|event|close)|nbopen\.miniapp\.recommend\.cpc|nbpresentation\.tabbar\.marketing\.get|app\.home\.tabbar\.marketing\.get|nbpushcenter\.package\.homepage\.pop|tdbuyer\.(?:user\.vip88\.guide\.material\.get|agent\.activity\.title\.config)|school\.homedelivery\.app\.home\.entry\.bubble))/i;
+    /(?:mtop\.com\.cainiao\.(?:cnactivitycenter|cncreditmarket|longquan\.place\.getpageresourcecontent)|mtop\.cnactivitycenter\.feedsactivity\.queryexpandprogress|mtop\.cainiao\.(?:guoguouser\.live\.activity\.trigger|nbmensa\.research\.researchservice\.(?:acquire|event|close)|nbopen\.miniapp\.recommend\.cpc|nbpresentation\.tabbar\.marketing\.get|app\.home\.tabbar\.marketing\.get|nbpushcenter\.package\.homepage\.pop|tdbuyer\.(?:user\.vip88\.guide\.material\.get|agent\.activity\.title\.config)|school\.homedelivery\.app\.home\.entry\.bubble))/i;
 
   const TDWX_BLACKLIST_PITS = new Set([
     "629", "690", "1140", "1235", "1471", "1852", "1856", "1933", "1938",

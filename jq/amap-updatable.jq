@@ -243,4 +243,23 @@ then .data.WIA.value
               | tojson)
         else $raw end)
 else . end
+
+# 合并原独立 response.json.delete 的 39 项顶层云控开关，消除同一 URL 双条 [Rewrite] 响应体修改器竞争
+| if (.data | type) == "object" then
+    del(
+      .data.adStatementConfig, .data.adCustomerRetainArchitecture, .data.adImEntryConfig,
+      .data.adVenueConfig, .data.adPerfSwitch, .data.EndNaviC3AdCard, .data.infoCpcReport,
+      .data.hotsaleConfig, .data.marketing_resource_config, .data.coupon_risk_asac,
+      .data.commonCouponSceneLog, .data.sug_coupon_opt, .data.giftEntryConfig,
+      .data.splashscreen, .data.SplashScreenControl, .data.splashview_config,
+      .data.feedback_banner, .data.TrainOrderBanner, .data.nearby_business_popup,
+      .data.shortcut_popup_frequency, .data.tel_retention_popup, .data.hotel_activity,
+      .data.taxi_activity, .data.hotel_privilege, .data.sportsActivityConfig,
+      .data.activity_qingke_contry_control, .data."920bestwishes", .data.custom_consult,
+      .data.widget_guide, .data.free_ride, .data.homepage_resource_config,
+      .data.home_message_guide, .data.hotel_tipsicon, .data.sur_bar,
+      .data.nearby_map_entry_guide, .data.comment_info, .data.small_biz_index,
+      .data.small_biz_fun, .data.setpagesearch, .data.wallet
+    )
+  else . end
 ) // $orig) catch $orig) end

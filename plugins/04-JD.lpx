@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c8/bd/b9/c8bdb98a-7a65-0296-8359-5bc479668328/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.30.14
-#!date = 2026-12-30 20:32
+#!version = 2026.12.31.2
+#!date = 2026-12-31 09:30
 
 [Rule]
 AND,((OR,((DOMAIN,api.m.jd.com),(DOMAIN,beta-api.m.jd.com),(DOMAIN,squnit-api.m.jd.com),(DOMAIN,api-ai.jd.com),(DOMAIN,color.jddj.com),(DOMAIN,pro.m.jd.com),(DOMAIN,storage.jd.com),(DOMAIN,sh.jd.com),(DOMAIN,ccc-x.jd.com),(DOMAIN,m.360buyimg.com),(DOMAIN,storage.360buyimg.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
@@ -13,6 +13,7 @@ AND,((DOMAIN,api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-D
 AND,((DOMAIN,beta-api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 AND,((DOMAIN,squnit-api.m.jd.com),(DEST-PORT,443),(NOT,((PROTOCOL,HTTPS)))),REJECT-NO-DROP
 DOMAIN,dns.jd.com,REJECT-NO-DROP
+DOMAIN,httpdns.jd.com,REJECT-NO-DROP
 DOMAIN,dg.k.jd.com,REJECT-NO-DROP
 DOMAIN,knicks.jd.com,REJECT-NO-DROP
 DOMAIN,xlog.jd.com,REJECT-NO-DROP
@@ -56,8 +57,8 @@ request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.j
 request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del("J-E-H")
 request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del("available-dictionary")
 request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\//i then request.header.del("Available-Dictionary")
-request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome)(?:&|$)/i then request.header.del("If-None-Match")
-request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome)(?:&|$)/i then request.header.del("If-Modified-Since")
+request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|getTabHomeInfo|personinfoBusiness|qryAppBabelFloors|deliverLayer)(?:&|$)/i then request.header.del("If-None-Match")
+request if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|getTabHomeInfo|personinfoBusiness|qryAppBabelFloors|deliverLayer)(?:&|$)/i then request.header.del("If-Modified-Since")
 response if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com|pro\.m\.jd\.com|storage\.jd\.com|sh\.jd\.com|ccc-x\.jd\.com|(?:m|storage)\.360buyimg\.com)\//i then response.header.del("Alt-Svc")
 response if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/client\.action\?(?:[^#]*&)?functionId=(?:queryPagePopWindow|babelGetGuideTips|getWidgetV\d+|stationPullService|pendant|videoRedPacket|hourOrder_entrance_bubble|discoverCorner\w*|bottomNavigationCorner\w*)(?:&|$)/i then response.body.mock("json", `{"code":"0","subCode":"0","isShow":"0","msg":"success","result":{},"success":true}`, 200)
 response if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/client\.action\?(?:[^#]*&)?functionId=cornerCarousel(?:&|$)/i then response.body.mock("json", `{"code":"0","bizCode":"0","message":"success","data":{"cornerInfoList":[]}}`, 200)

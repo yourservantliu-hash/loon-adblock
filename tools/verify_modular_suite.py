@@ -315,7 +315,10 @@ def run_online_routing_audit(conf_txt, conf_rules_list, per_plugin_rules, all_mi
         pol, src = resolve_host_route("www." + d, "HTTPS")
         assert pol.upper() == "DIRECT", f"[china-direct-supplement.list] '{d}' is shadowed by earlier {src} -> {pol}!"
 
-    # 3. Core Apple & OpenAI/ChatGPT probes must route strictly via tw-IEPL (never leak to HK-Auto)
+    # 3. Core Apple & OpenAI/ChatGPT probes must route strictly via tw-IEPL (never leak to HK-Auto), while Apple Search Ads must be blocked
+    for ad_probe in ("ca.iadsdk.apple.com", "api-adservices.apple.com"):
+        pol, src = resolve_host_route(ad_probe, "HTTPS")
+        assert pol.upper().startswith("REJECT"), f"Apple ad probe '{ad_probe}' was not blocked: got {pol} via {src}!"
     for probe in (
         "api.openai.com", "chatgpt.com", "chatgptusercontent.com", "chat.com", "oaistatic.com",
         "oaiusercontent.com", "sora.com", "livekit.cloud", "arkoselabs.com", "api.statsig.com",
@@ -449,33 +452,69 @@ def main():
             assert scm, f"Cannot parse script URL in {b}: {sc}"
             verify_local_asset_url(scm.group(1) or scm.group(2), b)
 
-        # Loon Engine Invariant: [Rewrite] response.(json|body).* consumes response modification and skips [Script] response on the same URL!
-        rw_body_rxs = []
+        # Loon Engine Invariant: Zero response body-modifier collisions ([Rewrite] body <-> [Rewrite] body OR [Rewrite] body <-> [Script] response) on any URL!
+        def _gen_url_probes(pat):
+            s = pat.replace(r"^https?:\/\/", "https://").replace(r"^http:\/\/", "http://").replace(r"^https:\/\/", "https://")
+            s = s.replace(r"\/?", "").replace(r"\/", "/").replace(r"\.", ".").replace(r"\?", "?")
+            out = [s]
+            for _ in range(4):
+                nxt = []
+                for item in out[:48]:
+                    m_alt = re.search(r"\(\?:([^()]+)\)", item) or re.search(r"\(([^?!][^()]*)\)", item)
+                    if m_alt:
+                        for a in m_alt.group(1).split("|")[:8]:
+                            nxt.append(item[:m_alt.start()] + a + item[m_alt.end():])
+                    else:
+                        nxt.append(item)
+                out = nxt
+            probes = []
+            for item in out:
+                item = re.sub(r"\(\?![^)]*\)", "", item)
+                item = item.replace(r"\d+", "1").replace(r"\d*", "1").replace(r"\d", "1").replace(r"\w+", "abc")
+                item = re.sub(r"\[a-z0-9.-\]\+", "sub", item)
+                item = re.sub(r"\[a-z0-9-\]\*", "", item)
+                item = re.sub(r"\[a-z0-9-\]\+", "a", item)
+                item = re.sub(r"\[A-Za-z0-9_-\]\+", "v2", item)
+                item = re.sub(r"\[a-z0-9._\]\+", "item", item)
+                item = re.sub(r"\[ap\]", "p", item)
+                item = re.sub(r"\[ip\]", "p", item)
+                item = re.sub(r"\[123\]", "3", item)
+                item = re.sub(r"\[23\]", "3", item)
+                item = re.sub(r"\[12\]", "2", item)
+                item = item.replace(".*", "test").replace(".+", "test").rstrip("$")
+                item = re.sub(r"\?(?=$)", "?a=1", item)
+                if item.startswith("http"):
+                    probes.append(item)
+            return probes
+
+        body_mods_plugin = []
+        plugin_probes = set()
         for rw in rws:
             if rw.startswith("response ") and (" then response.json." in rw or " then response.body." in rw):
                 m_rb = re.search(r"\$\{url\}\s*~=\s*/((?:\\.|[^/])+)/([a-z]*)", rw)
                 if m_rb:
-                    rw_body_rxs.append((rw, re.compile(m_rb.group(1), re.I if "i" in m_rb.group(2) else 0)))
-        sc_resp_rxs = []
+                    sws = tuple(sorted(re.findall(r"\$\{([a-zA-Z0-9_]+)\}\s*==\s*(true|false|\"[^\"]*\")", rw)))
+                    body_mods_plugin.append(("REWRITE", rw, sws, re.compile(m_rb.group(1), re.I if "i" in m_rb.group(2) else 0)))
+                    plugin_probes.update(_gen_url_probes(m_rb.group(1)))
         for sc in scs:
             if sc.startswith("response "):
                 m_sr = re.search(r"\$\{url\}\s*~=\s*/((?:\\.|[^/])+)/([a-z]*)", sc)
                 if m_sr:
-                    sc_resp_rxs.append((sc, re.compile(m_sr.group(1), re.I if "i" in m_sr.group(2) else 0)))
-        if rw_body_rxs and sc_resp_rxs:
-            # Extract literal API/path tokens from Rewrite body rules and probe against Script response rules
-            for rw_line, rw_rx in rw_body_rxs:
-                m_pat = re.search(r"\$\{url\}\s*~=\s*/((?:\\.|[^/])+)/", rw_line)
-                raw_p = m_pat.group(1) if m_pat else ""
-                for mtop_tok in re.findall(r"mtop\.[a-z0-9._\\]+", raw_p, re.I):
-                    clean_api = mtop_tok.replace(r"\.", ".")
-                    for h_probe in ("acs-m.freshippo.com", "acs.m.taobao.com", "guide-acs.m.taobao.com", "acs.m.goofish.com", "g-acs.m.goofish.com", "cn-acs.m.cainiao.com"):
-                        u_probe = f"https://{h_probe}/gw/{clean_api}/1.0/"
-                        if rw_rx.search(u_probe):
-                            for sc_line, sc_rx in sc_resp_rxs:
-                                assert not sc_rx.search(u_probe), (
-                                    f"[{b}] Loon Rewrite/Script collision on '{u_probe}': [Rewrite] '{rw_line}' blocks [Script] '{sc_line}' from running!"
-                                )
+                    sws = tuple(sorted(re.findall(r"\$\{([a-zA-Z0-9_]+)\}\s*==\s*(true|false|\"[^\"]*\")", sc)))
+                    body_mods_plugin.append(("SCRIPT", sc, sws, re.compile(m_sr.group(1), re.I if "i" in m_sr.group(2) else 0)))
+                    plugin_probes.update(_gen_url_probes(m_sr.group(1)))
+        for u_probe in sorted(plugin_probes):
+            hits = [bm for bm in body_mods_plugin if bm[3].search(u_probe)]
+            if len(hits) >= 2:
+                for idx_a in range(len(hits)):
+                    for idx_b in range(idx_a + 1, len(hits)):
+                        ha, hb = hits[idx_a], hits[idx_b]
+                        ma, mb = dict(ha[2]), dict(hb[2])
+                        if any(k in mb and ma[k] != mb[k] for k in ma):
+                            continue
+                        raise AssertionError(
+                            f"[{b}] Loon response body-modifier collision on '{u_probe}':\n  1) [{ha[0]}] {ha[1]}\n  2) [{hb[0]}] {hb[1]}"
+                        )
 
         m = re.search(r"^hostname\s*=\s*(.+)$", txt, re.M)
         mitms = [h.strip() for h in m.group(1).split(",") if h.strip() and not h.strip().startswith("-")] if m else []

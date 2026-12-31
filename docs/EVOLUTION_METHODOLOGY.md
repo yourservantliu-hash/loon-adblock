@@ -9,7 +9,9 @@
 核心哲学：**从「粗暴掐断连接让客户端报错重试」全面转向「破除绕过通道 + 协议级欺骗 / 精准洗数据让客户端认定官方未投广告」**。
 
 1. **网络与通道层（破除绕过，绝不误伤同域业务）**：
-   - **私有 HTTPDNS / DoH / AMDC 精准剥离**：拦截各厂自建 HTTPDNS 域名与实测硬编码裸 IPv4/IPv6 回退节点；`/amdc/mobileDispatch` 仅匹配纯裸 IPv4/IPv6 字面量防止误伤正常域名；**严禁**触碰微信支付 `paydns.(weixin.qq.com|wechatpay.cn)`、极光推送引导 `sis.jpush.io` 与系统公共 DNS（`119.29.29.29` / `223.5.5.5`）。
+   - **私有 HTTPDNS / DoH / AMDC 与多版本路径（`/v\d+/d`、`/d\d`）横向封堵**：拦截各厂自建 HTTPDNS 域名（含备用域如 `httpdns.jd.com`、`music.httpdns.c.163.com`、`httpdns.bilibili.com`、`httpdns.weibo.cn`、`httpdns.qcloud.com`、`hdns.ksyun.com`）与实测硬编码裸 IPv4/IPv6 回退节点，路径正则统一覆盖 `/(?:v\d+\/)?d(?:\d)?(?:[\/?]|$)`（防拼多多 `/v3/d`、`/d5` 等多版本升级绕过）；`/amdc/mobileDispatch` 仅匹配纯裸 IPv4/IPv6 字面量防止误伤正常域名；**严禁**触碰微信支付 `paydns.(weixin.qq.com|wechatpay.cn)`、极光推送引导 `sis.jpush.io` 与系统公共 DNS（`119.29.29.29` / `223.5.5.5`）。
+   - **专用广告分片子域（`*-ad.*` / `*-ad-sign.*`）与开屏预载存储桶（`/tos-cn-v-cf31e8/`）横向泛化**：发现单一分片或单一 App 的专用广告 CDN 子域/预下载桶（如 `p11-ad.byteimg.com`、`v11-dcar-ad.dcarvod.com`、`dcarvod.../tos-cn-v-cf31e8/`）后，必须横向泛化覆盖全分片与同集团全系 VOD/图床（`byteimg`/`pstatp`/`dcarvod`/`toutiaovod`/`douyinvod`/`idouyinvod`/`qznovelvod`/`volcvod`），同时 100% 保护正常内容桶（如 `tos-cn-v-4ab82c`/`4eff5f`）。
+   - **无查询串 `POST` 绕过尾随 `\?` 防护**：凡不紧跟特定必填查询键（如 `functionId=`、`api=`、`aid=`）的接口路径正则，严禁以强制 `\?` 结尾（防客户端改为无查询串 `POST` 请求绕过），统一使用 `(?:[\/?]|$)` 或 `(?:\?|$)`。
    - **`MITM ⇔ QUIC ⇔ Alt-Svc ⇔ Rewrite/Script` 四向 100% 对称**：每一个开启 `[MITM]` 的域名必须在本插件内配备 `1:1` `(PROTOCOL,QUIC),REJECT-NO-DROP` 降级与 `response.header.del("Alt-Svc")` 防 HTTP/3 重探测；同时反向扫描所有 `[Rewrite]`/`[Script]` 中的显式 HTTPS 域名确保无一遗漏于 `[MITM]`（如双域名 `xiaohongshu.com` + `rnote.com`、`pinduoduo.com` + `yangkeduo.com`、`cdnfile*.msstatic.com`）。
    - **同域混用零一刀切**：广告与核心业务同域时严禁整域 `REJECT`（严保微信图片/视频 `wxs.qq.com` / `wxsnsdy` / `vweixinf`、字节电商图床 `ecombdimg` / `ecombdapi`、京东客服 `im-x` / `chat1`、美团 `shark-*.meituan.com` TCP 开锁通道、虎牙 `cdn.wup.huya.com:443` Tars/WUP 直播流）。
 
@@ -27,7 +29,7 @@
 3. **缓存、时序与 Loon JS 桥接边界层**：
    - **`304 Not Modified` 条件缓存穿透**：所有开屏、底栏与云控配置接口必须在请求阶段剥离 `If-None-Match` 与 `If-Modified-Since`（字节 TNC 剥离 `local-etag` / `x-tt-tnc-summary`），防止 `304` 绕过 `${response.status} == 200` 规则复活本地旧广告缓存。
    - **开屏未来时间戳、真实 Schema 原位覆写与云控自终止落盘**：优先将开屏有效期改写为过期/未来时间戳（`duration=0`、`min_interval=31536000`）、下发纯净 `ForbidSplashAdInfo`（严禁混入互斥的 `invalid_preloaded_ads` 标签），或对强校验外层版本号/签名的本地持久化规则引擎（如盒马 `loadapprule`、中国移动 `init/startInit` `x-pen:14` `r-token`）在响应阶段基于真实服务端 Schema 原位清空规则数组并重签回包以主动覆写擦除磁盘旧缓存；对未知新增业务坑位默认安全透传，零硬编码个人隐私 UID。
-   - **Loon `[Rewrite] response.(json|body).* ⇔ [Script] response` 零同路径碰撞铁律**：真机抓包 `#1611955` 实证，当同一响应同时命中 `[Rewrite]` 的 `response.json.*` / `response.body.*` 与 `[Script]` 的 `response` 脚本时，Loon C 层重写器会直接消费响应体并跳过 `[Script]` 响应脚本；同一接口路径严禁同时挂载 `[Rewrite]` 响应体改写与 `[Script]` 响应脚本，必须收拢至单一引擎处理。
+   - **Loon `[Rewrite] response.(json|body).*` 同路径双写与 `[Script] response` 零碰撞铁律 & 无参数 `POST` 边界硬化**：真机抓包 `#1611955` 实证，当同一响应同时命中多条 `[Rewrite]` `response.(json|body).*` 或同时命中 `[Rewrite]` 响应体改写与 `[Script]` `response` 脚本时，Loon C 层重写器仅执行首条或直接跳过 `[Script]` 响应脚本；同一接口路径必须收拢为**唯一一条**原子防崩 `jq` 或单一响应脚本处理（由 `verify_modular_suite.py` 全域名合成 URL 探针强制断言零碰撞）。同时所有叶子网关 URL 正则结尾严禁裸写 `\?`，必须统一采用 `\/?(?:\?|$)`（既防客户端切无查询串 `POST` 绕过，又防 `(?:[\/?]|$)` 误前缀匹配更深子路径引发双写碰撞）。
    - **Loon `>2KB` 超长 URL 置空陷阱（`$request.url === ""`）强制兜底**：当 `GET` URL 超过约 `2KB` 时 Loon C 层正则照常触发脚本，但桥接进 JavaScriptCore 的 `$request.url` 会变为空串 `""`。因此：
      1. 无需自定义协议头的静态常量 JSON 短路优先前移至 Loon C 引擎原生 `[Rewrite] response.body.mock`（`0.02ms` 零 JS 开销且 100% 免疫 `>2KB` 截断）；
      2. 动态请求阶段 MTOP 脚本须同步配备响应阶段 `url + obj.api` 联合路由兜底，非 MTOP 响应脚本必须配备 `(!url && 结构特征)` 兜底。
@@ -42,7 +44,7 @@
    - `bypass-tun` 严格仅限 RFC 私网/回环/组播段（严禁放入 `2408/2409/240c/240e::/16` 等国内公网 IPv6 段防裸 IPv6 广告绕过 `utun`）；主配置 IPv6 瞬时回退仅限 Cloudflare/Apple/Fastly/Google 5 个精确 AS 段，**严禁**封锁 RFC 6052 标准 NAT64 前缀 `64:ff9b::/96` 或 `2600::/12`、`2a00::/12`。
 2. **主配置本地 `[Rule]`、插件 `[Rule]` 与 `[Remote Rule]` 三层咬合**：
    - **分流最高铁律**：`tw-IEPL`（17 节点纯物理 IPv4 零 DNS 延迟，`interval=600`）**严格仅限 Apple 生态与 OpenAI / ChatGPT 全家桶**（必须包含 `chatgptusercontent.com`、`featuregates.org`、`chat.com`、`oai/openai.azure.com` 等附属域，防止主站走台湾而附件/特性开关落入 `gfw.txt`/`FINAL` 走香港锁区）；其余所有海外服务（Grok、Claude、Gemini、Perplexity、Google、X、Spotify、WAQI、Open-Meteo 等）一律走 `HK-Auto`；
-   - **防主配置提前放行遮蔽插件**：主配置本地 `[Rule]` 位于所有插件之前执行——因此 Google 移动广告/视频贴片/SODAR 验证域（`adtrafficquality.google`、`ads.youtube.com`、`adservice.google.com/.hk/.tw`、`imasdk`、`mobileads`、`pagead*` 等）必须在主配置第 5 层（第 9 层 Google `HK-Auto` 之前）前置拦截；`apple.com` 必须豁免 3 个穿透至插件层的子域并由 `rules/apple-plugin-fallback.list` (`tw-IEPL`) 托底；`spotify.com` 不写入主配置本地 `[Rule]` 以便先穿透 `#7` 插件层阻断 QUIC 与广告；
+   - **防主配置提前放行遮蔽插件**：主配置本地 `[Rule]` 位于所有插件之前执行——因此 Google 移动广告/视频贴片/SODAR 验证域（`adtrafficquality.google`、`ads.youtube.com`、`adservice.google.com/.hk/.tw`、`imasdk`、`mobileads`、`pagead*` 等）必须在主配置第 5 层（第 9 层 Google `HK-Auto` 之前）前置拦截；`apple.com` 必须豁免 4 个穿透至插件层的子域（`weatherkit` / `weather-analytics-events` / `iadsdk` / `api-adservices`）并由 `rules/apple-plugin-fallback.list` (`tw-IEPL`) 托底；`spotify.com` 不写入主配置本地 `[Rule]` 以便先穿透 `#7` 插件层阻断 QUIC 与广告；
    - **在线路由全表仿真**：所有国内 App 的 `[MITM]` 域名与高频业务主域必须在域名层 `0ms` 命中 `China_Domain.list` 或 `rules/china-direct-supplement.list` (`DIRECT`)，且不被上方的 `gfw.txt` / `ProxyLite.list` 误抢走，避免回落 `cncidr.txt` 触发阻塞式 DNS 解析或 Anycast 漏走香港。
 3. **12+1 插件拓扑与子开关解耦自洽**：
    - 保持 `首屏高频 #1~6 -> 次屏日常 #7~12 -> 通用联盟底座 #13` 先专后通拓扑，以及各插件内 `[Rule]` 四层序、`[Rewrite]` 六层序、`[Script]` 二层序；

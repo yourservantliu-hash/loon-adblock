@@ -218,6 +218,11 @@ def trim_detail:
            .swipeUpPanelTextList |= map(select(panel_item_kept))
        else . end)
 
+    # ⑦ 评价写评论营销标签（合并原独立 response.json.delete，消除同路径双条响应体修改器竞争）
+    | (if (at(["data", "modules", "combineReviews", "data", "write_comment"]) | type) == "object" then
+         .data.modules.combineReviews.data.write_comment |= del(.btnRightTag, .title)
+       else . end)
+
   else . end;                                                  # end def trim_detail
 
 trim_detail
