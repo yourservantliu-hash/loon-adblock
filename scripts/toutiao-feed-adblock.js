@@ -18,7 +18,7 @@
   }
 
   var reqUrl = String(($request && ($request.url || ($request.headers && ($request.headers[":path"] || $request.headers[":Path"])))) || "");
-  var isCommentApi = /\/tab_comments\//i.test(reqUrl);
+  var isCommentApi = /\/(?:tab_comments|reply_list|2\/comment)\//i.test(reqUrl);
 
   // 顶层极速门禁：覆盖全部 7 类悬浮锚点/激励条（发视频赢奖励、标记一个地址、优惠团购、音乐链接、剪映、拍同款、发文有奖）、五星好评弹窗、广告带货、\uXXXX 转义与 eyJ Base64 JSON
   var FAST_BODY_GATE_RE = /广告|推广|查看详情|立即购买|去抢购|领券购买|立即抢购|人买过|人已买|人已抢|五星好评|我们非常重视您的意见|发视频|拍视频|赢奖励|赢现金|发文有奖|发文赚现金|创作有奖|发帖有奖|回答有奖|参与有奖|讨论有奖|有奖话题|有奖征集|瓜分现金|标记一个地址|标记地址|标记位置|添加位置|添加地址|添加地点|你在哪里|打卡地点|优惠团购|团购优惠|超值团购|限时团购|门店团购|团购套餐|团购券|代金券|汽水音乐|音乐同款|听完整版|完整版歌曲|剪映|剪同款|拍同款|跟拍同款|同款视频|同款模板|同款特效|同款道具|拍日常|一键成片|u53d1\\?u89c6\\?u9891|u8d62\\?u5956\\?u52b1|u53d1\\?u6587|u6709\\?u5956|u6807\\?u8bb0|u5730\\?u5740|u4f4d\\?u7f6e|u4f18\\?u60e0|u56e2\\?u8d2d|u526a\\?u6620|u97f3\\?u4e50|u6c7d\\?u6c34|u539f\\?u58f0|u62cd\\?u540c\\?u6b3e|u540c\\?u6b3e|u5e7f\\?u544a|u63a8\\?u5e7f|u8d2d\\?u4e70|u8be6\\?u60c5|u4e94\\?u661f\\?u597d\\?u8bc4|byteimg|ecombd|ec_goods|echybrid|raw_ad|aweme_raw_ad|ad_id|is_ad|ad_data|ad_info|ad_label|ecom_card|goods_info|commodity|market_feedback|praise_dialog|praise_guide|app_store_star|anchor|poi_info|poi_data|poi_struct|poi_tag|poi_bar|poi_card|poi_spu|poi_trade|location_info|location_tag|add_location|groupon|group_buy|life_service|local_life|life_poi|spu_info|jianying|videocut|capcut|lv_template|lv_info|lvtemplate|music|bgm|luna|qishui|song_info|shoot_same|follow_shoot|cut_same|ulike|mv_info|prop_info|sticker|incentive|publish_guide|shoot_guide|task_info|reward_bar|send_thread|send_post|ugc_bubble|publisher_bar|bottom_bar|comment_bar|discuss_bar|topic_bar|wenda_bar|activity_bar|guide_bar|lynx_bar|floating_bar|float_bar|luckycat|"eyJ/i;
@@ -309,7 +309,7 @@
     var prefix = "__TT_BI_";
     while (raw.indexOf(prefix) !== -1) prefix += "X";
     var exact = [];
-    var prepared = raw.replace(/"(?:[^"\\]+|\\[\s\S])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, function (t) {
+    var prepared = raw.replace(/"(?:[^"\\]|\\[\s\S])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g, function (t) {
       if (t.charAt(0) === '"' || !/^-?\d{16,}$/.test(t)) return t;
       if (Math.abs(Number(t)) <= 9007199254740991) return t;
       return '"' + prefix + (exact.push(t) - 1) + '__"';
@@ -519,18 +519,20 @@
     return false;
   }
 
-  function cleanSubWidgetsDeep(node, depth, isCommentContext) {
+  function cleanSubWidgetsDeep(node, depth, isCommentContext, inGraphicPost) {
     if (!node || typeof node !== "object" || depth > 8) return false;
     var removed = false;
 
     if (Array.isArray(node)) {
       for (var ai = 0; ai < node.length; ai++) {
         if (node[ai] && typeof node[ai] === "object") {
-          if (cleanSubWidgetsDeep(node[ai], depth + 1, isCommentContext)) removed = true;
+          if (cleanSubWidgetsDeep(node[ai], depth + 1, isCommentContext, inGraphicPost)) removed = true;
         }
       }
       return removed;
     }
+
+    var curGraphic = Boolean(inGraphicPost || node.images || node.image_infos || node.image_post_info || node.graphicCustom);
 
     if (!isCommentContext) {
       for (var di = 0; di < DIRECT_STRIP_KEYS.length; di++) {
@@ -545,8 +547,8 @@
           }
         }
       }
-      // 非图文轮播视频（无 images / image_infos / image_post_info / graphicCustom）剥离悬浮「音乐链接」载体字段（视频本身音频已内嵌在 play_addr / videoInfo MP4 流中）
-      if (!node.images && !node.image_infos && !node.image_post_info && !node.graphicCustom) {
+      // 非图文轮播视频（无 images / image_infos / image_post_info / graphicCustom，含父层 itemCell 继承）剥离悬浮「音乐链接」载体字段（视频本身音频已内嵌在 play_addr / videoInfo MP4 流中）
+      if (!curGraphic) {
         var musicKeys = ["music", "music_info", "bgm_info", "added_sound_music_info", "original_music_info"];
         for (var mi = 0; mi < musicKeys.length; mi++) {
           var mk = musicKeys[mi];
@@ -593,7 +595,7 @@
                 removed = true;
                 continue;
               }
-              if (cleanSubWidgetsDeep(p.value, depth + 1, isCommentContext)) {
+              if (cleanSubWidgetsDeep(p.value, depth + 1, isCommentContext, curGraphic)) {
                 node[k] = stringifyJsonSafe(p);
                 removed = true;
               }
@@ -610,7 +612,7 @@
                   removed = true;
                   continue;
                 }
-                if (cleanSubWidgetsDeep(pb.value, depth + 1, isCommentContext)) {
+                if (cleanSubWidgetsDeep(pb.value, depth + 1, isCommentContext, curGraphic)) {
                   var reStr = stringifyJsonSafe(pb);
                   var isUrlSafe = val.indexOf("-") >= 0 || val.indexOf("_") >= 0;
                   var hasPad = val.indexOf("=") >= 0;
@@ -640,7 +642,7 @@
           }
           for (var ci = 0; ci < val.length; ci++) {
             if (val[ci] && typeof val[ci] === "object") {
-              if (cleanSubWidgetsDeep(val[ci], depth + 1, listIsComment)) removed = true;
+              if (cleanSubWidgetsDeep(val[ci], depth + 1, listIsComment, curGraphic)) removed = true;
             }
           }
         } else {
@@ -653,7 +655,7 @@
               continue;
             }
             if (isStructuralContainer(el)) {
-              if (cleanSubWidgetsDeep(el, depth + 1, isCommentContext)) removed = true;
+              if (cleanSubWidgetsDeep(el, depth + 1, isCommentContext, curGraphic)) removed = true;
               nextArr.push(el);
               continue;
             }
@@ -661,7 +663,7 @@
               arrChanged = true;
               continue;
             }
-            if (cleanSubWidgetsDeep(el, depth + 1, isCommentContext)) removed = true;
+            if (cleanSubWidgetsDeep(el, depth + 1, isCommentContext, curGraphic)) removed = true;
             nextArr.push(el);
           }
           if (arrChanged) {
@@ -676,7 +678,7 @@
         var isContainer = WRAPPER_CONTAINER_KEYS[k] === 1 || isStructuralContainer(val);
         if (isContainer) {
           var subIsComment = isCommentContext || k === "comment" || k === "reply";
-          var childHit = cleanSubWidgetsDeep(val, depth + 1, subIsComment);
+          var childHit = cleanSubWidgetsDeep(val, depth + 1, subIsComment, curGraphic);
           if (childHit) {
             removed = true;
           } else if (depth === 0 && k === "data" && !isCommentApi && !isStructuralContainer(val) && matchesWidgetTarget(val)) {
@@ -687,7 +689,7 @@
           if (!isCommentContext && matchesWidgetTarget(val)) {
             delete node[k];
             removed = true;
-          } else if (cleanSubWidgetsDeep(val, depth + 1, isCommentContext)) {
+          } else if (cleanSubWidgetsDeep(val, depth + 1, isCommentContext, curGraphic)) {
             removed = true;
           }
         }
@@ -775,33 +777,55 @@
     return false;
   }
 
+  var COMMENT_PROSE_STRIP_KEYS = {
+    text: 1,
+    content: 1,
+    rich_content: 1,
+    content_unescape: 1,
+    reply_text: 1,
+    reply_list: 1,
+    reply_to_comment: 1,
+    share_info: 1,
+    user_name: 1,
+    screen_name: 1,
+    nickname: 1,
+    title: 1,
+    abstract: 1,
+    desc: 1,
+    description: 1
+  };
+
+  function stripCommentProseDeep(val, depth) {
+    if (!val || typeof val !== "object" || depth > 5) return val;
+    if (Array.isArray(val)) {
+      var arr = [];
+      for (var i = 0; i < val.length; i++) {
+        arr.push(stripCommentProseDeep(val[i], depth + 1));
+      }
+      return arr;
+    }
+    var out = {};
+    for (var k in val) {
+      if (!Object.prototype.hasOwnProperty.call(val, k)) continue;
+      if (COMMENT_PROSE_STRIP_KEYS[k]) continue;
+      out[k] = stripCommentProseDeep(val[k], depth + 1);
+    }
+    return out;
+  }
+
   function isAdCommentItem(item) {
     if (!item || typeof item !== "object") return false;
     if (isAdContentObj(item)) return true;
     if (item.comment && typeof item.comment === "object" && isAdContentObj(item.comment)) {
       return true;
     }
-    // 评论区：剥离真实读者评论正文 text / reply_list 后检测是否存在广告/商城图床或带货协议，防止误删读者自己打了“查看详情”四字的正常评论
-    var clone = {};
-    for (var k in item) {
-      if (!Object.prototype.hasOwnProperty.call(item, k)) continue;
-      if (k === "comment" && item.comment && typeof item.comment === "object") {
-        var cClone = {};
-        for (var ck in item.comment) {
-          if (ck !== "text" && ck !== "content" && ck !== "reply_list" && Object.prototype.hasOwnProperty.call(item.comment, ck)) {
-            cClone[ck] = item.comment[ck];
-          }
-        }
-        clone.comment = cClone;
-      } else {
-        clone[k] = item[k];
-      }
-    }
+    // 评论区：递归剥离全部读者评论正文/回复引用/昵称后，仅检测明确广告/商城图床或带货协议，禁用纯文本按钮匹配，杜绝误删真实读者评论
+    var clone = stripCommentProseDeep(item, 0);
     var s = JSON.stringify(clone);
-    if (isAdJsonString(s, false)) return true;
+    if (isAdJsonString(s, true)) return true;
     if (s.indexOf('\\"') >= 0 && FAST_AD_HINT_RE.test(s)) {
       var unescaped = s.replace(/\\"/g, '"');
-      if (isAdJsonString(unescaped, false)) return true;
+      if (isAdJsonString(unescaped, true)) return true;
     }
     return false;
   }
@@ -827,7 +851,6 @@
     if (isAdContentObj(item)) return true;
     if (item.assembleCell && typeof item.assembleCell === "object") {
       if (isAdContentObj(item.assembleCell)) return true;
-      if (isAdJsonString(JSON.stringify(item.assembleCell), true)) return true;
       return false;
     }
     if (item.aweme_info && typeof item.aweme_info === "object" && isAdContentObj(item.aweme_info)) return true;
@@ -898,9 +921,14 @@
 
     // 兼容超长 >2KB 查询串导致 Loon $request.url 为空串 "" 时的评论流识别，保护真实读者评论不被按信息流卡片过滤
     if (!isCommentApi && !Array.isArray(obj)) {
+      var d0 = Array.isArray(obj.data) && obj.data.length > 0 ? obj.data[0] : null;
+      var dd0 = obj.data && typeof obj.data === "object" && !Array.isArray(obj.data) && Array.isArray(obj.data.data) && obj.data.data.length > 0
+        ? obj.data.data[0]
+        : null;
       if (
         Array.isArray(obj.stick_comments) ||
-        (Array.isArray(obj.data) && obj.data.length > 0 && obj.data[0] && typeof obj.data[0] === "object" && obj.data[0].comment && obj.data[0].comment.text !== undefined)
+        (d0 && typeof d0 === "object" && ((d0.comment && d0.comment.text !== undefined) || (d0.reply_id !== undefined && d0.text !== undefined))) ||
+        (dd0 && typeof dd0 === "object" && (dd0.text !== undefined || (dd0.comment && dd0.comment.text !== undefined)))
       ) {
         isCommentApi = true;
       }
@@ -919,38 +947,48 @@
     if (filterFeedListInPlace(obj, "stick_comments", true)) {
       changed = true;
     }
-    if (obj.data && typeof obj.data === "object" && !Array.isArray(obj.data) && !isCommentApi) {
-      var nestedFeedKeys = ["data", "feed_data", "sub_data", "aweme_list", "item_list", "cards", "video_list"];
-      for (var ni = 0; ni < nestedFeedKeys.length; ni++) {
-        if (filterFeedListInPlace(obj.data, nestedFeedKeys[ni], false)) {
-          changed = true;
+    if (obj.data && typeof obj.data === "object" && !Array.isArray(obj.data)) {
+      if (isCommentApi) {
+        if (filterFeedListInPlace(obj.data, "data", true)) changed = true;
+      } else {
+        var nestedFeedKeys = ["data", "feed_data", "sub_data", "aweme_list", "item_list", "cards", "video_list"];
+        for (var ni = 0; ni < nestedFeedKeys.length; ni++) {
+          if (filterFeedListInPlace(obj.data, nestedFeedKeys[ni], false)) {
+            changed = true;
+          }
         }
       }
     }
 
     // 2. 深度递归剥离正常视频/文章/评论顶层挂载中的「发文有奖 · 去讨论」底部横条与「拍同款 · 跟拍同款视频」悬浮锚点栏
-    if (cleanSubWidgetsDeep(obj, 0, false)) {
+    if (cleanSubWidgetsDeep(obj, 0, false, false)) {
       changed = true;
     }
 
     if (changed) {
       var outStr = stringifyJsonSafe(parsedRoot);
       var rawHdrs = $response && $response.headers;
-      if (rawHdrs && typeof rawHdrs === "object" && Array.isArray(obj.data)) {
-        var hasStreamLen = false;
+      if (rawHdrs && typeof rawHdrs === "object") {
+        var touchHdrs = false;
         var nextHdrs = {};
         for (var hk in rawHdrs) {
           if (!Object.prototype.hasOwnProperty.call(rawHdrs, hk)) continue;
           var lk = hk.toLowerCase();
-          if (lk === "content-length") continue;
+          if (lk === "content-length") {
+            touchHdrs = true;
+            continue;
+          }
           if (lk === "x-stream-response-datalen") {
-            nextHdrs[hk] = String(obj.data.length);
-            hasStreamLen = true;
+            var byteLen = typeof TextEncoder !== "undefined"
+              ? new TextEncoder().encode(outStr).length
+              : unescape(encodeURIComponent(outStr)).length;
+            nextHdrs[hk] = String(byteLen);
+            touchHdrs = true;
           } else {
             nextHdrs[hk] = rawHdrs[hk];
           }
         }
-        if (hasStreamLen) {
+        if (touchHdrs) {
           $done({ headers: nextHdrs, body: outStr });
           return;
         }

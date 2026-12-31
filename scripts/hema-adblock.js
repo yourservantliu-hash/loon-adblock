@@ -144,6 +144,9 @@
       return changed;
     }
     for (const k of Object.keys(node)) {
+      if (/version|config|meta/i.test(k) && !/rule|splash|pop|ad|trigger|activity|campaign|banner|float/i.test(k)) {
+        continue;
+      }
       const v = node[k];
       if (Array.isArray(v)) {
         if (v.length > 0) {
@@ -170,9 +173,7 @@
           } catch (_) {}
         }
       } else if (v && typeof v === "object") {
-        if (/rule|splash|pop|ad|trigger|activity|campaign|banner|float/i.test(k) && !/version|config|meta/i.test(k)) {
-          if (cleanLoadAppRuleNode(v, depth + 1)) changed = true;
-        } else if (cleanLoadAppRuleNode(v, depth + 1)) {
+        if (cleanLoadAppRuleNode(v, depth + 1)) {
           changed = true;
         }
       } else if (/^(?:clearCache|needClear|clearAll)$/i.test(k) && v === false) {
@@ -294,8 +295,14 @@
             (sc) => sc && (sc.bizCode === "shop_walk_top_picture" || sc.bizCode === "shop_walk_shop_util" || sc.bizCode === "shop_walk_bistro")
           );
           if (d.scenes.length !== before) modified = true;
-        } else if (/TBHomeViewController|FFHippoHomeViewController|Splash|Welcome/i.test(pageName)) {
-          // 冷启动或首页挂载请求 querysinglepage（开屏年货节单页/全屏活动浮层）直接清空
+        } else if (
+          /Splash|Welcome/i.test(pageName) ||
+          (/TBHomeViewController|FFHippoHomeViewController/i.test(pageName) &&
+            (!Array.isArray(d.scenes) ||
+              filterAdScenes(d.scenes).changed ||
+              /年货|好礼|红包|领券|大促|开屏|浮层|弹窗|splash|poplayer|popup/i.test(JSON.stringify(d))))
+        ) {
+          // 冷启动或首页挂载请求开屏/大促全屏活动单页直接清空，普通非活动单页走下方 filterAdScenes 保留正常内容
           obj.data = {};
           modified = true;
         } else if (Array.isArray(d.scenes)) {

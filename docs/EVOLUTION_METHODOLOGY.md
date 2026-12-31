@@ -19,7 +19,7 @@
    - **永久禁用 `REJECT-DROP`**：静默丢包会导致客户端 Socket 硬挂 `300s` 占满连接池，并令埋点 SDK 在本地 SQLite 无限积压重传引发发热闪退；连接层拒绝一律用 `REJECT-NO-DROP` 或语义化 `200` 回包，常规崩溃/性能遥测（`mon.zijieapi.com` / `log*-applog*` / `ibytedapm`）放行复用单连接清空队列。
    - **字节 Cronet 与纯 UDP P2P 分治**：
      - iOS Cronet 固定走本地 HTTP 代理发 `CONNECT`，规则层 `REJECT` 会触发 12～14 连发 `205ms` 代理故障重试风暴；必须采用 `[Host] = 127.0.0.1` + `[Rule] DIRECT` + `[MITM]`（根域与 `*.` 子域 100% 成对对齐，并用 `-webcast*-ws-open*` 排除纯连接层拒绝的 WebSocket 子域）+ `pangolin-adblock.js` 请求层 `0ms` 返回 HTTP `200` 标准 `status_code: 20001` 无广告包 / 日志回执（100% 路径请求层短路，绝不外连 `127.0.0.1:443`）；
-     - 纯 UDP / 裸二进制 `:8889` P2P 域名（`ndcpp.com` / `wmzfylgdsz` / `kuiniuca` / `xinqiucc` / `tianwenca`）在 `domain-reject-mode = Request` 下严禁写 `[Rule] REJECT*` 或放进 `[MITM]`，必须用 `[Host] = 127.0.0.1` + `[Rule] DIRECT` 交由 iOS 内核环回口 `lo0` `0.001ms` 原地拒绝，**同时在 `[Rewrite]` 配置纯明文 `^http:\/\/` 请求层 `reject_dict(200)` 短路**（防止其明文 `:80` 种子拉取请求经本地 HTTP 代理连接 `127.0.0.1:80` 报错重试）。
+     - 纯 UDP / 裸二进制 `:8889` P2P 域名（`ndcpp.com` / `wmzfylgdsz` / `kuiniuca` / `xinqiucc` / `tianwenca`）在 `domain-reject-mode = Request` 下严禁写 `[Rule] REJECT*` 或放进 `[MITM]`，必须用 `[Host] = 127.0.0.1` + `[Rule] DIRECT` + 主配置 `real-ip` 交由 iOS 内核环回口 `lo0` `0.001ms` 原地拒绝（防 TUN 分配 `198.18.x.x` Fake-IP 导致 UDP `:8889` 绕过 `[Host]`），**同时在 `[Rewrite]` 配置纯明文 `^http:\/\/` 请求层 `reject_dict(200)` 短路**（防止其明文 `:80` 种子拉取请求经本地 HTTP 代理连接 `127.0.0.1:80` 报错重试）；高频腾讯追踪域 `hq-tracking-zq.qq.com` 统一走 `127.0.0.1 + DIRECT + MITM + 200 {}` 零重试短路。
    - **阿里系 MTOP（菜鸟 / 淘宝 / 闲鱼 / 盒马）三件套铁律**：
      1. 严禁在 `[Rewrite]` 对 `/(gw|h5)/mtop.` 使用无协议头的 `reject_dict(200)` 或 `response.body.mock`（缺失 `x-retcode: SUCCESS` 会被 `MTOPSDK` 判为协议异常并激活客户端瀑布流竞价 SDK），必须由脚本携带 `x-retcode: SUCCESS` 应答；
      2. 必须覆盖 `/(?:gw|h5)/` 的 Zstd 字典压缩降级（`Accept-Encoding: gzip` + 删 `available-dictionary` / `x-zstd`）；
@@ -40,13 +40,13 @@
 ## 二、`conf ⇔ 13 插件 ⇔ 6 远程规则 ⇔ 本机 Clash` 全链路严密配合方法论
 
 1. **主配置 `[General]` 与插件零干扰**：
-   - `skip-proxy` 与 `real-ip` 绝不可命中任何插件的 `[MITM]` 或 `[Host]`（保 Siri/Relay/OpenAI 绕过 `<1ms` 本地代理假 RTT、保 `*.qpic.cn`/`*.qlogo.cn` 真 IP 消除微信 `::ffff:198.18.x.x` 误走香港裂图、保 `weatherkit.apple.com` 正常进入天气插件 MITM）；
+   - `skip-proxy` 与 `real-ip` 绝不可命中任何开启 `[MITM]` 的域名（保 Siri/Relay/OpenAI 绕过 `<1ms` 本地代理假 RTT、保 `*.qpic.cn`/`*.qlogo.cn` 真 IP + `URL-REGEX,[::ffff:198.18.x.x] DIRECT` 兜底消除微信虚拟 IP 误走香港裂图、允许纯 UDP P2P 环回域进入 `real-ip` 防止 TUN Fake-IP 绕过 `[Host]=127.0.0.1`、保 `weatherkit.apple.com` 正常进入天气插件 MITM）；
    - `push.apple.com` 必须在 `apple.com,tw-IEPL` 之前置顶 `DIRECT`，保障 iOS 夜间 Wi-Fi 硬件 `TCP KeepAlive Offload` 低功耗休眠；
    - `bypass-tun` 严格仅限 RFC 私网/回环/组播段（严禁放入 `2408/2409/240c/240e::/16` 等国内公网 IPv6 段防裸 IPv6 广告绕过 `utun`）；主配置 IPv6 瞬时回退仅限 Cloudflare/Apple/Fastly/Google 5 个精确 AS 段，**严禁**封锁 RFC 6052 标准 NAT64 前缀 `64:ff9b::/96` 或 `2600::/12`、`2a00::/12`。
 2. **主配置本地 `[Rule]`、插件 `[Rule]` 与 `[Remote Rule]` 三层咬合**：
    - **分流最高铁律**：`tw-IEPL`（17 节点纯物理 IPv4 零 DNS 延迟，`interval=600`）**严格仅限 Apple 生态与 OpenAI / ChatGPT 全家桶**（必须包含 `chatgptusercontent.com`、`featuregates.org`、`chat.com`、`oai/openai.azure.com` 等附属域，防止主站走台湾而附件/特性开关落入 `gfw.txt`/`FINAL` 走香港锁区）；其余所有海外服务（Grok、Claude、Gemini、Perplexity、Google、X、Spotify、WAQI、Open-Meteo 等）一律走 `HK-Auto`；
    - **防主配置提前放行遮蔽插件**：主配置本地 `[Rule]` 位于所有插件之前执行——因此 Google 移动广告/视频贴片/SODAR 验证域（`adtrafficquality.google`、`ads.youtube.com`、`adservice.google.com/.hk/.tw`、`imasdk`、`mobileads`、`pagead*` 等）必须在主配置第 5 层（第 9 层 Google `HK-Auto` 之前）前置拦截；`apple.com` 必须豁免 4 个穿透至插件层的子域（`weatherkit` / `weather-analytics-events` / `iadsdk` / `api-adservices`）并由 `rules/apple-plugin-fallback.list` (`tw-IEPL`) 托底；`spotify.com` 不写入主配置本地 `[Rule]` 以便先穿透 `#7` 插件层阻断 QUIC 与广告；
-   - **在线路由全表仿真**：所有国内 App 的 `[MITM]` 域名与高频业务主域必须在域名层 `0ms` 命中 `China_Domain.list` 或 `rules/china-direct-supplement.list` (`DIRECT`)，且不被上方的 `gfw.txt` / `ProxyLite.list` 误抢走，避免回落 `cncidr.txt` 触发阻塞式 DNS 解析或 Anycast 漏走香港。
+   - **在线路由全表仿真**：所有国内 App 的 `[MITM]` 域名与高频业务主域必须在域名层 `0ms` 命中 `China_Domain.list` 或 `rules/china-direct-supplement.list` (`DIRECT`)（注意字节 VOD 根域如 `dcarvod.com`/`toutiaovod.com`/`douyinvod.com`/`qznovelvod.com`/`volcvod.com` 必须置于远程补充直连集而非 `08-ByteDance.lpx` 插件内部，防止遮蔽下游 `#13` 通用底座规则），且不被上方的 `gfw.txt` / `ProxyLite.list` 误抢走，避免回落 `cncidr.txt` 触发阻塞式 DNS 解析或 Anycast 漏走香港。
 3. **12+1 插件拓扑与子开关解耦自洽**：
    - 保持 `首屏高频 #1~6 -> 次屏日常 #7~12 -> 通用联盟底座 #13` 先专后通拓扑，以及各插件内 `[Rule]` 四层序、`[Rewrite]` 六层序、`[Script]` 二层序；
    - 多开关（`[Argument]` `app_*`）插件内严禁使用 `[Host] = 127.0.0.1`；单独关闭任一其他插件或任一兄弟子开关时，剩余开启功能的 `QUIC`、`Alt-Svc`、Zstd 降级与 `x-bin-length` 剥离必须 100% 独立闭环。
@@ -61,6 +61,6 @@
    - 修改任何自托管 `.js` 或 `.jq` 后，**必须递增引用处的 `?v=` 版本参数**穿透客户端缓存；升级上游 `NSRingo/WeatherKit` 后**必须**立即运行 `python3 tools/patch_weatherkit_tianshu.py` 重新挂载天枢美标 EPA (`WAQI_InstantCast_US`)、台湾地区大湾区坐标围栏、WAQI 实测站级联与 22 项天气卡片全解锁补丁。
 2. **强制执行全栈自动化验真命令**：
    - 每次修改或定时进化任务收官前，**必须运行 `python3 tools/verify_modular_suite.py --online` 全绿通过**：
-     - 全量 29 份自定义 + 自托管 JS 脚本在异步感知的 Node VM 下跑通 **9 类对抗输入压测**（空 URL、空响应体、`undefined` 响应体、`>2KB` 截断空 URL、畸形 JSON、`null`、数组、空二进制、损坏二进制），强制断言 **0 异常且严格仅调用 1 次 `$done()`**；
+     - 全量 31 份自定义、自托管与 WeatherKit JS 脚本（连同 6 份自托管 `assets/chronos/*.zip` 本地二进制字典）在异步感知的 Node VM 下跑通 **9 类对抗输入压测**（空 URL、空响应体、`undefined` 响应体、`>2KB` 截断空 URL、畸形 JSON、`null`、数组、空二进制、损坏二进制），强制断言 **0 异常且严格仅调用 1 次 `$done()`**；
      - 全量内联 `jq` 与 4 份 `.jq` 文件包含 `. as $orig | ... catch $orig` 护甲并通过 `/usr/bin/jq` 5 类畸形输入压测；
      - 在线拉取全部 6 组远程规则仿真验证 `conf + 13 插件 + 6 远程规则` 完整路由表零泄漏、零遮蔽、零碰撞。

@@ -37,6 +37,7 @@ function describeSection(section) {
   if (r.value !== 0x0a) return null; // header must be field 1, length-delimited
   r = readVarint(section, r.pos);
   const headerEnd = r.pos + r.value;
+  if (headerEnd > section.length) return null;
   const header = section.subarray(r.pos, headerEnd);
   let name = "";
   for (let i = 0; i < header.length; i++) name += String.fromCharCode(header[i]);
@@ -99,14 +100,18 @@ function stripAds(body) {
 }
 
 try {
-  const body = $response.body;
-  const bytes = body instanceof Uint8Array ? body : new Uint8Array(body);
-  const out = stripAds(bytes);
-  if (out) {
-    $done({ body: out });
-  } else {
-    console.log("Spotify Home: no ad section found");
+  const body = $response && $response.body;
+  if (!body || typeof body === "string") {
     $done({});
+  } else {
+    const bytes = body instanceof Uint8Array ? body : new Uint8Array(body);
+    const out = stripAds(bytes);
+    if (out) {
+      $done({ body: out });
+    } else {
+      console.log("Spotify Home: no ad section found");
+      $done({});
+    }
   }
 } catch (e) {
   console.log(`Spotify Home: response left unchanged (${e})`);

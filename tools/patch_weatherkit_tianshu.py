@@ -1,23 +1,30 @@
 #!/usr/bin/env python3
 """
-patch_weatherkit_tianshu.py — Deterministic Tianshu-Yufeng enhancer for NSRingo/WeatherKit v4.x bundles.
+patch_weatherkit_tianshu.py — Deterministic, idempotent Tianshu-Yufeng enhancer for NSRingo/WeatherKit v4.x bundles.
 
-Fixes 5 upstream gaps for iOS 26/27 + Taiwan Region (zh-Hant-TW) + Mainland China GPS:
-1. Accurate coordinate geofencing (resolveGeoCountry): fixes Taiwan-region iPhones sending country=TW for Shenzhen/Mainland coordinates.
+Reads clean unpatched upstream bundles from scripts/weatherkit/upstream/{request,response}.bundle.js
+and writes deterministic patched bundles to scripts/weatherkit/{request,response}.bundle.js.
+
+Fixes 7 upstream gaps for iOS 26/27 + Taiwan Region (zh-Hant-TW) + Mainland China GPS:
+1. Accurate coordinate geofencing (resolveGeoCountry): fixes Taiwan-region iPhones sending country=TW (or rewritten country=US)
+   for Shenzhen/Mainland coordinates, with sub-kilometer coastal precision at Shenzhen Bay, Dapeng Guanhu, Xiamen Dadeng, and Zhuhai Wanzai.
 2. Zero-token Hybrid Real-Time Ground Station + CAMS AQI Engine (WAQI Nearest Station + Open-Meteo CAMS): fixes Caiyun built-in token
-   returning "缺数据" (obs_time=0) and QWeather built-in token returning HTTP 403, delivering real-time 6-pollutant concentrations
-   (PM2.5, PM10, O3, NO2, SO2, CO), US EPA InstantCast AQI (0-500), primary pollutant, and exact 24h-ago Yesterday US AQI comparison.
-3. Hard-locks US EPA Standard (WAQI_InstantCast_US) + global scale replacement + ReplaceWhenCurrentChange=true as built-in defaults.
-4. Unlocks all 22 Apple WeatherKit capabilities across /api/v1|v2|v3/availability/ (including historicalComparisons, weatherChanges,
-   forecastHighlights, forecastNextHour, weatherMaps, tideEvents, marineForecast, weatherAlerts, weatherAlertNotifications, news, weatherEvents).
-5. Upgrades outgoing /api/v2|v3/weather/ requests to lift country=CN server geo-censoring and auto-request unlocked card datasets.
+   returning "缺数据" (obs_time=0) and QWeather built-in token returning HTTP 403, inverting WAQI 2012 EPA PM2.5 server IAQI back to
+   exact physical µg/m³ before computing authentic 2024 US EPA InstantCast AQI (0-500), primary pollutant, and 24h-ago US AQI comparison.
+3. Fixes InjectComparison dead-code branch when currentIndexProvider="Calculate" + Algorithm="WAQI_InstantCast_US".
+4. Hard-locks US EPA Standard (WAQI_InstantCast_US) + global scale replacement + ReplaceWhenCurrentChange=true as built-in defaults.
+5. Unlocks all 22 Apple WeatherKit capabilities across /api/v1|v2|v3/availability/.
+6. Upgrades outgoing /api/v1|v2|v3/weather/ requests to lift country=CN server geo-censoring and auto-request unlocked card datasets.
+7. Adds HTTP/2 :path/:authority URL reconstruction and empty-$request.url $done({}) crash protection for Loon >2KB URL edge cases.
 """
-import os, subprocess, sys
+import os, subprocess
 
 REPO_AD = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+UPSTREAM_REQ_PATH = os.path.join(REPO_AD, "scripts", "weatherkit", "upstream", "request.bundle.js")
+UPSTREAM_RESP_PATH = os.path.join(REPO_AD, "scripts", "weatherkit", "upstream", "response.bundle.js")
 REQ_PATH = os.path.join(REPO_AD, "scripts", "weatherkit", "request.bundle.js")
 RESP_PATH = os.path.join(REPO_AD, "scripts", "weatherkit", "response.bundle.js")
-MARKER = "/* TIANSHU_WEATHERKIT_V4_1 */"
+MARKER = "/* TIANSHU_WEATHERKIT_V4_1_1 */"
 
 GEO_HELPER_JS = """globalThis.__tianshuGeoCountry=function(lat,lon,ctry,body){
 const aqScale=body?.airQuality?.scale||"";
@@ -27,10 +34,10 @@ const prov=body?.weatherAlerts?.metadata?.providerName||body?.currentWeather?.me
 if(["国家预警信息发布中心","國家預警信息發布中心","National Early Warning Center","中国气象局","中國氣象局"].includes(prov))return"CN";
 const la=Number(lat),lo=Number(lon);
 if(!Number.isFinite(la)||!Number.isFinite(lo))return ctry;
-if((la>=21.8&&la<=25.4&&lo>=119.3&&lo<=122.1)||(la>=24.38&&la<=24.53&&lo>=118.2&&lo<=118.52)||(la>=25.9&&la<=26.4&&lo>=119.85&&lo<=120.55)||(la>=20.65&&la<=20.75&&lo>=116.7&&lo<=116.92))return"TW";
-if(la>=22.10&&la<=22.216&&lo>=113.52&&lo<=113.60)return"MO";
+if((la>=21.8&&la<=25.4&&lo>=119.3&&lo<=122.1)||(la>=24.38&&la<=24.53&&lo>=118.28&&lo<=118.52&&!(la>24.505&&lo<118.39))||(la>=25.9&&la<=26.4&&lo>=119.85&&lo<=120.55)||(la>=20.65&&la<=20.75&&lo>=116.7&&lo<=116.92))return"TW";
+if(la>=22.10&&la<=22.216&&lo>=113.536&&lo<=113.60)return"MO";
 if(la>=22.13&&lo>=113.82&&lo<=114.45){
-const hkTop=lo<113.98?22.465:lo<114.08?22.515:lo<114.15?22.529:lo<114.23?22.553:22.558;
+const hkTop=lo<113.96?22.465:lo<114.03?22.495:lo<114.08?22.515:lo<114.15?22.529:lo<114.23?22.553:lo<114.33?22.558:22.548;
 if(la<=hkTop)return"HK";
 }
 if(body?.airQuality?.scale&&!aqScale.startsWith("HJ6332012")&&Array.isArray(body?.airQuality?.pollutants)&&body.airQuality.pollutants.length>0)return ctry;
@@ -43,14 +50,13 @@ if(la<28.0&&lo<97.0)return ctry;
 if(la>49.2&&lo<115.0)return ctry;
 if(lo<87.3&&la>47.3)return ctry;
 if(lo<79.0&&la<35.5)return ctry;
-if(!ctry||["CN","TW","HK","MO"].includes(ctry))return"CN";
+if(!ctry||["CN","TW","HK","MO","US"].includes(String(ctry).toUpperCase()))return"CN";
 }
 return ctry;
 };""".replace("\n", "")
 
 ALL_SCALES_REPLACE = '["HJ6332012","EPA_NowCast","EU.EAQI","UBA","CA.AQHI","HK.AQHI","CN.AQHI","KR.CAI","SG.NEA","DAQI","FR.ATMO","NAQI","AT.AQI","BE.BelAQI","CZ.AQI","NL.LKI","ICARS","CH.KBI","ES.MITECO","IE.AQIH"]'
 ALL_AVAILABILITY_V2 = '["airQuality","currentWeather","forecastDaily","forecastHourly","forecastPeriodic","historicalComparisons","trendComparison","weatherChanges","weatherChange","forecastHighlights","forecastNextHour","forecastPrecipitation","forecastSnowfall","weatherMaps","weatherAlerts","weatherAlertNotifications","severeWeather","tideEvents","marineForecast","news","weatherEvents","locationInfo"]'
-ALL_DATASETS_DEFAULT = '["airQuality","currentWeather","forecastDaily","forecastHourly","forecastNextHour","weatherAlerts","news","weatherChange","trendComparison","locationInfo"]'
 
 def apply_common_defaults(src, label):
     assert 'Replace:["HJ6332012"]' in src, f"[{label}] Missing Index.Replace anchor"
@@ -65,11 +71,24 @@ def apply_common_defaults(src, label):
     return src
 
 def patch_request(src):
-    if MARKER in src:
-        print("request.bundle.js already patched; restoring clean base from git HEAD first...")
-        src = subprocess.check_output(["git", "-C", REPO_AD, "show", "HEAD:scripts/weatherkit/request.bundle.js"]).decode()
+    assert "TIANSHU_WEATHERKIT" not in src, "[REQ] Upstream base must be clean unpatched bundle"
     src = MARKER + GEO_HELPER_JS + src
     src = apply_common_defaults(src, "REQ")
+
+    # 0. HTTP/2 :path/:authority URL reconstruction & empty-URL $done({}) protection
+    old_ee = 'async function ee(t){let a;const s=new URL(t.url);'
+    assert old_ee in src, "[REQ] Missing async function ee(t) anchor"
+    new_ee = (
+        'async function ee(t){let a;'
+        'if(!t?.url){const _p=t?.headers?.[":path"]||t?.headers?.[":Path"]||"",_h=t?.headers?.[":authority"]||t?.headers?.Host||t?.headers?.host||"weatherkit.apple.com";'
+        'if(!_p)return{$request:{},$response:void 0};t.url=`https://${_h}${_p.startsWith("/")?_p:"/"+_p}`;}'
+        'const s=new URL(t.url);'
+    )
+    src = src.replace(old_ee, new_ee, 1)
+
+    old_finally_undef = 'case"undefined":n($request);break;'
+    assert old_finally_undef in src, "[REQ] Missing finally undefined anchor"
+    src = src.replace(old_finally_undef, 'case"undefined":n($request?.url?$request:{});break;', 1)
 
     # 1. Resolve true geographic country in parseWeatherKitURL (jt)
     old_parse_ret = 'return e.info("✅ parseWeatherKitURL"'
@@ -80,7 +99,7 @@ def patch_request(src):
         1,
     )
 
-    # 2. Strip If-Modified-Since alongside If-None-Match, lift country=CN geo-censoring on availability & weather, and auto-expand city dataSets
+    # 2. Strip If-Modified-Since alongside If-None-Match, lift country=CN geo-censoring on availability & v1/v2/v3 weather, and auto-expand city dataSets
     old_hdr_del = 'delete t?.headers?.["If-None-Match"],delete t?.headers?.["if-none-match"]'
     assert old_hdr_del in src, "[REQ] Missing If-None-Match delete anchor"
     src = src.replace(
@@ -94,7 +113,7 @@ def patch_request(src):
     tianshu_req_upgrade = (
         'case /^\\/api\\/v[123]\\/availability\\//i.test(s.pathname):'
         'if("CN"===s.searchParams.get("country")?.toUpperCase())s.searchParams.set("country","US");break;'
-        'case s.pathname.startsWith("/api/v2/weather/"):case s.pathname.startsWith("/api/v3/weather/"):'
+        'case s.pathname.startsWith("/api/v1/weather/"):case s.pathname.startsWith("/api/v2/weather/"):case s.pathname.startsWith("/api/v3/weather/"):'
         'if("CN"===s.searchParams.get("country")?.toUpperCase())s.searchParams.set("country","US");'
         'if(s.searchParams.has("dataSets")){'
         'const ds=s.searchParams.get("dataSets").split(",").filter(Boolean);'
@@ -107,16 +126,21 @@ def patch_request(src):
     src = src.replace(old_mac_case, tianshu_req_upgrade, 1)
     return src
 
+# Note: WAQI's server computes msg.iaqi.pm25.v using 2012 US EPA breakpoints ([0,12.0], [12.1,35.4], [35.5,55.4], [55.5,150.4], [150.5,250.4], [250.5,500.4]),
+# whereas NSRingo's WAQI_InstantCast_US table uses 2024 US EPA breakpoints ([0,9.0], ...). Inverting PM2_5 with the 2012 WAQI server table recovers the exact
+# physical µg/m³ station concentration so Pollutants2AQI can then calculate authentic 2024 US EPA InstantCast AQI without downward bias!
 HYBRID_WAQI_METHOD = """async HybridAirQuality(){
 e.info("☑️ Tianshu.HybridAirQuality");
 const failed={metadata:{providerName:"WAQI",temporarilyUnavailable:!0},pollutants:[],previousDayComparison:_.Config.CompareCategoryIndexes.UNKNOWN};
 const la=Number(this.latitude),lo=Number(this.longitude);
 if(!Number.isFinite(la)||!Number.isFinite(lo))return failed;
 const ugm3=_.Config.Units.WeatherKit.ugm3,usScale=_.Config.Scales.WAQI_InstantCast_US;
+const waqi2012Pm25=[{indexes:[0,50],amounts:[0,12]},{indexes:[51,100],amounts:[12.1,35.4]},{indexes:[101,150],amounts:[35.5,55.4]},{indexes:[151,200],amounts:[55.5,150.4]},{indexes:[201,300],amounts:[150.5,250.4]},{indexes:[301,500],amounts:[250.5,500.4]}];
 const invIaqi=(wkType,subIdx)=>{
 const ps=usScale?.pollutants?.[wkType];
 if(!ps||!Number.isFinite(subIdx)||subIdx<0)return null;
-const rng=ps.ranges.value.find(r=>Number.isFinite(r.indexes[1])&&subIdx<=r.indexes[1])||ps.ranges.value[5];
+const tbl="PM2_5"===wkType?waqi2012Pm25:ps.ranges.value;
+const rng=tbl.find(r=>Number.isFinite(r.indexes[1])&&subIdx<=r.indexes[1])||tbl[5];
 if(!rng)return null;
 const[iLo,iHi]=rng.indexes,[cLo,cHi]=rng.amounts;
 const raw=iHi>iLo?cLo+((subIdx-iLo)/(iHi-iLo))*(cHi-cLo):cLo;
@@ -235,11 +259,20 @@ _yesterdayProviderName:`${pName} (US EPA)`
 }""".replace("\n", "")
 
 def patch_response(src):
-    if MARKER in src:
-        print("response.bundle.js already patched; restoring clean base from git HEAD first...")
-        src = subprocess.check_output(["git", "-C", REPO_AD, "show", "HEAD:scripts/weatherkit/response.bundle.js"]).decode()
+    assert "TIANSHU_WEATHERKIT" not in src, "[RESP] Upstream base must be clean unpatched bundle"
     src = MARKER + GEO_HELPER_JS + src
     src = apply_common_defaults(src, "RESP")
+
+    # 0. HTTP/2 :path/:authority URL reconstruction & empty-URL $done({}) protection
+    old_ui = 'async function Ui(t,s){const n=new URL(t.url);'
+    assert old_ui in src, "[RESP] Missing async function Ui(t,s) anchor"
+    new_ui = (
+        'async function Ui(t,s){'
+        'if(!t?.url){const _p=t?.headers?.[":path"]||t?.headers?.[":Path"]||"",_h=t?.headers?.[":authority"]||t?.headers?.Host||t?.headers?.host||"weatherkit.apple.com";'
+        'if(!_p)return{};t.url=`https://${_h}${_p.startsWith("/")?_p:"/"+_p}`;}'
+        'const n=new URL(t.url);'
+    )
+    src = src.replace(old_ui, new_ui, 1)
 
     # 1. Expand ColorfulClouds AirQuality country allowlist to include TW
     old_cc_aq = 'AirQuality:["CN","HK","MO"]'
@@ -287,8 +320,7 @@ def patch_response(src):
     assert waqi_anchor in src, "[RESP] Missing WAQI class fi anchor"
     src = src.replace(waqi_anchor, 'class fi{' + HYBRID_WAQI_METHOD + 'constructor(t,i){', 1)
 
-    # 6. Wire Bi() InjectPollutants to auto-fallback to i.waqi.HybridAirQuality() whenever ColorfulClouds/QWeather returns empty/unavailable pollutants,
-    #    AND also fetch HybridAirQuality when Apple gave non-US pollutants or empty pollutants and we want US station comparison!
+    # 6. Wire Bi() InjectPollutants to auto-fallback to i.waqi.HybridAirQuality() whenever ColorfulClouds/QWeather returns empty/unavailable pollutants
     old_inj_pol = (
         'const a=!Array.isArray(t?.pollutants)||0===t.pollutants.length,o=a?await async function(t,i){'
         'if("QWeather"===(e.info("☑️ InjectPollutants"),t?.AirQuality?.Current?.Pollutants?.Provider))'
@@ -308,7 +340,13 @@ def patch_response(src):
     )
     src = src.replace(old_inj_pol, new_inj_pol, 1)
 
-    # 7. Wire Bi() InjectComparison to use HybridAirQuality's exact 24h-ago US EPA categoryIndex first (or fallback cleanly if Caiyun/QWeather fails)
+    # 7. Fix c=t=>... US EPA check in InjectComparison so Calculate + WAQI_InstantCast_US passes t?.categoryIndex,
+    #    and wire Bi() InjectComparison to use HybridAirQuality's exact 24h-ago US EPA categoryIndex!
+    old_is_epa = 'c=t=>{switch(e.info("☑️ isHJ6332012",`currentIndexProvider: ${t}`),t){case"WAQI":case"ColorfulCloudsUS":return e.info("✅ isHJ6332012",!0),!0;default:return e.info("✅ isHJ6332012",!1),!1}}'
+    assert old_is_epa in src, "[RESP] Missing InjectComparison isEPA (c=t=>...) anchor"
+    new_is_epa = 'c=t=>{switch(e.info("☑️ isEPA",`currentIndexProvider: ${t}`),t){case"Calculate":return"WAQI_InstantCast_US"===s?.AirQuality?.Calculate?.Algorithm;case"WAQI":case"ColorfulCloudsUS":return e.info("✅ isEPA",!0),!0;default:return e.info("✅ isEPA",!1),!1}}'
+    src = src.replace(old_is_epa, new_is_epa, 1)
+
     old_inj_cmp = 'p=u?await async function(t,i,s,n,a){e.info("☑️ InjectComparison");'
     assert old_inj_cmp in src, "[RESP] Missing Bi() InjectComparison anchor"
     new_inj_cmp = (
@@ -320,20 +358,23 @@ def patch_response(src):
         '};}'
     )
     src = src.replace(old_inj_cmp, new_inj_cmp, 1)
-    # Also if Apple had native pollutants (e.g. HK/TW/overseas) and Caiyun yesterday returned aqi=0/3 or failed, fallback to HybridAirQuality for yesterday comparison!
+
     old_cmp_err = 'return e.error("colorfulCloudsComparison",`无法从彩云天气获取${s.metadata.temporarilyUnavailable?"昨日":"今日"}的空气质量数据`),{...s,metadata:n(!0),previousDayComparison:o}'
     assert old_cmp_err in src, "[RESP] Missing colorfulCloudsComparison fallback anchor"
     new_cmp_err = (
-        '{const hy=await a.waqi.HybridAirQuality();'
-        'if(hy?._yesterdayUsCategoryIndex>0&&i>0)return{metadata:{providerName:hy._yesterdayProviderName||"WAQI (US EPA)",temporarilyUnavailable:!1},previousDayComparison:_.CompareCategoryIndexes(i,hy._yesterdayUsCategoryIndex)};}'
+        '{const hy=await a.waqi.HybridAirQuality(),_curCat=i||t?.categoryIndex;'
+        'if(hy?._yesterdayUsCategoryIndex>0&&_curCat>0)return{metadata:{providerName:hy._yesterdayProviderName||"WAQI (US EPA)",temporarilyUnavailable:!1},previousDayComparison:_.CompareCategoryIndexes(_curCat,hy._yesterdayUsCategoryIndex)};}'
         + old_cmp_err
     )
     src = src.replace(old_cmp_err, new_cmp_err, 1)
     return src
 
 def main():
-    req_src = open(REQ_PATH).read()
-    resp_src = open(RESP_PATH).read()
+    assert os.path.exists(UPSTREAM_REQ_PATH) and os.path.exists(UPSTREAM_RESP_PATH), (
+        "Missing clean upstream base bundles in scripts/weatherkit/upstream/!"
+    )
+    req_src = open(UPSTREAM_REQ_PATH).read()
+    resp_src = open(UPSTREAM_RESP_PATH).read()
     new_req = patch_request(req_src)
     new_resp = patch_response(resp_src)
     open(REQ_PATH, "w").write(new_req)
@@ -341,7 +382,7 @@ def main():
     for p in (REQ_PATH, RESP_PATH):
         chk = subprocess.run(["node", "--check", p], text=True, capture_output=True)
         assert chk.returncode == 0, f"Syntax error in {p}: {chk.stderr}"
-    print(f"SUCCESS: Patched request.bundle.js ({len(new_req)}B) & response.bundle.js ({len(new_resp)}B) with TIANSHU_WEATHERKIT_V4_1!")
+    print(f"SUCCESS: Patched request.bundle.js ({len(new_req)}B) & response.bundle.js ({len(new_resp)}B) with TIANSHU_WEATHERKIT_V4_1_1!")
 
 if __name__ == "__main__":
     main()

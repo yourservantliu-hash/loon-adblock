@@ -1,5 +1,5 @@
 . as $orig | if type != "object" then . else (try ((
-if (.data | type) == "object" then
+if ((.code // 0) == 0) and ((.data | type) == "object") then
   .data |= (
       del(.answer, .live_tip, .vip_section, .vip_section_v2, .modular_vip_section) |
       if .sections_v2 then .sections_v2 =

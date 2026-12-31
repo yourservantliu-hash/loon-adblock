@@ -76,9 +76,14 @@ function wrap(no, payload) {
 // Returns the rebuilt message with the first matching field renamed, or null if absent.
 function renameField(buf, depth, matches) {
   const fields = parseFields(buf);
+  let changed = false;
+  const parts = [];
   for (let i = 0; i < fields.length; i++) {
     const f = fields[i];
-    if (f.wire !== 2) continue;
+    if (f.wire !== 2) {
+      parts.push(f.raw);
+      continue;
+    }
     const payload = buf.subarray(f.payloadStart, f.payloadEnd);
     let replacement = null;
     if (matches(f, payload)) replacement = wrap(UNKNOWN_FIELD, payload);
@@ -92,23 +97,29 @@ function renameField(buf, depth, matches) {
       if (inner) replacement = wrap(f.no, inner);
     }
     if (replacement) {
-      const parts = fields.map((g, j) => (j === i ? replacement : g.raw));
-      return concat(parts);
+      changed = true;
+      parts.push(replacement);
+    } else {
+      parts.push(f.raw);
     }
   }
-  return null;
+  return changed ? concat(parts) : null;
 }
 
 try {
-  const body = $response.body;
-  const bytes = body instanceof Uint8Array ? body : new Uint8Array(body);
-  const out = renameField(bytes, 0, (f) => f.no === AD_FIELD);
-  if (out) {
-    console.log("Spotify scroll: ad block hidden");
-    $done({ body: out });
-  } else {
-    console.log("Spotify scroll: no ad block found");
+  const body = $response && $response.body;
+  if (!body || typeof body === "string") {
     $done({});
+  } else {
+    const bytes = body instanceof Uint8Array ? body : new Uint8Array(body);
+    const out = renameField(bytes, 0, (f) => f.no === AD_FIELD);
+    if (out) {
+      console.log("Spotify scroll: ad block hidden");
+      $done({ body: out });
+    } else {
+      console.log("Spotify scroll: no ad block found");
+      $done({});
+    }
   }
 } catch (e) {
   console.log(`Spotify scroll: response left unchanged (${e})`);

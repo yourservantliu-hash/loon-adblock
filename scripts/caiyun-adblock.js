@@ -78,7 +78,10 @@
 
     // 2. 首页与底栏活动横幅（wrapper.cyapi.cn / api.caiyunapp.com / cdn-w.caiyunapp.com 的 /v1/activity，含 >2KB URL 置空结构识别）
     if (url.includes("/v1/activity") || (!url && Array.isArray(obj.activities))) {
-      if (/[?&]type_id=A03(?:&|$)/i.test(url)) {
+      if (
+        /[?&]type_id=A03(?:&|$)/i.test(url) ||
+        (!url && Array.isArray(obj.activities) && obj.activities.some((it) => it && typeof it === "object" && "feature" in it))
+      ) {
         obj.interval = 2592000;
         if (url.includes("wrapper.cyapi.cn")) {
           obj.activities = [];

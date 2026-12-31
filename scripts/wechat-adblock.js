@@ -58,7 +58,6 @@
     }
 
     const adKeys = [
-      "appid",
       "ad_info",
       "ad_slot_list",
       "cps_info",

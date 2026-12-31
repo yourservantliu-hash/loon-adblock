@@ -122,7 +122,7 @@
   }
 
   const ARRAY_WIDGET_KEY_RE =
-    /^(?:ad|ads|adv|adItems|adItemList|adInfoList|advert\w*|splash\w*|startPage\w*|welcome\w*|float\w*|pendant\w*|suspension\w*|popup\w*|popWindow\w*|dialog\w*|bubble\w*|banner\w*|marketing\w*|myWallet\w*|waresList|wareList|liveList|liveInfoList|xbk\w*|directSeeding\w*|digitalHuman\w*|virtualPerson\w*|luckyBag\w*|activityList|ctmus\w*)$/i;
+    /^(?:ad|ads|adv|adItems|adItemList|adInfoList|advert\w*|splash\w*|startPage\w*|welcomeAd\w*|float\w*|pendant\w*|suspension\w*|popup\w*|popWindow\w*|dialogAd\w*|bubble\w*|banner\w*|marketing\w*|myWallet\w*|waresList|wareList|liveList|liveInfoList|xbk\w*|directSeeding\w*|digitalHuman\w*|virtualPerson\w*|luckyBag\w*|activityList|ctmus\w*)$/i;
 
   const OBJECT_WIDGET_KEY_RE =
     /^(?:advert(?:Info|Data|Config)?|splash(?:Info|Data|Config)?|startPage(?:Info|Data)?|float(?:Window|Info|Ad|Data|Config|View)?|pendant(?:Info|Data|Config)?|suspension(?:Info|Data|Config)?|popup(?:Info|Data|Config)?|popWindow(?:Info|Data|Config)?|bubble(?:Info|Data|Config)?|myWallet(?:Info|Data)?|directSeeding(?:Info|Data)?|digitalHuman(?:Info|Data|Config)?|virtualPerson(?:Info|Data|Config)?|luckyBag(?:Info|Data|Config)?)$/i;

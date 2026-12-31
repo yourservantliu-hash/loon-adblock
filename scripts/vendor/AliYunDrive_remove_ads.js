@@ -9,7 +9,9 @@
       $done({});
       return;
     }
-    const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
+    const url = (typeof $request !== "undefined" && $request)
+      ? String($request.url || ($request.headers && ($request.headers[":path"] || $request.headers[":Path"])) || "")
+      : "";
     const obj = JSON.parse($response.body);
     if (!obj || typeof obj !== "object") {
       $done({});
@@ -39,9 +41,9 @@
       }
     } else if (
       /\/v\d+\/users?\/home\/widgets/i.test(url) ||
-      (!url && ("banners" in obj || "introduceAlipan" in obj || "mainBackup" in obj || "minorBackup" in obj))
+      (!url && ("banners" in obj || "introduceAlipan" in obj))
     ) {
-      for (const k of ["banners", "introduceAlipan", "mainBackup", "minorBackup"]) {
+      for (const k of ["banners", "introduceAlipan"]) {
         if (k in obj) {
           delete obj[k];
           modified = true;

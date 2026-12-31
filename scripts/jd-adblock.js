@@ -199,7 +199,11 @@ function jdAdblock() {
   }
 
   function cutKey(text, key) {
-    const m = new RegExp('"' + key + '"\\s*:\\s*\\{').exec(text);
+    const re = new RegExp('"' + key + '"\\s*:\\s*\\{', "g");
+    let m = null;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index === 0 || text.charCodeAt(m.index - 1) !== 92) break;
+    }
     if (!m) return text;
     let i = m.index + m[0].length,
       depth = 1,
@@ -262,12 +266,9 @@ function jdAdblock() {
     ];
     const ds = text.indexOf('"data":{');
     if (ds < 0) return wholeBasicConfig(text);
-    let de = -1;
-    for (const tail of ['},"traceId":', '},"configs":{', '},"metadata":{']) {
-      const p = text.indexOf(tail, ds);
-      if (p > ds && (de < 0 || p < de)) de = p + 1;
-    }
-    if (de < 0) return wholeBasicConfig(text);
+    const dr = sectionRange(text, ds + 7);
+    if (!dr) return wholeBasicConfig(text);
+    const de = dr[1];
     const found = [];
     for (const k of KEYS) {
       const needle = '"' + k + '":{';

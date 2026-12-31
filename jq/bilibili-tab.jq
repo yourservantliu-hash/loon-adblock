@@ -1,5 +1,5 @@
 . as $orig | if type != "object" then . else (try ((
-if (.data | type) == "object" then
+if ((.code // 0) == 0) and ((.data | type) == "object") and (((.data.tab | type) == "array") or ((.data.bottom | type) == "array")) then
   .data.tab = [
       {
           pos: 1,

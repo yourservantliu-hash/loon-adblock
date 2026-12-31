@@ -41,7 +41,7 @@
     }
   }
 
-  var urlStr = String(req.url || "");
+  var urlStr = String(req.url || (req.headers && (req.headers[":path"] || req.headers[":Path"])) || "");
   var rpid = getHeader("rpid").trim() || rpidFromUrl(urlStr).trim();
 
   var nativeDecoder = null;
@@ -169,10 +169,13 @@
           while (nEnd < working.length && working[nEnd] >= 0x30 && working[nEnd] <= 0x39) {
             nEnd++;
           }
-          if (nEnd > valPos) {
-            ensureClone();
-            working[valPos] = 0x30;
-            for (var q = valPos + 1; q < nEnd; q++) working[q] = 0x20;
+          if (nEnd > valPos && (nEnd >= working.length || working[nEnd] !== 0x2e)) {
+            var needZero = working[valPos] !== 0x30 || nEnd > valPos + 1;
+            if (needZero) {
+              ensureClone();
+              working[valPos] = 0x30;
+              for (var q = valPos + 1; q < nEnd; q++) working[q] = 0x20;
+            }
           }
         }
         pos = valPos;
@@ -641,7 +644,10 @@
     var anyChanged = patchedStartup.changed;
 
     // umestartup device config has been zero-timeout patched; return immediately if matched on umestartup
-    if (/\/\/umestartup\.umetrip\.com/i.test(urlStr) || /^umestartup\.umetrip\.com(?::|$)/i.test(getHeader("host").trim())) {
+    if (
+      /\/\/umestartup\.umetrip\.com/i.test(urlStr) ||
+      /^umestartup\.umetrip\.com(?::|$)/i.test((getHeader("host") || getHeader(":authority")).trim())
+    ) {
       $done(anyChanged ? { body: currentBody } : {});
       return;
     }

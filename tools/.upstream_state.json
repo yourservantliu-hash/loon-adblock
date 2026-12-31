@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31T15:14:39.989587+08:00",
+  "updated_at": "2026-12-31T17:52:00.563872+08:00",
   "assets": {
     "jq/amap-updatable.jq": "dba0888e3e4491e282ce58e547e3a4125f6fd96057d0d5eaf878450fa40bd647",
     "jq/amap-search-poi-detail.jq": "7def102b752835f8cbe63167b75dbe19997cb532f7e35d8283de4eeb5f2d4eb6",
@@ -20,7 +20,9 @@
     "scripts/vendor/spotify-proto.js": "b4b45da2380b9e79040e0a03fbd0052e7ac38785cdbf227613b25bce904cc5b1",
     "scripts/vendor/spotify-home-ad.js": "800adfc18990dff80e8ef7d61369dbdc0ea6d361daa1a1407dd6898e045c7150",
     "scripts/vendor/spotify-scroll-ad.js": "2f1182c83e3b2cf3cb6e4f62b1cddb9d643ab0b0a47f307c22e2161109339299",
-    "scripts/vendor/spotify-search-ad.js": "8e04c01e1ab86b6602a6a54b1d0ad27cf5b21a4c80f8c70f48ae6bb4489fdee2"
+    "scripts/vendor/spotify-search-ad.js": "8e04c01e1ab86b6602a6a54b1d0ad27cf5b21a4c80f8c70f48ae6bb4489fdee2",
+    "scripts/weatherkit/upstream/request.bundle.js": "b02c8be366dcc52fb1bc75f3c7cba19d2e17ff062e1622c9d79ce2a69ae375ca",
+    "scripts/weatherkit/upstream/response.bundle.js": "7f7fc7c107c3b0712bbf84db67a6f5b89ccdf1f0f17fba61a79d8bcec496a175"
   },
   "plugins": {
     "https://kelee.one/Tool/Loon/Lpx/Cainiao_remove_ads.lpx": "48153c11b1cc0649821d168442dcb6e7a410abb3b0a6e2042c99545f2b6fc58a",

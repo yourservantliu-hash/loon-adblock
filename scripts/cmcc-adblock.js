@@ -522,7 +522,8 @@
 
   function signedResult(body) {
     var nonce = getHeader($request.headers, "x-nonce");
-    if (nonce === undefined || nonce === null || nonce === "") {
+    var hasOrigToken = getHeader($response.headers, "r-token") !== undefined;
+    if ((nonce === undefined || nonce === null || nonce === "") && hasOrigToken) {
       throw new Error("nonce");
     }
 
@@ -535,7 +536,9 @@
     }
     deleteHeader(headers, "content-encoding");
     deleteHeader(headers, "transfer-encoding");
-    setHeader(headers, "r-token", md5(String(nonce) + "+" + body));
+    if (nonce !== undefined && nonce !== null && nonce !== "") {
+      setHeader(headers, "r-token", md5(String(nonce) + "+" + body));
+    }
     setHeader(headers, "content-length", String(utf8Encode(body).length));
     return { body: body, headers: headers };
   }
@@ -1116,9 +1119,12 @@
 
     var changed = false;
     // 严格保护 init/startInit 下发的网关域名路由（client.app.coc.10086.cn）、加密等级（qen=14）、白名单与协议配置，防止降级至 clientaccess 导致登录/话费查询 404
-    var protectedSysKeyRe = /(?:domain|dns|white|host|server|gateway|route|ip|port|https|http2|quic|gray|protocol|encrypt|secret|qen|pen|sign|cert|ssl|tls|token|cookie|session|login|auth|uid|sdk|permission|version|patch|hotfix|cache|log|apm|report|province|city|areaCode)/i;
-    var explicitSplashKeyRe = /(?:adver|advert|advList|advInfo|startAdv|bootAdv|splash|openScreen|flashScreen|bootScreen|adScreen|screenAd|launchAd|welcome(?:Ad|Adv|Pic|Img|List|Info|Page|Screen)?|guide(?:Ad|Adv|Pic|Img|List|Page|Screen)|loadPage|loadingPage|firstScreen|popupAd|floatAd|suspensionAd|dropsAd)/i;
+    // 注意短词（ip/pen/qen/log/port/sign/api/cdn/net）必须遵守驼峰或下划线词边界，严禁误命中 isO[pen] / o[pen]Flag / sk[ip]Time / dia[log]Ad
+    var hardRouteKeyRe = /(?:domain|dns|white|host|server|gateway|route|https|http2|quic|protocol|encrypt|secret|cert|ssl|tls|token|cookie|session|login|auth|baseUrl|serviceUrl|apiUrl|netConfig|sysConfig|appConfig)|(?:^|[_])(?:ip|pen|qen|port|sign|api|cdn)(?:$|[_A-Z0-9])|(?:Ip|Pen|Qen|Port|Sign|Api|Cdn)(?:$|[_A-Z0-9])/i;
+    var protectedSysKeyRe = /(?:domain|dns|white|host|server|gateway|route|https|http2|quic|gray|protocol|encrypt|secret|cert|ssl|tls|token|cookie|session|login|auth|uid|sdk|permission|version|patch|hotfix|cache|apm|report|province|city|areaCode|baseUrl|serviceUrl|apiUrl|netConfig|sysConfig|appConfig)|(?:^|[_])(?:ip|pen|qen|log|port|sign|api|cdn)(?:$|[_A-Z0-9])|(?:Ip|Pen|Qen|Log|Port|Sign|Api|Cdn)(?:$|[_A-Z0-9])/;
+    var explicitSplashKeyRe = /(?:adver|advert|advList|advInfo|startAdv|bootAdv|openAd|dialogAd|vipAd|tipAd|splash|openScreen|flashScreen|bootScreen|adScreen|screenAd|launchAd|welcome(?:Ad|Adv|Pic|Img|List|Info|Page|Screen)?|guide(?:Ad|Adv|Pic|Img|List|Page|Screen)|loadPage|loadingPage|firstScreen|popupAd|floatAd|suspensionAd|dropsAd)/i;
     var creativeAssetRe = /(?:^https?:\/\/res\.app\.coc\.10086\.cn\/|\.(?:png|jpe?g|webp|gif|bmp|avif|mp4|mov|m4v|webm|svga|lottie|pag)(?:[?#&]|$))/i;
+    var splashCdnAssetRe = /^https?:\/\/res\.app\.coc\.10086\.cn\/.*\.(?:png|jpe?g|webp|gif|bmp|avif|mp4|mov|m4v|webm|svga|lottie|pag|zip)(?:[?#&]|$)/i;
     var endTimeKeyRe = /(?:end|expire|invalid|stop|finish|close|off)(?:Time|Date|Ts|At|_time|_date)?$/i;
     var startTimeKeyRe = /(?:start|begin|effect|publish|online)(?:Time|Date|Ts|At|_time|_date)?$/i;
     var creativeJumpKeyRe = /(?:jump|target|click|link|href|vUrl|adUrl|advUrl|advertUrl|openUrl|wapUrl|marketUrl|actUrl|scheme)/i;
@@ -1165,6 +1171,7 @@
       if (!obj || typeof obj !== "object") return;
       for (var k in obj) {
         if (!Object.prototype.hasOwnProperty.call(obj, k)) continue;
+        if (hardRouteKeyRe.test(k)) continue;
         if (protectedSysKeyRe.test(k) && !explicitSplashKeyRe.test(k)) continue;
         var v = obj[k];
         if (Array.isArray(v)) {
@@ -1211,12 +1218,9 @@
 
     function walkInit(obj, depth) {
       if (!obj || typeof obj !== "object" || depth > 8) return;
-      if (depth > 0 && hasDirectCreativeAsset(obj)) {
-        neuterCreativeObject(obj);
-        return;
-      }
       for (var k in obj) {
         if (!Object.prototype.hasOwnProperty.call(obj, k)) continue;
+        if (hardRouteKeyRe.test(k)) continue;
         var isExplicitSplash = explicitSplashKeyRe.test(k);
         if (protectedSysKeyRe.test(k) && !isExplicitSplash) continue;
         var v = obj[k];
@@ -1248,17 +1252,17 @@
           }
         } else if (typeof v === "string" && v !== "") {
           var trimmed = v.trim();
-          if (creativeAssetRe.test(trimmed)) {
-            if (
-              (trimmed.charAt(0) === "[" && trimmed.charAt(trimmed.length - 1) === "]") ||
-              (trimmed.charAt(0) === "{" && trimmed.charAt(trimmed.length - 1) === "}")
-            ) {
+          if (
+            (trimmed.charAt(0) === "[" && trimmed.charAt(trimmed.length - 1) === "]") ||
+            (trimmed.charAt(0) === "{" && trimmed.charAt(trimmed.length - 1) === "}")
+          ) {
+            if (creativeAssetRe.test(trimmed) || isExplicitSplash) {
               try {
                 var parsed = JSON.parse(trimmed);
                 var prevChanged = changed;
                 changed = false;
                 if (Array.isArray(parsed)) {
-                  var pFiltered = parsed.filter(function (it) { return !isCreativeAdItem(it); });
+                  var pFiltered = isExplicitSplash ? [] : parsed.filter(function (it) { return !isCreativeAdItem(it); });
                   if (pFiltered.length !== parsed.length) {
                     obj[k] = JSON.stringify(pFiltered);
                     changed = true;
@@ -1266,7 +1270,8 @@
                     changed = prevChanged;
                   }
                 } else if (parsed && typeof parsed === "object") {
-                  walkInit(parsed, depth + 1);
+                  if (isExplicitSplash) neuterCreativeObject(parsed);
+                  else walkInit(parsed, depth + 1);
                   if (changed) {
                     obj[k] = JSON.stringify(parsed);
                   } else {
@@ -1276,6 +1281,8 @@
                 continue;
               } catch (e) {}
             }
+          }
+          if (splashCdnAssetRe.test(trimmed) || (isExplicitSplash && creativeAssetRe.test(trimmed))) {
             obj[k] = "";
             changed = true;
           } else if (isExplicitSplash && (v === "1" || v === "true")) {
@@ -1303,9 +1310,6 @@
       return false;
     }
 
-    if (hasDirectCreativeAsset(body)) {
-      neuterCreativeObject(body);
-    }
     walkInit(body, 0);
     return changed;
   }
@@ -1419,6 +1423,7 @@
         H5_AES_IV
       );
       var mRsp = messagePayload && messagePayload.rspBody;
+      var h5Matched = true;
       var h5Changed = false;
       if (/\/DH\/myCardVoucher\/getBannerList\/?(?:\?|$)/.test(url) || (!url && mRsp && Array.isArray(mRsp.adverList))) {
         h5Changed = filterCouponRecommendations(messagePayload);
@@ -1426,26 +1431,34 @@
         h5Changed = filterRechargeCommonBoard(messagePayload);
       } else if (/\/DA\/baseServiceFunction\/getAdverList\/?(?:\?|$)/.test(url) || (!url && mRsp && Array.isArray(mRsp.areaList))) {
         h5Changed = filterServicePages(messagePayload);
-      } else if (/\/DH\/message_query\/message\/query\/list\/?(?:\?|$)/.test(url) || (!url && mRsp && typeof mRsp === "object")) {
+      } else if (
+        /\/DH\/message_query\/message\/query\/list\/?(?:\?|$)/.test(url) ||
+        (!url && mRsp && typeof mRsp === "object" && Object.keys(mRsp).some(function (ck) {
+          return Array.isArray(mRsp[ck]) && mRsp[ck].some(function (m) { return m && m.messageId !== undefined; });
+        }))
+      ) {
         h5Changed = filterMessageRecommendations(messagePayload);
+      } else {
+        h5Matched = false;
       }
-      if (!h5Changed) {
-        $done({});
+      if (h5Matched) {
+        if (!h5Changed) {
+          $done({});
+          return;
+        }
+        messageEnvelope.body = encryptJson(
+          messagePayload,
+          H5_AES_KEY,
+          H5_AES_IV
+        );
+        var messageBody = JSON.stringify(messageEnvelope);
+        $done(signedResult(messageBody));
         return;
       }
-
-      messageEnvelope.body = encryptJson(
-        messagePayload,
-        H5_AES_KEY,
-        H5_AES_IV
-      );
-      var messageBody = JSON.stringify(messageEnvelope);
-      $done(signedResult(messageBody));
-      return;
     }
 
     var xPen = String(getHeader($response.headers, "x-pen") || "");
-    if (/\/DN\/init\/startInit\/?(?:\?|$)/.test(url) && xPen !== "14" && xPen !== "2") {
+    if ((/\/DN\/init\/startInit\/?(?:\?|$)/.test(url) || (!url && /^\s*\{/.test(responseBody))) && xPen !== "14" && xPen !== "2") {
       var initObj = JSON.parse(responseBody);
       if (xPen === "1" && initObj && typeof initObj.body === "string") {
         var decInit = decryptJson(initObj.body, H5_AES_KEY, H5_AES_IV);
@@ -1482,7 +1495,8 @@
       !getHeader($response.headers, "content-encoding") &&
       declaredLength > 0 &&
       (declaredLength & 3) === 0 &&
-      declaredLength < responseBody.length
+      declaredLength < responseBody.length &&
+      /^[\s\0]*$/.test(responseBody.slice(declaredLength))
     ) {
       responseBody = responseBody.slice(0, declaredLength);
     }
@@ -1508,21 +1522,21 @@
     } else if (/\/DA\/baseServiceFunction\/getAdverList\/?(?:\?|$)/.test(url)) {
       changed = filterServicePages(payload);
     } else if (!url && rspBody && typeof rspBody === "object") {
-      // >2KB 长 URL 置空兜底：基于解密后的 rspBody 特征精准路由
-      if (rspBody.bnavigationService || rspBody.navigationList || rspBody.bottomNavigationList || rspBody.configProvinceList || rspBody.labelList) {
-        changed = filterNavigation(payload);
-      } else if (rspBody.provinceCodeChanage || Array.isArray(rspBody.popUpList) || "topPullSecond" in rspBody || "suspensionAdver" in rspBody) {
+      // >2KB 长 URL 置空兜底：基于解密后的 rspBody 特征精准路由（先判 aggregationData 与 servicePages，防 20230721004/006 服务页弹窗误入我的页）
+      if (rspBody.provinceCodeChanage || Array.isArray(rspBody.popUpList) || "topPullSecond" in rspBody || "suspensionAdver" in rspBody) {
         changed = filterAggregationData(payload);
+      } else if (rspBody.bnavigationService || rspBody.navigationList || rspBody.bottomNavigationList || rspBody.configProvinceList || rspBody.labelList) {
+        changed = filterNavigation(payload);
       } else if (Array.isArray(rspBody.searchWordList)) {
         changed = filterSearchWords(payload);
       } else if (Array.isArray(rspBody.areaList)) {
-        var hasMyArea = rspBody.areaList.some(function (a) { return /^2023072/.test(String(a && a.areaId)); });
-        var hasSvcArea = rspBody.pageCode !== undefined || rspBody.waterfall !== undefined || rspBody.areaList.some(function (a) { return /^(?:202305|202306|20260320)/.test(String(a && a.areaId)); });
+        var hasSvcArea = rspBody.pageCode !== undefined || rspBody.waterfall !== undefined || rspBody.areaList.some(function (a) { return /^(?:202305|202306|20230719|20230705|2023072100[46]|20260320)/.test(String(a && a.areaId)); });
+        var hasMyArea = !hasSvcArea && rspBody.areaList.some(function (a) { return /^2023072/.test(String(a && a.areaId)); });
         var hasHomeArea = rspBody.lastPageNo !== undefined || rspBody.lastPage !== undefined || rspBody.areaList.some(function (a) { return /^202[456]\d{7}$/.test(String(a && a.areaId)); });
-        if (hasMyArea) {
-          changed = filterMyPage(payload);
-        } else if (hasSvcArea) {
+        if (hasSvcArea) {
           changed = filterServicePages(payload);
+        } else if (hasMyArea) {
+          changed = filterMyPage(payload);
         } else if (hasHomeArea) {
           changed = filterHomePage(payload);
         } else {

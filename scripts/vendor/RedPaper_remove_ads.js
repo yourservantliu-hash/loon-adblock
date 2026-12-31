@@ -105,13 +105,13 @@ if (url.includes("/v1/interaction/comment/video/download")) {
     if (livePhoto?.length > 0) {
       obj.data.datas.forEach((itemA) => {
         livePhoto.forEach((itemB) => {
-          if (itemB?.file_id === itemA?.file_id && itemA?.url) {
-            itemA.url = itemA.url.replace(/^https?:\/\/.*\.mp4/g, itemB.url);
+          if (itemB?.file_id === itemA?.file_id && itemA?.url && itemB?.url) {
+            itemA.url = itemB.url;
           }
         });
       });
     }
-  } else {
+  } else if (Array.isArray(livePhoto) && livePhoto.length > 0) {
     // 原始数据有问题 强制返回成功响应
     obj = { code: 0, success: true, msg: "成功", data: { datas: livePhoto } };
   }
@@ -155,10 +155,11 @@ if (url.includes("/v1/interaction/comment/video/download")) {
     }
   }
 } else if (url.includes("/v2/user/followings/followfeed")) {
-  // 关注页信息流 可能感兴趣的人
+  // 关注页信息流 可能感兴趣的人（仅过滤推荐关注与广告，保留全部真实关注动态）
   if (obj?.data?.items?.length > 0) {
-    // 白名单
-    obj.data.items = obj.data.items.filter((i) => i?.recommend_reason === "friend_post");
+    obj.data.items = obj.data.items.filter(
+      (i) => i?.recommend_reason !== "rec_user" && i?.model_type !== "rec_users" && !i?.is_ads && !i?.ads_info
+    );
   }
 } else if (url.includes("/v3/note/videofeed")) {
   // 信息流 视频

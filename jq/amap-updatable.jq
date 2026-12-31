@@ -2,7 +2,7 @@
 # 高德运动 data.sportsGroupConfig / data.sportsRouteConfig
 def on_path($p; $t; f):
   if (try (getpath($p) | type == $t) catch false)
-  then getpath($p) |= f
+  then getpath($p) |= (. as $__prev | try f catch $__prev)
   else . end;
 def keep: IN("enhanceIMQuestions", "platformCustomerCommonModule", "platformCustomerComplianceInfo", "evaluateVO");
 def shelf: if type == "array" then map(select(keep)) else . end;
@@ -54,8 +54,8 @@ on_path(["data", "sportsGroupConfig", "value"]; "string"; strip_group_banner)
             | del(.shelf_coupon_refresh)
             | .isGoodsShelfPerfV2 = 0
             | .NearbySearchOptimization = 0
-            | .poiDetailScreenCacheConfig.secondScreenAnchorModule = ""
-            | .poiDetailScreenCacheOtherConfig.secondScreenAnchorModule = ""
+            | (if (.poiDetailScreenCacheConfig | type) == "object" or .poiDetailScreenCacheConfig == null then .poiDetailScreenCacheConfig.secondScreenAnchorModule = "" else . end)
+            | (if (.poiDetailScreenCacheOtherConfig | type) == "object" or .poiDetailScreenCacheOtherConfig == null then .poiDetailScreenCacheOtherConfig.secondScreenAnchorModule = "" else . end)
             | tojson)
       else $raw end)
 

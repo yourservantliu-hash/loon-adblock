@@ -8,7 +8,9 @@
       $done({});
       return;
     }
-    const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
+    const url = (typeof $request !== "undefined" && $request)
+      ? String($request.url || ($request.headers && ($request.headers[":path"] || $request.headers[":Path"])) || "")
+      : "";
     const obj = JSON.parse($response.body);
     if (!obj || typeof obj !== "object") {
       $done({});

@@ -100,6 +100,16 @@
       "app": "Spotify",
       "local": "scripts/vendor/spotify-search-ad.js",
       "upstream": "https://raw.githubusercontent.com/your98k/Rule-Hub/main/Script/spotify-search-ad.js"
+    },
+    {
+      "app": "苹果天气 (NSRingo)",
+      "local": "scripts/weatherkit/upstream/request.bundle.js",
+      "upstream": "https://github.com/NSRingo/WeatherKit/releases/latest/download/request.bundle.js"
+    },
+    {
+      "app": "苹果天气 (NSRingo)",
+      "local": "scripts/weatherkit/upstream/response.bundle.js",
+      "upstream": "https://github.com/NSRingo/WeatherKit/releases/latest/download/response.bundle.js"
     }
   ],
   "guru_plugins": [

@@ -46,7 +46,7 @@
     if (/\/(?:settings|get_config|mediation\/config|app_config)(?:\/|\?|$)/i.test(url)) {
       body = SETTINGS_EMPTY_BODY;
     } else if (
-      /(?:ctobsnssdk\.com|miaozhen\.com|ctrmi\.cn|ctrmi\.com)(?::\d+)?(?:\/|$)|^https?:\/\/log-api\.|\/(?:stats|batch|log|applog|monitor|app_log|device_register|log_settings)(?:\/|\?|$)/i.test(
+      /(?:ctobsnssdk\.com|miaozhen\.com|ctrmi\.cn|ctrmi\.com)(?::\d+)?(?:\/|$)|(?:^https?:\/\/|^)log-api\.|\/(?:stats|batch|log|applog|monitor|app_log|device_register|log_settings)(?:\/|\?|$)/i.test(
         probeTarget
       )
     ) {

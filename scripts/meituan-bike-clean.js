@@ -35,7 +35,11 @@
           '<script>(function(){try{var X=window.XMLHttpRequest;if(X&&!X.__loonMbk){X.__loonMbk=1;var o=X.prototype.open,s=X.prototype.send;X.prototype.open=function(m,u){this.__u=String(u||"");return o.apply(this,arguments)};X.prototype.send=function(){var u=this.__u||"";if(/\\/api\\/(?:ads-hermes\\/resourceList|v\\d+\\/recommend\\/settle)(?:[\\/?]|$)/i.test(u)){var me=this,b=\'{"code":0,"data":[],"message":"success"}\';try{Object.defineProperty(me,"readyState",{configurable:true,get:function(){return 4}});Object.defineProperty(me,"status",{configurable:true,get:function(){return 200}});Object.defineProperty(me,"responseText",{configurable:true,get:function(){return b}});Object.defineProperty(me,"response",{configurable:true,get:function(){return b}})}catch(_){}setTimeout(function(){try{if(typeof me.onreadystatechange==="function")me.onreadystatechange();if(typeof me.onload==="function")me.onload()}catch(_){}},0);return}return s.apply(this,arguments)}}}catch(_){}})();</script>';
         const nextHtml = rawBody.replace(/<\/head>/i, () => `${patch}</head>`);
         if (nextHtml !== rawBody) {
-          $done({ body: nextHtml });
+          const cleanHdrs = {};
+          for (const hk of Object.keys(headers)) {
+            if (hk.toLowerCase() !== "content-length") cleanHdrs[hk] = headers[hk];
+          }
+          $done({ headers: cleanHdrs, body: nextHtml });
           return;
         }
       }
@@ -725,7 +729,7 @@
         modified = true;
       }
     } else {
-      modified = cleanDeepNode(obj.data !== undefined ? obj.data : obj, 0, true);
+      modified = cleanDeepNode(obj.data !== undefined ? obj.data : obj, 0, false);
     }
     if (modified) {
       $done({ body: JSON.stringify(obj) });

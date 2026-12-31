@@ -90,7 +90,7 @@ def collect_existing_tokens():
             if not s or s.startswith("#"):
                 continue
             existing_lines.add(s)
-            for d in re.findall(r"([a-z0-9-]+(?:\.[a-z0-9-]+)+)", s.lower()):
+            for d in re.findall(r"\b([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})\b", s.lower()):
                 existing_domains.add(d)
     return existing_domains, existing_lines
 
@@ -232,7 +232,7 @@ def main():
                 if rl:
                     blocked_redlines.append((meta["app"], r[:100], rl))
                     continue
-                doms = re.findall(r"([a-z0-9-]+(?:\.[a-z0-9-]+)+)", r.lower())
+                doms = re.findall(r"\b([a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})\b", r.lower())
                 if doms and not any(d in existing_domains for d in doms):
                     new_safe_rules.append(r_norm)
             if changed_flag or new_safe_rules:

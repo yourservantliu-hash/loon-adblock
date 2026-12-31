@@ -1,6 +1,11 @@
 (function () {
   try {
-    const raw = typeof $request !== "undefined" && $request ? $request.url : "";
+    const hdrs = (typeof $request !== "undefined" && $request && $request.headers) || {};
+    let raw = typeof $request !== "undefined" && $request ? $request.url : "";
+    if (!raw && typeof hdrs[":path"] === "string" && hdrs[":path"].startsWith("/")) {
+      const host = hdrs[":authority"] || hdrs["Host"] || hdrs["host"] || "spclient.wg.spotify.com";
+      raw = "https://" + host + hdrs[":path"];
+    }
     if (typeof raw !== "string" || raw.length === 0) {
       $done({});
       return;

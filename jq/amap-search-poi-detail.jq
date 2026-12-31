@@ -135,10 +135,14 @@ def keep_booking:
     "poiDetailAppointmentRegister" # 到店预约登记
   );                                                            # end def keep_booking
 
-# 汇总：命中任一组即视为本地点内容
+# 汇总：命中任一组或属于充电桩/停车场/加油站/公共交通/机场火车站/医疗政务公共服务模块即视为本地点核心内容
+def keep_essential_prefix:
+  (type == "string") and test("^(?:charg|power|elec|energy|battery|swap|park|gas|oil|petrol|bus|subway|metro|transit|rail|train|flight|airport|ferry|port|station|traffic|road|toll|hospital|medical|clinic|pharm|gov|public|police|bank|atm|post|school|museum|library|queue|wait)"; "i") and (test("(?:ad|advert|banner|coupon|promo|lottery|marketing)"; "i") | not);
+
 def keep_module:
   keep_skeleton or keep_ugc or keep_intro or keep_poi_data
-  or keep_service or keep_guide or keep_compliance or keep_booking;
+  or keep_service or keep_guide or keep_compliance or keep_booking
+  or keep_essential_prefix;
 
 # 引用值判据：字符串必须命中保留清单
 def keep_ref:

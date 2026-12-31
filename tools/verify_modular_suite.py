@@ -136,14 +136,14 @@ def verify_local_asset_url(url, owner):
     assert os.path.getsize(local_p) >= 64, f"[{owner}] Referenced local asset is empty/truncated (<64B): {rel}"
 
 def run_js_vm_fuzzer():
-    """Execute all 29 custom & vendored JS scripts inside Node VM against adversarial inputs, asserting 0 uncaught errors and $done() called ONCE."""
+    """Execute all 31 custom, vendored & WeatherKit JS scripts inside Node VM against adversarial inputs, asserting 0 uncaught errors and $done() called ONCE."""
     node_fuzzer = r"""
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const REPO = process.argv[1];
 const jsFiles = [];
-for (const d of ['scripts', 'scripts/vendor']) {
+for (const d of ['scripts', 'scripts/vendor', 'scripts/weatherkit']) {
   for (const f of fs.readdirSync(path.join(REPO, d)).sort()) {
     if (f.endsWith('.js')) jsFiles.push(path.join(d, f));
   }
@@ -176,6 +176,7 @@ async function fuzz(rel, sc) {
     atob: (s) => Buffer.from(s, 'base64').toString('binary'),
     btoa: (s) => Buffer.from(s, 'binary').toString('base64'),
     $argument: '', $env: { system: 'iOS' }, $loon: 'iPhone\nLoon\n3.2.5(800)',
+    $script: { name: rel, startTime: new Date(), type: sc.noResponse ? 'http-request' : 'http-response' },
     $persistentStore: { read: (k) => store[k] ?? null, write: (v, k) => { store[k] = String(v); return true; } },
     $notification: { post(){} },
     $httpClient: {
@@ -321,14 +322,19 @@ def run_online_routing_audit(conf_txt, conf_rules_list, per_plugin_rules, all_mi
         assert pol.upper().startswith("REJECT"), f"Apple ad probe '{ad_probe}' was not blocked: got {pol} via {src}!"
     for probe in (
         "api.openai.com", "chatgpt.com", "chatgptusercontent.com", "chat.com", "oaistatic.com",
-        "oaiusercontent.com", "sora.com", "livekit.cloud", "arkoselabs.com", "api.statsig.com",
+        "oaiusercontent.com", "sora.com", "livekit.cloud", "openai-api.arkoselabs.com", "api.statsig.com",
         "featuregates.org", "featureassets.org", "oai.azure.com", "openai.azure.com",
+        "openaicomproductionae4b.blob.core.windows.net", "production-openaicom-storage.azureedge.net",
+        "openaicom-api-bdcpf8c6d2e9atf6.z01.azurefd.net", "assets.openaicom.imgix.net",
+        "chatgpt-async-webps-prod-centralus-1.webpubsub.azure.com",
         "guzzoni.apple.com", "api-siri-prod.apple.com", "apple-relay.fastly-edge.com",
         "apple-relay.cloudflare.com", "apple-relay.apple.com", "mask-api.fe2.apple-dns.net",
         "weatherkit.apple.com", "gateway.icloud.com", "apps.apple.com",
     ):
         pol, src = resolve_host_route(probe, "HTTPS")
         assert pol.upper() == "TW-IEPL", f"Apple/ChatGPT probe '{probe}' leaked to {pol} via {src}!"
+    pol_ark, _ = resolve_host_route("client-api.arkoselabs.com", "HTTPS")
+    assert pol_ark.upper() == "HK-AUTO", f"Shared X/GitHub FunCaptcha 'client-api.arkoselabs.com' must route HK-Auto, got {pol_ark}!"
 
 def main():
     ap = argparse.ArgumentParser()
@@ -443,6 +449,12 @@ def main():
                         p2 = subprocess.run(["/usr/bin/jq", "-c", jq_expr], input=p2_in + "\n", text=True, capture_output=True)
                         assert p2.returncode == 0 and "mamaAD" not in p2.stdout and "idlefish_home_new_commodity_card" in p2.stdout, (
                             f"[{b}] Goofish nextfresh JQ leaked mamaAD or dropped commodity card on page-2 payload (missing homeTopList): {p2.stdout!r}"
+                        )
+                    if "alexa\\/homepage\\/hub" in rw:
+                        pdd_in = '{"result":{"dy_module":null,"search_bar_hot_query":"ad","bottom_tabs":[{"link":"index.html"},{"link":"pdd_live_tab_list.html"},{"link":"personal.html"}]}}'
+                        p_pdd = subprocess.run(["/usr/bin/jq", "-c", jq_expr], input=pdd_in + "\n", text=True, capture_output=True)
+                        assert p_pdd.returncode == 0 and "pdd_live_tab_list.html" not in p_pdd.stdout and "index.html" in p_pdd.stdout, (
+                            f"[{b}] PDD homepage/hub JQ leaked 多多视频 tab when dy_module is null: {p_pdd.stdout!r}"
                         )
             if "response.json.jq_file(" in rw:
                 jqf_m = re.search(r'response\.json\.jq_file\("([^"]+)"\)', rw)
@@ -709,7 +721,7 @@ def main():
             proc = subprocess.run(["/usr/bin/jq", "-c", "-f", jq_p], input='{}\n{"data":null}\n{"data":[]}\n[]\n"str"\n', text=True, capture_output=True)
             assert proc.returncode == 0, f"JQ file runtime error in jq/{jq_b}: {proc.stderr}"
             if jq_b in ("bilibili-tab.jq", "bilibili-mine.jq"):
-                err_in = '{"code":-304,"message":"not modified"}\n{"code":-101,"message":"not login"}\n'
+                err_in = '{"code":-304,"message":"not modified"}\n{"code":-101,"message":"not login"}\n{"code":-101,"message":"not login","data":{}}\n'
                 p2 = subprocess.run(["/usr/bin/jq", "-c", "-f", jq_p], input=err_in, text=True, capture_output=True)
                 assert p2.returncode == 0 and p2.stdout == err_in, (
                     f"jq/{jq_b} corrupted non-data error payload (e.g. code -304/-101): got {p2.stdout!r}"
@@ -719,6 +731,11 @@ def main():
                 p3 = subprocess.run(["/usr/bin/jq", "-c", "-f", jq_p], input=amap_in + "\n", text=True, capture_output=True)
                 assert p3.returncode == 0 and p3.stdout.strip() == amap_in, (
                     f"jq/{jq_b} deleted or corrupted non-JSON string .value property: got {p3.stdout!r}"
+                )
+                amap_str_in = '{"data":{"detail_config":{"status":1,"value":"{\\"poiDetailScreenCacheConfig\\":\\"\\"}"},"splashscreen":{"status":1,"value":"1"}}}'
+                p4 = subprocess.run(["/usr/bin/jq", "-c", "-f", jq_p], input=amap_str_in + "\n", text=True, capture_output=True)
+                assert p4.returncode == 0 and "splashscreen" not in p4.stdout and "isGoodsShelfPerfV2" in p4.stdout, (
+                    f"jq/{jq_b} rolled back ad stripping when poiDetailScreenCacheConfig held JSON string: got {p4.stdout!r}"
                 )
 
     # Validate all custom + vendored JS files with node --check & privacy/private-IP guards
@@ -732,11 +749,20 @@ def main():
         assert os.path.getsize(js_path) >= 64, f"Empty or truncated JS file forbidden: {rel_js}"
         jtxt = open(js_path).read()
         assert "48686860" not in jtxt, f"Hardcoded personal UID forbidden in {rel_js}"
-        assert "http://10.0.0." not in jtxt and "http://192.168." not in jtxt, f"Private LAN IP hijack forbidden in {rel_js}"
+        assert not re.search(r"https?://(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)", jtxt), (
+            f"Private LAN IP hijack forbidden in {rel_js}"
+        )
+        non_comment_js = re.sub(r"/\*[\s\S]*?\*/", "", jtxt)
+        non_comment_js = "\n".join(l for l in non_comment_js.splitlines() if not l.lstrip().startswith("//"))
+        assert not re.search(r"https?://raw\.githubusercontent\.com/(?!yourservantliu-hash/loon-adblock/|NSRingo/)", non_comment_js), (
+            f"External unvendored raw.githubusercontent.com asset forbidden in {rel_js} (self-host in loon-adblock)!"
+        )
         assert "replaceRedIdWithFmz200" not in jtxt, f"Upstream comment red_id vandalism forbidden in {rel_js}"
         assert "\\u767E\\u5E74\\u5927\\u4F1A\\u5458" not in jtxt and "百年大会员" not in jtxt, f"Fake Bilibili VIP spoofing forbidden in {rel_js}"
         assert "vipLevel=7" not in jtxt, f"Fake NetEase VIP7 spoofing forbidden in {rel_js}"
         assert "try" in jtxt and "catch" in jtxt, f"Missing try/catch crash armor in {rel_js}"
+        if rel_js == "scripts/toutiao-feed-adblock.js":
+            assert '[^"\\\\]+|' not in jtxt, "Catastrophic ReDoS quantifier [^\"\\\\]+| forbidden in toutiao-feed-adblock.js!"
         if rel_js == "scripts/cmcc-adblock.js":
             assert (
                 'AES_KEY = "RYV0hCV1lV25KYVJ"' in jtxt
@@ -745,8 +771,8 @@ def main():
                 and 'xPen !== "14" && xPen !== "2"' in jtxt
             ), "cmcc-adblock.js lacks dual x-pen=14/2 AES keys or startInit gateway-routing protection!"
         if rel_js.startswith("scripts/weatherkit/"):
-            assert "TIANSHU_WEATHERKIT_V4_1" in jtxt and 'Algorithm:"WAQI_InstantCast_US"' in jtxt, (
-                f"WeatherKit bundle {rel_js} lacks Tianshu US EPA + WAQI Station + Geo-fence enhancements! Run python3 tools/patch_weatherkit_tianshu.py!"
+            assert "TIANSHU_WEATHERKIT_V4_1_1" in jtxt and 'Algorithm:"WAQI_InstantCast_US"' in jtxt, (
+                f"WeatherKit bundle {rel_js} lacks Tianshu V4.1.1 US EPA + WAQI 2012->2024 Station + Geo-fence enhancements! Run python3 tools/patch_weatherkit_tianshu.py!"
             )
         chk = subprocess.run(["node", "--check", js_path], text=True, capture_output=True)
         assert chk.returncode == 0, f"JS syntax error in {rel_js}: {chk.stderr}"
@@ -793,12 +819,15 @@ def main():
             )
         overlap = set(conf_rules_list) & set(all_rules)
         assert not overlap, f"Cross-file overlap with Tianshu-Yufeng-NoCA.conf: {overlap}"
-        # Tight conf <-> plugin coupling: [General] skip-proxy / real-ip must never hit any plugin [MITM] or [Host]
+        # Tight conf <-> plugin coupling:
+        # 1) [General] skip-proxy must never hit any plugin [MITM] or [Host]
+        # 2) [General] real-ip must never hit any plugin [MITM], and may only match a plugin [Host] when that [Host] is a non-MITM 127.0.0.1 P2P sinkhole
         gen_map = {}
         for gl in extract_sec(conf_txt, "[General]"):
             if "=" in gl:
                 gk, gv = [x.strip() for x in gl.split("=", 1)]
                 gen_map[gk] = [x.strip() for x in gv.split(",") if x.strip() and "/" not in x]
+        mitm_sample_set = {sh for _, _, sh in all_mitm_samples}
         for gk in ("skip-proxy", "real-ip"):
             for gpat in gen_map.get(gk, []):
                 for pb, orig_h, sh in all_mitm_samples:
@@ -806,11 +835,14 @@ def main():
                         f"Conf [{gk}] entry '{gpat}' collides with [{pb}] MITM host '{orig_h}' ('{sh}')!"
                     )
                 for hline in all_hosts:
-                    hlhs = hline.split("=", 1)[0].strip()
-                    assert not mitm_matches(gpat, sample_host(hlhs)), (
+                    hlhs, hrhs = [x.strip() for x in hline.split("=", 1)]
+                    h_sample = sample_host(hlhs)
+                    if gk == "real-ip" and hrhs == "127.0.0.1" and h_sample not in mitm_sample_set:
+                        continue
+                    assert not mitm_matches(gpat, h_sample), (
                         f"Conf [{gk}] entry '{gpat}' collides with plugin [Host] '{hline}'!"
                     )
-        # Ensure local Tianshu-Yufeng-NoCA.conf [Rule] (excluding FINAL) never shadows any plugin [MITM] QUIC downgrade or plugin REJECT rule (TCP or QUIC)!
+        # Ensure local Tianshu-Yufeng-NoCA.conf [Rule] (excluding FINAL) never shadows any plugin [MITM] QUIC downgrade or plugin REJECT rule (including AND keyword+suffix rules)!
         for pb, orig_h, sh in all_mitm_samples:
             for cr in conf_rules_list[:-1]:
                 qpol = rule_matches_proto(cr, sh, "QUIC")
@@ -818,16 +850,22 @@ def main():
                     f"Local conf rule '{cr}' ({qpol}) prematurely shadows [{pb}] MITM '{orig_h}' QUIC downgrade!"
                 )
         for pr in all_rules:
+            kws = re.findall(r"DOMAIN-KEYWORD,\s*([a-z0-9._-]+)", pr, re.I)
             for dom in re.findall(r"DOMAIN(?:-SUFFIX)?,\s*([a-z0-9.*-]+)", pr, re.I):
-                phost = sample_host(dom.lstrip("*."))
-                for proto in ("TCP", "QUIC"):
-                    ppol = rule_matches_proto(pr, phost, proto)
-                    if ppol and ppol.upper().startswith("REJECT"):
-                        for cr in conf_rules_list[:-1]:
-                            cpol = rule_matches_proto(cr, phost, proto)
-                            assert not (cpol and not cpol.startswith("REJECT")), (
-                                f"Local conf rule '{cr}' ({cpol}) prematurely shadows plugin {proto} REJECT rule '{pr}' on '{phost}'!"
-                            )
+                base_h = sample_host(dom.lstrip("*."))
+                cand_hosts = [base_h]
+                for kw in kws:
+                    kw_clean = kw.strip(".")
+                    cand_hosts.append(f"p3{kw_clean}.{base_h}" if kw_clean.startswith("-") else f"{kw_clean}.{base_h}")
+                for phost in cand_hosts:
+                    for proto in ("TCP", "QUIC"):
+                        ppol = rule_matches_proto(pr, phost, proto)
+                        if ppol and ppol.upper().startswith("REJECT"):
+                            for cr in conf_rules_list[:-1]:
+                                cpol = rule_matches_proto(cr, phost, proto)
+                                assert not (cpol and not cpol.startswith("REJECT")), (
+                                    f"Local conf rule '{cr}' ({cpol}) prematurely shadows plugin {proto} REJECT rule '{pr}' on '{phost}'!"
+                                )
         if args_cli.online:
             run_online_routing_audit(conf_txt, conf_rules_list, per_plugin_rules, all_mitm_samples)
 

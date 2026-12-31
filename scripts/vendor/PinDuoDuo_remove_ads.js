@@ -60,7 +60,7 @@
             (item) => item && (item.key === "fastBindCMobilePreCheck" || item.key === "queryStationPackageInfo")
           );
         }
-        return html.slice(0, contentStart + 1) + JSON.stringify(data) + html.slice(tagEnd);
+        return html.slice(0, contentStart + 1) + JSON.stringify(data).replace(/</g, "\\u003c") + html.slice(tagEnd);
       } catch (_) {
         return html;
       }

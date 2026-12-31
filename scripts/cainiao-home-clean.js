@@ -149,7 +149,8 @@
     }
 
     const isMshowReq =
-      /\/(?:gw|h5)\/mtop\.cainiao\.guoguo\.nbnetflow\.ads\.mshow/i.test(url) || Boolean(reqScene);
+      /\/(?:gw|h5)\/mtop\.cainiao\.guoguo\.nbnetflow\.ads\.mshow/i.test(url) ||
+      (!url && Boolean(reqScene) && !getReqHeaderCI("nbnetflow-pit"));
     const apiMatch = url.match(/\/(?:gw|h5)\/(mtop\.[a-z0-9._]+)\//i);
     const apiName =
       apiMatch && apiMatch[1]
@@ -400,7 +401,7 @@
       m.subBizType === "couponPopup" ||
       m.subBizType === "venueMultiPool" ||
       m.showType === "checkboxSelectAlert" ||
-      (m.alertMode !== null && m.alertMode !== undefined && m.alertMode !== false && m.alertMode !== "") ||
+      (m.alertMode != null && !/^(?:0|false|none|null|)$/i.test(String(m.alertMode).trim())) ||
       m.activityId === "feedsRedPacketActivity" ||
       String(m.bannerAdsLogo || "") !== "" ||
       String(m.dialogMainTitle || "") !== "" ||
@@ -456,7 +457,7 @@
       if (!it || typeof it !== "object") return false;
       const p = pitOf(it) || slotKey;
       if (WHITELIST_FUNC_PITS.has(p) || String(it.materialId || "") === "39017") {
-        return !isAdMaterial(it);
+        return true;
       }
       if (BLACKLIST_PITS.has(p) || TDWX_BLACKLIST_PITS.has(p)) return false;
       return !isAdMaterial(it);
@@ -488,7 +489,14 @@
         }
         continue;
       }
-      if (!WHITELIST_FUNC_PITS.has(p) && String(it.materialId || "") !== "39017" && (BLACKLIST_PITS.has(p) || TDWX_BLACKLIST_PITS.has(p))) {
+      if (WHITELIST_FUNC_PITS.has(p) || String(it.materialId || "") === "39017") {
+        if (it?.materialContentMapper?.show_tips_content) {
+          it.materialContentMapper.show_tips_content = "";
+        }
+        out.push(it);
+        continue;
+      }
+      if (BLACKLIST_PITS.has(p) || TDWX_BLACKLIST_PITS.has(p)) {
         continue;
       }
       if (isAdMaterial(it)) continue;

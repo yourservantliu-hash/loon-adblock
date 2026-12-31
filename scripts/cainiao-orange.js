@@ -701,7 +701,7 @@
     }
 
     const pParams = parseOrangeHeaderParams(respHdrs[pKey]);
-    if (!pParams || !pParams.resourceId || !/^[A-Za-z0-9_.-]+\.json$/i.test(pParams.resourceId)) {
+    if (!pParams || !pParams.resourceId || !/^(?:[A-Za-z0-9_.-]+\.json|[a-f0-9]{32})$/i.test(pParams.resourceId)) {
       $done({});
       return;
     }
@@ -858,7 +858,7 @@
   }
 
   try {
-    const url = reqObj && reqObj.url ? String(reqObj.url) : "";
+    const url = reqObj ? String(reqObj.url || (reqHeaders && (reqHeaders[":path"] || reqHeaders[":Path"])) || "") : "";
     if (MTOP_PROBE_RE.test(url)) {
       if (typeof respObj === "undefined") {
         handleMtopOrangeProbeRequest();

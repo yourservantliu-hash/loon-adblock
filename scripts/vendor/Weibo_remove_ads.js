@@ -159,7 +159,7 @@ if (url.includes("/interface/sdk/sdkad.php")) {
             // 微博伪装评论
             if (item?.data?.user) {
               removeAvatar(item?.data); // 头像挂件,关注按钮
-              if (/(超话社区|微博)/.test(item?.data?.user?.name)) {
+              if (["超话社区", "微博视频"].includes(item?.data?.user?.name)) {
                 continue;
               }
             }
@@ -550,7 +550,12 @@ if (url.includes("/interface/sdk/sdkad.php")) {
             delete item.body; // 移除框内推广
           }
           newItems.push(item);
-        } else if (itemId === "100505_-_chaohua" || itemId === "100505_-_recentlyuser") {
+        } else if (
+          itemId === "100505_-_chaohua" ||
+          itemId === "100505_-_recentlyuser" ||
+          itemId === "100505_-_pay" ||
+          itemId === "100505_-_ordercenter"
+        ) {
           newItems.push(item);
         } else {
           // 移除其他推广
