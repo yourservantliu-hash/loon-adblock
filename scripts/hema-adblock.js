@@ -12,10 +12,12 @@
 (() => {
   "use strict";
 
-  const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
   const reqHeaders = (typeof $request !== "undefined" && $request && $request.headers && typeof $request.headers === "object")
     ? $request.headers
     : {};
+  const url = (typeof $request !== "undefined" && $request)
+    ? String($request.url || reqHeaders[":path"] || reqHeaders[":Path"] || "")
+    : "";
 
   function getReqHeader(wanted) {
     const low = wanted.toLowerCase();

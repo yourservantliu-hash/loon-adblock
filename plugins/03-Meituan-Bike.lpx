@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/8d/a7/7a/8da77abf-ab16-05f2-9968-4664e0376795/AppIcon-0-0-1x_U007emarketing-0-0-0-7-0-0-sRGB-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.31.3
-#!date = 2026-12-31 12:40
+#!version = 2026.12.31.6
+#!date = 2026-12-31 15:10
 
 [Rule]
 AND,((PROTOCOL,QUIC),(OR,((DOMAIN-SUFFIX,meituan.com),(DOMAIN-SUFFIX,meituan.net),(DOMAIN-SUFFIX,dianping.com),(DOMAIN-SUFFIX,sankuai.com),(DOMAIN-SUFFIX,mobike.com)))),REJECT-NO-DROP
@@ -74,7 +74,7 @@ response if ${url} ~= /^https?:\/\/mt-personalcenter\.meituan\.com\/usercenter\/
 response if ${url} ~= /^https?:\/\/apimobile\.meituan\.com\/group\/v1\/deal\/searchpage\/hotword\/city\/divide\/hotrecommend\//i && ${response.status} == 200 then response.json.jq(`. as $orig | if type!="object" then . else (try ((if (.data?|type)=="object" then .data |= ((if (.segmentsV2|type)=="array" then .segmentsV2 |= map(if (type=="object") and (.hotwordSegments|type)=="array" then (.hotwordSegments |= map(select((type!="object") or ((.pageName as $n | ["EntranceHotwordsV2Hotwords","EntranceHotwordsV2ContentCard"] | index($n)) == null)))) | select(.hotwordSegments|length>0) else . end) else . end) | (if (.aiSearchBubble|type)=="object" and (.aiSearchBubble.bubbleTexts|type)=="array" then .aiSearchBubble.bubbleTexts=[] else . end)) else . end) // $orig) catch $orig) end`)
 
 [Script]
-response if ${url} ~= /^https?:\/\/(?:bike-exp\.meituan\.net\/appconfig\/(?:h5\/)?experimentConfigs_(?:wx|ios|h5)\.json|bike\.meituan\.com\/mtbike\/order(?:_new)?\/|(?:bike\.meituan\.com|bike-exp\.meituan\.net|mwx\.mobike\.com)\/api\/(?:ads-hermes\/(?!dataflow\/ack)|v\d+\/recommend\/(?:home|settle)\/?(?:\?|$)|ride\/core\/std\/querySett?l?ePage|bikemarketing\/sale\/(?:recommend\/popup|retainRec)|(?:v\d+\/)?(?:marketing|ad|advert|popup|slot|coupon\/popup|activity\/popup)\/)|portal-portm\.meituan\.com\/horn(?:_ios)?\/?(?:\?|$)|(?:dd\.meituan\.com|ddplus(?:-backup)?\.meituan\.net)\/config\/msc\/)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/meituan-bike-clean.js?v=20261230c") with tag="美团单车还车弹窗与横幅净化", timeout=10, requires_body=true
+response if ${url} ~= /^https?:\/\/(?:bike-exp\.meituan\.net\/appconfig\/(?:h5\/)?experimentConfigs_(?:wx|ios|h5)\.json|bike\.meituan\.com\/mtbike\/order(?:_new)?\/|(?:bike\.meituan\.com|bike-exp\.meituan\.net|mwx\.mobike\.com)\/api\/(?:ads-hermes\/(?!dataflow\/ack)|v\d+\/recommend\/(?:home|settle)\/?(?:\?|$)|ride\/core\/std\/querySett?l?ePage|bikemarketing\/sale\/(?:recommend\/popup|retainRec)|(?:v\d+\/)?(?:marketing|ad|advert|popup|slot|coupon\/popup|activity\/popup)\/)|portal-portm\.meituan\.com\/horn(?:_ios)?\/?(?:\?|$)|(?:dd\.meituan\.com|ddplus(?:-backup)?\.meituan\.net)\/config\/msc\/)/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/meituan-bike-clean.js?v=20261231a") with tag="美团单车还车弹窗与横幅净化", timeout=10, requires_body=true
 
 [MITM]
 hostname = bike.meituan.com, bike-exp.meituan.net, mwx.mobike.com, cdb.meituan.com, apimobile.meituan.com, feedguess.meituan.com, mop.meituan.com, mt-personalcenter.meituan.com, assistify.meituan.com, portal-portm.meituan.com, dd.meituan.com, ddplus.meituan.net, ddplus-backup.meituan.net, mall.meituan.com, wmapi.meituan.com, rms.meituan.com, img.meituan.net, s3plus.meituan.net, flowplus.meituan.net

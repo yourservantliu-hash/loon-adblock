@@ -429,10 +429,21 @@ def main():
                 assert ". as $orig" in rw and "catch $orig" in rw, f"Missing crash-proof JQ guard in {b}: {rw}"
                 jq_m = re.search(r"response\.json\.jq\(`(.+)`\)\s*$", rw)
                 assert jq_m, f"Malformed inline jq syntax in {b}: {rw}"
+                jq_expr = jq_m.group(1)
+                if "|= map(" in jq_expr or "|=map(" in jq_expr:
+                    assert '"array"' in jq_expr, (
+                        f"[{b}] Inline jq uses unguarded '|= map(' without type==\"array\" check (risk of null-array abort on page 2+): {rw}"
+                    )
                 if os.path.exists("/usr/bin/jq"):
-                    test_inputs = '{}\n{"data":null}\n{"data":[]}\n[]\n"str"\n'
-                    proc = subprocess.run(["/usr/bin/jq", "-c", jq_m.group(1)], input=test_inputs, text=True, capture_output=True)
+                    test_inputs = '{}\n{"data":null}\n{"data":[]}\n{"data":{}}\n[]\n"str"\n'
+                    proc = subprocess.run(["/usr/bin/jq", "-c", jq_expr], input=test_inputs, text=True, capture_output=True)
                     assert proc.returncode == 0, f"JQ runtime error in {b}: {proc.stderr}\nRule: {rw}"
+                    if "mtop\\.taobao\\.idlehome\\.home\\.nextfresh" in rw:
+                        p2_in = '{"data":{"sections":[{"data":{"clickParam":{"args":{"cardType":"mamaAD"}}},"template":{"name":"ad"}},{"data":{"clickParam":{"args":{"cardType":"item"}}},"template":{"name":"idlefish_home_new_commodity_card"}}]}}'
+                        p2 = subprocess.run(["/usr/bin/jq", "-c", jq_expr], input=p2_in + "\n", text=True, capture_output=True)
+                        assert p2.returncode == 0 and "mamaAD" not in p2.stdout and "idlefish_home_new_commodity_card" in p2.stdout, (
+                            f"[{b}] Goofish nextfresh JQ leaked mamaAD or dropped commodity card on page-2 payload (missing homeTopList): {p2.stdout!r}"
+                        )
             if "response.json.jq_file(" in rw:
                 jqf_m = re.search(r'response\.json\.jq_file\("([^"]+)"\)', rw)
                 assert jqf_m, f"Malformed jq_file in {b}: {rw}"
@@ -562,8 +573,12 @@ def main():
             assert in_mitm or not sub_in_mitm, (
                 f"[{b}] [Host] '{h}' maps root '{sh}' to 127.0.0.1 while '*.{sh}' is in [MITM], missing root '{sh}' in [MITM]!"
             )
-            if in_mitm:
-                probe_u = f"https://{sh}/any/unmatched/path?probe=1"
+            probe_urls_req = (
+                (f"https://{sh}/any/unmatched/path?probe=1", f"http://{sh}/any/unmatched/path?probe=1")
+                if in_mitm
+                else (f"http://{sh}/any/unmatched/path?probe=1",)
+            )
+            for probe_u in probe_urls_req:
                 caught_req = False
                 for rw in rws:
                     if rw.startswith("request ") and " then reject" in rw:
@@ -577,7 +592,7 @@ def main():
                             if m_rx and re.search(m_rx.group(1), probe_u, re.I if "i" in m_rx.group(2) else 0):
                                 caught_req = True; break
                 assert caught_req, (
-                    f"[{b}] 127.0.0.1 + MITM host '{sh}' is not 100% intercepted in request phase (risk of dialing 127.0.0.1:443 self-loop)!"
+                    f"[{b}] 127.0.0.1 host '{sh}' ({probe_u}) is not 100% intercepted in request phase (risk of dialing 127.0.0.1:80/443 self-loop)!"
                 )
         for line_s in rws + scs:
             rx_m = re.search(r"\$\{url\}\s*~=\s*/(.+?)/([a-z]*)\s+(?:&&|\bthen\b)", line_s) or re.search(r"^http-(?:request|response)\s+(\S+)", line_s)
@@ -722,6 +737,13 @@ def main():
         assert "\\u767E\\u5E74\\u5927\\u4F1A\\u5458" not in jtxt and "百年大会员" not in jtxt, f"Fake Bilibili VIP spoofing forbidden in {rel_js}"
         assert "vipLevel=7" not in jtxt, f"Fake NetEase VIP7 spoofing forbidden in {rel_js}"
         assert "try" in jtxt and "catch" in jtxt, f"Missing try/catch crash armor in {rel_js}"
+        if rel_js == "scripts/cmcc-adblock.js":
+            assert (
+                'AES_KEY = "RYV0hCV1lV25KYVJ"' in jtxt
+                and 'BIZ_AES_KEY = "GS7VelkJl5IT1uwQ"' in jtxt
+                and "protectedSysKeyRe" in jtxt
+                and 'xPen !== "14" && xPen !== "2"' in jtxt
+            ), "cmcc-adblock.js lacks dual x-pen=14/2 AES keys or startInit gateway-routing protection!"
         if rel_js.startswith("scripts/weatherkit/"):
             assert "TIANSHU_WEATHERKIT_V4_1" in jtxt and 'Algorithm:"WAQI_InstantCast_US"' in jtxt, (
                 f"WeatherKit bundle {rel_js} lacks Tianshu US EPA + WAQI Station + Geo-fence enhancements! Run python3 tools/patch_weatherkit_tianshu.py!"

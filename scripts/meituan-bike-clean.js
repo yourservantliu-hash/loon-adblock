@@ -19,7 +19,9 @@
     return;
   }
 
-  const url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
+  const url = (typeof $request !== "undefined" && $request)
+    ? String($request.url || ($request.headers && ($request.headers[":path"] || $request.headers[":Path"])) || "")
+    : "";
   const headers = ($response && $response.headers && typeof $response.headers === "object") ? $response.headers : {};
   const contentType = String(headers["Content-Type"] || headers["content-type"] || "");
   const rawBody = $response.body;

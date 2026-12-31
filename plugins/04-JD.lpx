@@ -4,8 +4,8 @@
 #!homepage = https://github.com/yourservantliu-hash/loon-adblock
 #!icon = https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/c8/bd/b9/c8bdb98a-7a65-0296-8359-5bc479668328/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-85-220.png/512x512bb.png
 #!tag = 去广告
-#!version = 2026.12.31.2
-#!date = 2026-12-31 09:30
+#!version = 2026.12.31.6
+#!date = 2026-12-31 15:10
 
 [Rule]
 AND,((OR,((DOMAIN,api.m.jd.com),(DOMAIN,beta-api.m.jd.com),(DOMAIN,squnit-api.m.jd.com),(DOMAIN,api-ai.jd.com),(DOMAIN,color.jddj.com),(DOMAIN,pro.m.jd.com),(DOMAIN,storage.jd.com),(DOMAIN,sh.jd.com),(DOMAIN,ccc-x.jd.com),(DOMAIN,m.360buyimg.com),(DOMAIN,storage.360buyimg.com))),(PROTOCOL,QUIC)),REJECT-NO-DROP
@@ -68,7 +68,7 @@ response if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.
 response if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/client\.action\?(?:[^#]*&)?functionId=obtainBffGrowingInfo(?:&|$)/i then response.body.mock("json", `{"code":0,"data":{"floorList":[]},"success":true,"message":"success"}`, 200)
 
 [Script]
-response if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?(?:\?$|(?:\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|uniformRecommend\w*|payFinish\w*|getPayFinish\w*|queryMessages\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf|queryListAsyncInfo)(?:&|$)))/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/jd-adblock.js?v=20261230b") with tag="京东开屏与首页弹窗净化", timeout=10, requires_body=true
+response if ${url} ~= /^https?:\/\/(?:(?:beta-|squnit-)?api\.m\.jd\.com|api-ai\.jd\.com|color\.jddj\.com)\/(?:client\.action|api)?(?:\?$|(?:\?(?:[^#]*&)?functionId=(?:basicConfig|start|welcomeHome|personinfoBusiness|myOrderInfo|deliverLayer|orderTrackBusiness|getTabHomeInfo|queryFloorDataForColor|uniformRecommend\w*|payFinish\w*|getPayFinish\w*|queryMessages\w*|accountButtonV714|msgConfig|cart|qryAppBabelFloors|videoHb_newCustomerHbLayer|hotSearchTerms|wareBusiness|queryWechatDomainActivity_jsf|queryListAsyncInfo)(?:&|$)))/i && ${response.status} == 200 then script("https://raw.githubusercontent.com/yourservantliu-hash/loon-adblock/main/scripts/jd-adblock.js?v=20261231a") with tag="京东开屏与首页弹窗净化", timeout=10, requires_body=true
 
 [MITM]
 hostname = m.360buyimg.com, api.m.jd.com, beta-api.m.jd.com, squnit-api.m.jd.com, api-ai.jd.com, color.jddj.com, pro.m.jd.com, storage.jd.com, storage.360buyimg.com, sh.jd.com, ccc-x.jd.com

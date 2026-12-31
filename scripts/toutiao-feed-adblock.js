@@ -17,7 +17,7 @@
     return;
   }
 
-  var reqUrl = ($request && $request.url) || "";
+  var reqUrl = String(($request && ($request.url || ($request.headers && ($request.headers[":path"] || $request.headers[":Path"])))) || "");
   var isCommentApi = /\/tab_comments\//i.test(reqUrl);
 
   // 顶层极速门禁：覆盖全部 7 类悬浮锚点/激励条（发视频赢奖励、标记一个地址、优惠团购、音乐链接、剪映、拍同款、发文有奖）、五星好评弹窗、广告带货、\uXXXX 转义与 eyJ Base64 JSON

@@ -6,7 +6,7 @@
 // 4. 响应阶段覆写 start 空开屏列表（images:[], showTimesDaily:0 清除本地开屏缓存）、关闭 basicConfig 的 JDCronet/JDXView/HTTPDNS 开关、清空 welcomeHome 弹窗浮层与 20MB+ 后台视频预载（futureFloorList / webViewFloorList）
 
 function jdAdblock() {
-  const url = ($request && $request.url) || "";
+  const url = ($request && ($request.url || ($request.headers && ($request.headers[":path"] || $request.headers[":Path"])))) || "";
 
   function getQueryParam(str, key) {
     if (!str || typeof str !== "string") return "";

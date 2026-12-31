@@ -19,7 +19,7 @@
    - **永久禁用 `REJECT-DROP`**：静默丢包会导致客户端 Socket 硬挂 `300s` 占满连接池，并令埋点 SDK 在本地 SQLite 无限积压重传引发发热闪退；连接层拒绝一律用 `REJECT-NO-DROP` 或语义化 `200` 回包，常规崩溃/性能遥测（`mon.zijieapi.com` / `log*-applog*` / `ibytedapm`）放行复用单连接清空队列。
    - **字节 Cronet 与纯 UDP P2P 分治**：
      - iOS Cronet 固定走本地 HTTP 代理发 `CONNECT`，规则层 `REJECT` 会触发 12～14 连发 `205ms` 代理故障重试风暴；必须采用 `[Host] = 127.0.0.1` + `[Rule] DIRECT` + `[MITM]`（根域与 `*.` 子域 100% 成对对齐，并用 `-webcast*-ws-open*` 排除纯连接层拒绝的 WebSocket 子域）+ `pangolin-adblock.js` 请求层 `0ms` 返回 HTTP `200` 标准 `status_code: 20001` 无广告包 / 日志回执（100% 路径请求层短路，绝不外连 `127.0.0.1:443`）；
-     - 纯 UDP P2P 域名（`ndcpp.com` / 字节 `:8889` P2P 节点）在 `domain-reject-mode = Request` 下严禁写 `[Rule] REJECT*` 或放进 `[MITM]`，必须用 `[Host] = 127.0.0.1` + `[Rule] DIRECT` 交由 iOS 内核环回口 `lo0` `0.001ms` 原地拒绝。
+     - 纯 UDP / 裸二进制 `:8889` P2P 域名（`ndcpp.com` / `wmzfylgdsz` / `kuiniuca` / `xinqiucc` / `tianwenca`）在 `domain-reject-mode = Request` 下严禁写 `[Rule] REJECT*` 或放进 `[MITM]`，必须用 `[Host] = 127.0.0.1` + `[Rule] DIRECT` 交由 iOS 内核环回口 `lo0` `0.001ms` 原地拒绝，**同时在 `[Rewrite]` 配置纯明文 `^http:\/\/` 请求层 `reject_dict(200)` 短路**（防止其明文 `:80` 种子拉取请求经本地 HTTP 代理连接 `127.0.0.1:80` 报错重试）。
    - **阿里系 MTOP（菜鸟 / 淘宝 / 闲鱼 / 盒马）三件套铁律**：
      1. 严禁在 `[Rewrite]` 对 `/(gw|h5)/mtop.` 使用无协议头的 `reject_dict(200)` 或 `response.body.mock`（缺失 `x-retcode: SUCCESS` 会被 `MTOPSDK` 判为协议异常并激活客户端瀑布流竞价 SDK），必须由脚本携带 `x-retcode: SUCCESS` 应答；
      2. 必须覆盖 `/(?:gw|h5)/` 的 Zstd 字典压缩降级（`Accept-Encoding: gzip` + 删 `available-dictionary` / `x-zstd`）；
@@ -28,11 +28,12 @@
 
 3. **缓存、时序与 Loon JS 桥接边界层**：
    - **`304 Not Modified` 条件缓存穿透**：所有开屏、底栏与云控配置接口必须在请求阶段剥离 `If-None-Match` 与 `If-Modified-Since`（字节 TNC 剥离 `local-etag` / `x-tt-tnc-summary`），防止 `304` 绕过 `${response.status} == 200` 规则复活本地旧广告缓存。
-   - **开屏未来时间戳、真实 Schema 原位覆写与云控自终止落盘**：优先将开屏有效期改写为过期/未来时间戳（`duration=0`、`min_interval=31536000`）、下发纯净 `ForbidSplashAdInfo`（严禁混入互斥的 `invalid_preloaded_ads` 标签），或对强校验外层版本号/签名的本地持久化规则引擎（如盒马 `loadapprule`、中国移动 `init/startInit` `x-pen:14` `r-token`）在响应阶段基于真实服务端 Schema 原位清空规则数组并重签回包以主动覆写擦除磁盘旧缓存；对未知新增业务坑位默认安全透传，零硬编码个人隐私 UID。
+   - **开屏未来时间戳、真实 Schema 原位覆写与网关路由零误伤铁律**：优先将开屏有效期改写为过期/未来时间戳（`duration=0`、`min_interval=31536000`）、下发纯净 `ForbidSplashAdInfo`（严禁混入互斥的 `invalid_preloaded_ads` 标签），或对强校验外层版本号/签名的本地持久化规则引擎（如盒马 `loadapprule`、中国移动 `init/startInit`）在响应阶段基于真实服务端 Schema 原位清空开屏规则并重签回包以主动覆写擦除磁盘旧缓存；**注意中国移动 `init/startInit` 同时承载主网关域名路由（`client.app.coc.10086.cn` + `x-qen:14`），严禁无差别清空非广告系统键（须豁免 `domain/dns/white/host/server/gateway/qen/pen/protocol/encrypt/token/login` 等系统路由键，仅外科手术剥离 `res.app.coc.10086.cn` 与多媒体后缀开屏素材），且 `cmcc-adblock.js` 必须同时支持 `x-pen:14`（`client.app.coc.10086.cn`）与 `x-pen:2`（`clientaccess.10086.cn`）双密钥加解密重签**；对未知新增业务坑位默认安全透传，零硬编码个人隐私 UID。
+   - **内联 `jq` 分页空字段局部门禁铁律**：多字段联合清洗的内联 `response.json.jq` 中，每一个 `|= map(...)` 必须各自独立包裹 `if (.foo?|type)=="array" then .foo |= map(...) else . end`（严禁裸写 `.data.homeTopList |= map(...) | .data.sections |= map(...)`，否则第 2 页起缺失首屏 `homeTopList` 时会抛 `Cannot iterate over null` 跳入外层 `catch $orig` 导致整页 `mamaAD` 广告漏网）。
    - **Loon `[Rewrite] response.(json|body).*` 同路径双写与 `[Script] response` 零碰撞铁律 & 无参数 `POST` 边界硬化**：真机抓包 `#1611955` 实证，当同一响应同时命中多条 `[Rewrite]` `response.(json|body).*` 或同时命中 `[Rewrite]` 响应体改写与 `[Script]` `response` 脚本时，Loon C 层重写器仅执行首条或直接跳过 `[Script]` 响应脚本；同一接口路径必须收拢为**唯一一条**原子防崩 `jq` 或单一响应脚本处理（由 `verify_modular_suite.py` 全域名合成 URL 探针强制断言零碰撞）。同时所有叶子网关 URL 正则结尾严禁裸写 `\?`，必须统一采用 `\/?(?:\?|$)`（既防客户端切无查询串 `POST` 绕过，又防 `(?:[\/?]|$)` 误前缀匹配更深子路径引发双写碰撞）。
    - **Loon `>2KB` 超长 URL 置空陷阱（`$request.url === ""`）强制兜底**：当 `GET` URL 超过约 `2KB` 时 Loon C 层正则照常触发脚本，但桥接进 JavaScriptCore 的 `$request.url` 会变为空串 `""`。因此：
      1. 无需自定义协议头的静态常量 JSON 短路优先前移至 Loon C 引擎原生 `[Rewrite] response.body.mock`（`0.02ms` 零 JS 开销且 100% 免疫 `>2KB` 截断）；
-     2. 动态请求阶段 MTOP 脚本须同步配备响应阶段 `url + obj.api` 联合路由兜底，非 MTOP 响应脚本必须配备 `(!url && 结构特征)` 兜底。
+     2. 动态请求/响应脚本读取 `$request.url` 时统一附加 HTTP/2 `$request.headers[":path"]` 回退，MTOP 系同步配备响应阶段 `url + obj.api` 联合路由兜底，非 MTOP 响应脚本必须配备 `(!url && 结构特征)` 兜底。
 
 ---
 

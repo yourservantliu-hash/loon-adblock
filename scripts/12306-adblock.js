@@ -8,8 +8,8 @@
  *    返回标准 200 空 JSON 防止客户端网关 SDK 因异常断连而后台重试。
  */
 try {
-  const url = ($request && $request.url) || "";
   const headers = ($request && $request.headers) || {};
+  const url = String(($request && $request.url) || headers[":path"] || headers[":Path"] || "");
   let headopt = "";
   for (const hk of Object.keys(headers)) {
     if (hk.toLowerCase() === "operation-type") {

@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-30T19:42:04.757677+08:00",
+  "updated_at": "2026-12-31T15:14:39.989587+08:00",
   "assets": {
     "jq/amap-updatable.jq": "dba0888e3e4491e282ce58e547e3a4125f6fd96057d0d5eaf878450fa40bd647",
     "jq/amap-search-poi-detail.jq": "7def102b752835f8cbe63167b75dbe19997cb532f7e35d8283de4eeb5f2d4eb6",
@@ -68,12 +68,12 @@
     "https://raw.githubusercontent.com/Repcz/Tool/X/Loon/Rules/Ads_AWAvenue.list": "783feda3a66e172fcff5f4c3821492892fe7157d7636ce255d205039d395e5e6"
   },
   "repos": {
-    "Repcz/Tool (Loon/Surge 模块化去广告每日更新库)": "767b4ca",
+    "Repcz/Tool (Loon/Surge 模块化去广告每日更新库)": "c74a42e",
     "fmz200/wool_scripts (墨鱼/RuCu6/大厂去广告聚合主库)": "20ffaf0",
     "NSRingo/WeatherKit (VirgilClyne 苹果天气增强)": "f0bd44f",
-    "Loyalsoldier/surge-rules (GFW/CNCIDR 每日构建源)": "53b9cf5",
+    "Loyalsoldier/surge-rules (GFW/CNCIDR 每日构建源)": "28beecf",
     "your98k/Rule-Hub (Spotify Protobuf/Loon规则)": "614af83",
-    "Cats-Team/AdRules (国内广告域名/HTTPDNS上游)": "2c905bf",
+    "Cats-Team/AdRules (国内广告域名/HTTPDNS上游)": "a8f7ccd",
     "luestr/ProxyResource (可莉 Loon 插件与脚本源)": "b7f70ce",
     "blackmatrix7/ios_rule_script (分流与去广告规则总库)": "0b6897d"
   }

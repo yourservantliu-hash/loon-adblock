@@ -22,7 +22,7 @@
 (function () {
   "use strict";
   try {
-    const url = ($request && $request.url) || "";
+    const url = String(($request && ($request.url || ($request.headers && ($request.headers[":path"] || $request.headers[":Path"])))) || "");
     const isResponse = typeof $response !== "undefined";
 
     const TELECOM_EMPTY_OK = JSON.stringify({

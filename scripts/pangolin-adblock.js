@@ -31,8 +31,8 @@
     ',"data":{}}';
 
   try {
-    var url = ($request && $request.url) || "";
     var hdrs = ($request && $request.headers) || {};
+    var url = String(($request && $request.url) || hdrs[":path"] || hdrs[":Path"] || "");
     var hostHdr = "";
     for (var hk in hdrs) {
       if (Object.prototype.hasOwnProperty.call(hdrs, hk) && hk.toLowerCase() === "host") {

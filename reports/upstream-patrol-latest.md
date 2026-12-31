@@ -1,16 +1,16 @@
 # 天枢·御风 GitHub 大牛与上游去广告巡检报告
-- **巡检时间**: `2026-12-30T19:42:04.757677+08:00`
+- **巡检时间**: `2026-12-31T15:14:39.989587+08:00`
 - **覆盖健康度**: 自托管上游源 `20/20` 在线 | 专款插件源 `43/43` 在线 | GitHub 大牛仓库 `8` 个
 
 ## 一、GitHub 顶级规则大牛最新提交动态
 | 大牛仓库 | 最新 Commit | 日期 | 最新提交摘要 |
 | :--- | :--- | :--- | :--- |
-| Repcz/Tool (Loon/Surge 模块化去广告每日更新库) | `767b4ca` | `2026-12-29` | update(rules): 2026-12-29 22:38:04 |
+| Repcz/Tool (Loon/Surge 模块化去广告每日更新库) | 🆕 `c74a42e` | `2026-12-30` | update(rules): 2026-12-30 21:44:16 |
 | fmz200/wool_scripts (墨鱼/RuCu6/大厂去广告聚合主库) | `20ffaf0` | `2026-12-30` | Merge pull request #229 from wmgylc/feat/x-web-ads-enhancement |
 | NSRingo/WeatherKit (VirgilClyne 苹果天气增强) | `f0bd44f` | `2026-12-28` | docs(changelog): 记录 @nsringo/weatherkit 从 2.1.1 更新至 2.2.0 |
-| Loyalsoldier/surge-rules (GFW/CNCIDR 每日构建源) | `53b9cf5` | `2026-12-30` | Released on 202612300326 |
+| Loyalsoldier/surge-rules (GFW/CNCIDR 每日构建源) | 🆕 `28beecf` | `2026-12-30` | Released on 202612302233 |
 | your98k/Rule-Hub (Spotify Protobuf/Loon规则) | `614af83` | `2026-12-26` | Sync Tencent Video upstream script |
-| Cats-Team/AdRules (国内广告域名/HTTPDNS上游) | `2c905bf` | `2026-12-30` | Update at 2026-12-30 12:35 |
+| Cats-Team/AdRules (国内广告域名/HTTPDNS上游) | 🆕 `a8f7ccd` | `2026-12-31` | Update at 2026-12-31 12:42 |
 | luestr/ProxyResource (可莉 Loon 插件与脚本源) | `b7f70ce` | `2026-10-28` | 同步仓库 |
 | blackmatrix7/ios_rule_script (分流与去广告规则总库) | `0b6897d` | `2026-10-27` | 2026-10-28 05:45:14 |
 
